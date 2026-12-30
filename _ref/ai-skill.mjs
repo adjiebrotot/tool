@@ -81,6 +81,8 @@ export const TOOLS = [
   // unlisted: its skill and AI page are written, but /ai/, /ai/id/ and llms.txt leave it out until its home page release.
   { tool: 'solar-farm-optimiser', unlisted: true, domain: 'Engineering', research: 'the user\'s land only as they give it (its corners and connection point; never invent a boundary), power purchase prices and support schemes for their country and year, the exchange rate to US dollars, farmland prices or rents nearby, and panel, inverter and battery prices from a dated source where the user asks for their own', main: 'solar-farm-optimiser/builder', name: 'Solar Farm Site Optimiser',
     use: 'designing a solar farm on a real piece of land: the layout with the best net present cost or the most MW that pays, with row spacing, panel to grid ratio, trackers or fixed or east-west tables, panel type, central or string inverters, battery size, roads, cables and cut and fill, the yearly energy (P50, P75, P90) from NASA POWER weather, and the plan, DXF and yield report.' },
+  { tool: 'wind-farm-optimiser', domain: 'Engineering', research: 'the land\'s corners and the grid connection only as the user gives them or as a named property\'s published outline has them; the average wind speed and its height (a mast, or the Global Wind Atlas), the distance to homes the planning authority there asks for, the price such farms get for energy in that market, and a turbine price or grid connection cost where the user has a quote', main: 'wind-farm-optimiser/builder', name: 'Wind Farm Site Optimiser',
+    use: 'laying out an onshore wind farm on a piece of land: where the turbines go (micrositing), hub height, turbine type and battery size for the lowest net present cost, wake losses and yearly energy (AEP) by the TurbOPark and Gaussian wake models, distances to homes, roads and power lines, access roads, crane pads, medium voltage cable and cut and fill, with plan and earthworks drawings (PDF, DXF), a 3D view and an energy yield report.' },
 ];
 // What the hub and llms.txt name: every tool but an unlisted one.
 export const LISTED = TOOLS.filter(T => !T.unlisted);
@@ -360,9 +362,12 @@ function demoRows(M, demo, lang = 'en') {
   for (const [k, v] of demo.pairs) {
     if (k === 'v' || k === 'note' || k === 'json' || k === 'run' || k.startsWith('why.')) continue;
     const f = M.byKey[k];
-    let label = k === 'qs' ? 'Quick Start' : f ? (f.label || k) : k;
+    // A key with no field on the page: the words PAGES.names gives it.
+    const named = !f && M.P.names && M.P.names[k];
+    let label = k === 'qs' ? 'Quick Start' : f ? (f.label || k) : named ? named[0] : k;
     let value = k === 'qs' ? v : f && f.options ? ((f.options.find(o => o.value === v) || {}).label || v)
       : f && f.money && Number.isFinite(Number(v)) ? Number(v).toLocaleString(LOCALE[lang], { maximumFractionDigits: 4 }) : shown(v, lang);
+    if (named && named[1]) value += ' ' + named[1];
     if (f && !f.options) {
       // A unit another field sets (setupCost with setupCostType): that field's choice, as it opens.
       const by = (f.pairs || []).map(x => M.byKey[x]).find(x => x && x.options);

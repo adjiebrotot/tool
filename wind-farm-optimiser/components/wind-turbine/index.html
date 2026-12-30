@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<!-- Written by wind-farm-optimiser/_build/pages.mjs: change the words in parts-content.mjs, then run it. -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wind Turbine: Size, Power Curve and DXF Drawing</title>
+<meta name="description" content="What a wind turbine is to a site layout: rotor, hub height, tip, power curve and spacing, with a free DXF outline of four open reference turbines from 3.3 to 6 MW.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/wind-farm-optimiser/components/wind-turbine/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wind Turbine: Size, Power Curve and DXF Drawing">
+<meta property="og:description" content="What a wind turbine is to a site layout: rotor, hub height, tip, power curve and spacing, with a free DXF outline of four open reference turbines from 3.3 to 6 MW.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/wind-farm-optimiser/components/wind-turbine/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wind Farm Site Optimiser, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wind Turbine: Size, Power Curve and DXF Drawing">
+<meta name="twitter:description" content="What a wind turbine is to a site layout: rotor, hub height, tip, power curve and spacing, with a free DXF outline of four open reference turbines from 3.3 to 6 MW.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Wind Turbine: Size, Power Curve and DXF Drawing",
+  "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/components/wind-turbine/",
+  "description": "What a wind turbine is to a site layout: rotor, hub height, tip, power curve and spacing, with a free DXF outline of four open reference turbines from 3.3 to 6 MW.",
+  "inLanguage": "en",
+  "dateModified": "2026-12-30",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Wind Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Wind Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Parts",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/components/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Wind turbine",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/components/wind-turbine/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How far apart should wind turbines be?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Three rotor widths is the least this tool starts from, and five along the main wind is common. Closer turbines share more of the same wind and wear faster; farther ones need more road, more cable and more land. With one main wind direction, rows can stand close across the wind and far apart along it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is a taller tower worth its price?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on how fast the wind rises with height at your site and on what a MWh earns. Tick Optimise the hub height and the tool prices every height between your limits, then shows net present cost against hub height, with the range that is about as good. In that range, the lower tower is usually the easier one to permit."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a wake, and how much does it cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The slow, stirred air behind a turbine. Across a whole farm on open land it commonly takes 4 to 10% of the yearly energy, and more where turbines stand in deep rows along the wind. The tool works it out by two methods and gives the range between them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are these turbines products I can buy?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. They are NREL’s open reference turbines, close in size to what makers sell but not any maker’s machine. For a real choice, paste the maker’s power and thrust table under Turbines and prices."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../../wind-farm-optimiser/components/components.css">
+</head>
+<body class="light" data-part="wind-turbine">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd wp wp-turb">
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← All parts</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../../wind-farm-optimiser/builder/">Open Builder</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero wp-hero">
+      <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="1.5"/><path d="M12 7V2M13.3 9.3l4.2 2.6M10.7 9.3 6.5 11.9M12 10v11M9 21h6"/></svg>Wind turbine</h1>
+      <p class="gd-lead">One turbine, drawn from its type and hub height. Drop it on the land, or let the optimiser place the whole farm.</p>
+    </header>
+
+    <section class="card gd-sec" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">What it is</h2>
+      <div class="wp-what">
+        <div class="wp-prose">
+          <p>A wind turbine turns to face the wind and slows the air that passes through it. The larger the rotor, the more wind it catches. The higher the hub, the stronger the wind, but the dearer the tower: a 150 m tower costs about 2.3 times a 100 m one.</p>
+          <p>Behind each turbine the air stays slow for a kilometre or more, and a turbine standing in that slow air makes less. So the optimiser keeps turbines apart, most of all along the main wind, and weighs that against longer roads and cable.</p>
+          <p>Each turbine brings a level crane pad, a foundation and a piece of road. They move with it when you move it.</p>
+        </div>
+        <aside class="wp-onplan" aria-label="On the plan">
+          <span class="wp-l">On the plan</span>
+          <svg class="wp-mark" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path class="rd" d="M60 60L118 110"/><path class="cb" d="M60 60L118 110"/><circle class="rot" cx="60" cy="60" r="46"/><circle class="hub" cx="60" cy="60" r="5"/></svg>
+          <p>The rotor to scale, the hub at its middle, and its road</p>
+        </aside>
+      </div>
+      <figure class="wp-fig">
+        <div class="wp-frame"><svg class="wp-place" viewBox="0 0 1110 292" role="img" aria-label="Wind turbine, in green, in a wind farm seen from the side"><path class="gr" d="M8 232H1102"/><g class="pl"><path class="ln" d="M660 215H906M660 232V213M673 232V213M686 232V213M699 232V213M712 232V213M725 232V213M738 232V213M751 232V213M764 232V213M777 232V213M790 232V213M803 232V213M816 232V213M829 232V213M842 232V213M855 232V213M868 232V213M881 232V213M894 232V213"/></g><g class="pl"><path class="ln" d="M62 232V127M54 180h16M54 154h16M54 127h16"/><path class="ln thin" d="M62 195L15 232M62 161L15 232M62 129L15 232M62 195L109 232M62 161L109 232M62 129L109 232"/></g><g class="pl"><path d="M190 246v-3L205 236V232h10v4l15 7v3Z"/></g><g class="pl"><path d="M450 246v-3L465 236V232h10v4l15 7v3Z"/></g><g class="pl"><path class="ln dash" d="M234 254H702"/></g><g class="pl"><path class="ln thick" d="M218 231H372M510 231H640"/></g><g class="pl"><path d="M114 232v-5h72v5Z"/></g><g class="pl"><path d="M374 232v-5h72v5Z"/></g><g class="pl"><path d="M207.2 232L208.2 92h3.6L212.8 232Z"/><path d="M208.8 90.5L214.4 73L240 9.3L240.6 9.5L218.1 74.4L211.8 91.6Z"/><path d="M211.9 91.7L224.3 105.3L266.7 159.3L266.2 159.7L221.2 107.9L209.4 93.8Z"/><path d="M209.3 93.7L191.3 97.7L123.4 107.4L123.3 106.8L190.7 93.8L208.7 90.6Z"/><circle cx="210" cy="92" r="3.4"/></g><g class="pl is-on"><path d="M467.2 232L468.2 92h3.6L472.8 232Z"/><path d="M469.8 90.1L483.7 78.1L538.8 37.1L539.2 37.6L486.2 81.2L471.8 92.6Z"/><path d="M471.7 92.8L475.2 110.8L483.1 179L482.5 179.1L471.3 111.4L468.6 93.2Z"/><path d="M468.5 93.1L451.1 87.1L388.1 59.8L388.3 59.3L452.6 83.4L469.7 90.1Z"/><circle cx="470" cy="92" r="3.4"/></g><g class="pl"><rect x="485" y="218" width="20" height="14"/><path class="ln thin" d="M495 232v-14"/></g><g class="pl"><rect x="676" y="210" width="60" height="22"/><rect x="673" y="207" width="66" height="3"/></g><g class="pl"><rect x="772" y="218" width="17" height="14"/><rect x="792" y="218" width="17" height="14"/><rect x="812" y="218" width="17" height="14"/><rect x="832" y="218" width="17" height="14"/><rect x="852" y="218" width="17" height="14"/></g><g class="pl"><rect x="874" y="219" width="14" height="13"/></g><g class="pl"><path class="ln" d="M948 232l6-74M966 232l-6-74M1006 232l6-74M1024 232l-6-74M950 158h72M950 165h72M950 212l15-16M964 212l-12-16M1008 212l14-16M1022 212l-12-16"/><rect x="974" y="212" width="24" height="20"/><path class="ln thin" d="M986 212V162M960 161Q1050 172 1100 136M1010 161Q1070 170 1100 154"/></g><text x="985" y="140" text-anchor="middle" class="">Grid connection</text><text x="706" y="192" text-anchor="middle" class="">Switching station</text><text x="820" y="192" text-anchor="middle" class="">Battery yard</text><text x="548" y="70" text-anchor="start" class="is-on">Wind turbine</text></svg></div>
+        <figcaption>Where it stands, in green. The turbines are to scale; what stands on the ground is drawn larger.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card wp-out" id="outline" aria-labelledby="out-h">
+      <div>
+        <h2 id="out-h">Its outline</h2>
+        <div class="wp-pair has-curve">
+          <div class="wp-drawbox" id="wpDraw"><svg class="wp-draw" viewBox="0 0 430 352" role="img" aria-label="Outline of the wind turbine"><path class="o is-ground" d="M87.3 344L342.7 344"/><path class="o f1" d="M211.1 344L212.4 142.6L217.6 142.6L218.9 344Z"/><circle class="o is-thin" cx="215" cy="139.7" r="127.7"/><path class="o f2" d="M214.2 135.9L214 126.9L213.7 112.9L214 88.6L214.3 60.5L214.5 35L214.8 15.8L214.9 12L215.1 12L215.4 15.8L215.9 35L216.3 60.5L216.8 88.6L217.5 112.9L216.8 126.9L216.5 135.9Z"/><path class="o f2" d="M212.1 142.3L204.4 146.9L192.4 154.3L171.3 166.1L146.8 179.9L124.6 192.5L107.8 201.8L104.4 203.6L104.4 203.5L107.5 201.3L123.9 191.3L145.8 178.1L169.8 163.6L190.5 151L203 144.5L210.9 140.3Z"/><path class="o f2" d="M218.7 140.9L226.5 145.2L238.9 151.9L259.7 164.4L283.9 178.7L305.9 191.6L322.4 201.4L325.6 203.5L325.5 203.6L322.1 202L305.2 192.8L282.9 180.4L258.3 166.8L237 155.2L225.2 147.6L217.6 142.9Z"/><circle class="o f3" cx="215" cy="139.7" r="2.9"/><path class="o is-dim" d="M40.8 344L40.8 196"/><path class="o is-dim" d="M40.8 160L40.8 12"/><path class="o is-dim" d="M45.8 344L35.8 344"/><path class="o is-dim" d="M45.8 12L35.8 12"/><text class="is-b" x="40.8" y="175.5" text-anchor="middle">227.5 m</text><text x="40.8" y="189.5" text-anchor="middle">to the tip</text><path class="o is-dim" d="M389.2 344L389.2 259.8"/><path class="o is-dim" d="M389.2 223.8L389.2 139.7"/><path class="o is-dim" d="M394.2 344L384.2 344"/><path class="o is-dim" d="M394.2 139.7L384.2 139.7"/><text class="is-b" x="389.2" y="239.3" text-anchor="middle">140 m</text><text x="389.2" y="253.3" text-anchor="middle">to the hub</text><path class="o is-dim" d="M285.2 344L285.2 323.7"/><path class="o is-dim" d="M285.2 287.7L285.2 267.4"/><path class="o is-dim" d="M290.2 344L280.2 344"/><path class="o is-dim" d="M290.2 267.4L280.2 267.4"/><text class="is-b" x="285.2" y="303.2" text-anchor="middle">52.5 m</text><text x="285.2" y="317.2" text-anchor="middle">clear</text><path class="o is-thin is-dash" d="M215 267.4L291.6 267.4"/></svg></div>
+          <div class="wp-curvebox" id="wpCurve"><svg class="wp-curve" viewBox="0 0 270 330" role="img" aria-label="Power by wind speed: 5.5 MW, 175 m rotor reaches 5.5 MW and stops above 25 m/s"><text class="is-name" x="20" y="15">Power by wind speed</text><path class="o is-axis" d="M20 28V286H248"/><path class="o is-axis is-grid" d="M20 160H248"/><text x="25" y="155">2.8 MW</text><path class="wp-line" d="M20 286L46.3 286L46.3 286L48.5 280.2L50.7 277.8L52.9 275.1L55.1 272L57.3 268.5L59.5 264.6L61.7 260.2L63.8 255.3L66 249.8L68.2 243.9L70.4 237.4L72.6 230.3L74.8 222.5L77 214.2L79.2 205.1L81.4 195.4L83.6 185L85.8 173.7L88 161.8L90.2 149L92.3 135.4L94.5 121L96.7 105.6L98.9 89.4L101.1 72.3L103.3 54.2L105.5 35.1L107.7 34L109.9 34L112.1 34L114.3 34L116.5 34L118.7 34L120.8 34L123 34L125.2 34L127.4 34L129.6 34L131.8 34L134 34L136.2 34L138.4 34L140.6 34L142.8 34L145 34L147.2 34L149.3 34L151.5 34L153.7 34L155.9 34L158.1 34L160.3 34L162.5 34L164.7 34L166.9 34L169.1 34L171.3 34L173.5 34L175.7 34L177.8 34L180 34L182.2 34L184.4 34L186.6 34L188.8 34L191 34L193.2 34L195.4 34L197.6 34L199.8 34L202 34L204.2 34L206.3 34L208.5 34L210.7 34L212.9 34L215.1 34L217.3 34L219.5 34L221.7 34L223.9 34L226.1 34L228.3 34L230.5 34L232.7 34L234.8 34L237 34L239.2 34L239.2 286"/><text class="is-b" x="239.2" y="25" text-anchor="end">5.5 MW</text><text x="20" y="304" text-anchor="middle">0</text><text x="63.8" y="304" text-anchor="middle">5</text><text x="107.7" y="304" text-anchor="middle">10</text><text x="151.5" y="304" text-anchor="middle">15</text><text x="195.4" y="304" text-anchor="middle">20</text><text x="239.2" y="304" text-anchor="middle">25</text><text x="129.6" y="323" text-anchor="middle">m/s at the hub</text><g class="wp-at" hidden><path class="o is-dim" d="M0 34V286"/><circle r="4.5"/></g></svg><span class="wp-read" id="wpRead" hidden></span></div>
+        </div>
+      </div>
+      <div class="wp-get">
+        <h2>Take the drawing</h2>
+        <label class="wp-field"><span class="wp-l">Turbine type</span><select data-pick="type"><option value="nrel-3.3-148">3.3 MW, 148 m rotor</option><option value="nrel-4-150">4 MW, 150 m rotor</option><option value="nrel-5.5-175" selected>5.5 MW, 175 m rotor</option><option value="nrel-6-170">6 MW, 170 m rotor</option></select></label>
+        <label class="wp-field"><span class="wp-l">Hub height</span><select data-pick="H"><option value="100">100 m</option><option value="120">120 m</option><option value="140" selected>140 m</option><option value="160">160 m</option></select></label>
+        <p class="wp-dims" id="wpDims" aria-live="polite">175 m rotor × 227.5 m tip</p>
+        <button class="btn-primary" type="button" id="wpDxf">⬇ DXF drawing</button>
+        <p class="wp-note" id="wpMsg" role="status">Plan and elevations in metres, to insert at 1:1. Dimensions are typical. Check them against the maker’s own drawing.</p>
+      </div>
+    </section>
+
+    <section class="card gd-sec" id="set" aria-labelledby="set-h">
+      <h2 id="set-h">What you can set</h2>
+      <div class="gd-table-wrap"><table class="gd-table wp-set">
+        <thead><tr><th>Figure</th><th>Default</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Type</th><td data-l="Default">5.5 MW, 175 m rotor</td><td data-l="What it does">Sets the power curve, the thrust, the rotor and the price</td></tr>
+          <tr><th scope="row">Hub height</th><td data-l="Default">As the farm</td><td data-l="What it does">Or a height of its own, kept apart from the rest</td></tr>
+          <tr><th scope="row">Highest tip</th><td data-l="Default">250 m</td><td data-l="What it does">The highest a blade may reach. It caps the hub height</td></tr>
+          <tr><th scope="row">Lowest blade</th><td data-l="Default">12 m</td><td data-l="What it does">The least space between a blade and the ground</td></tr>
+          <tr><th scope="row">Keep apart</th><td data-l="Default">3 rotors</td><td data-l="What it does">The least distance to the next turbine, with more along the main wind if you ask</td></tr>
+          <tr><th scope="row">Your own curve</th><td data-l="Default">None</td><td data-l="What it does">The maker’s power and thrust table, which helps the energy figure most</td></tr>
+          <tr><th scope="row">Locked</th><td data-l="Default">No</td><td data-l="What it does">A locked turbine stays where you put it when you press Optimise</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="wp-faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary><h3>How far apart should wind turbines be?</h3></summary><p>Three rotor widths is the least this tool starts from, and five along the main wind is common. Closer turbines share more of the same wind and wear faster; farther ones need more road, more cable and more land. With one main wind direction, rows can stand close across the wind and far apart along it.</p></details>
+      <details><summary><h3>Is a taller tower worth its price?</h3></summary><p>It depends on how fast the wind rises with height at your site and on what a MWh earns. Tick Optimise the hub height and the tool prices every height between your limits, then shows net present cost against hub height, with the range that is about as good. In that range, the lower tower is usually the easier one to permit.</p></details>
+      <details><summary><h3>What is a wake, and how much does it cost?</h3></summary><p>The slow, stirred air behind a turbine. Across a whole farm on open land it commonly takes 4 to 10% of the yearly energy, and more where turbines stand in deep rows along the wind. The tool works it out by two methods and gives the range between them.</p></details>
+      <details><summary><h3>Are these turbines products I can buy?</h3></summary><p>No. They are NREL’s open reference turbines, close in size to what makers sell but not any maker’s machine. For a real choice, paste the maker’s power and thrust table under Turbines and prices.</p></details>
+    </section>
+
+    <section class="wp-more" aria-labelledby="more-h">
+      <h2 id="more-h">More parts</h2>
+      <ul class="wp-tiles">
+        <li><a class="wp-turb" href="../row-of-turbines/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 8v12M12 8v12M19 8v12"/></svg></span><b>Row of turbines</b></a></li>
+        <li><a class="wp-turb" href="../turbine-own-hub-height/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="10" r="2"/><circle cx="17" cy="5" r="2"/><path d="M7 12v9M17 7v14"/></svg></span><b>Turbine, own hub height</b></a></li>
+        <li><a class="wp-earth" href="../crane-pad/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h13l-4 10h-13z"/></svg></span><b>Crane pad</b></a></li>
+        <li><a class="wp-earth" href="../access-road/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4.5 21M16 3l3.5 18M12 4v3M12 10.5v3M12 17v3"/></svg></span><b>Access road</b></a></li>
+        <li><a class="wp-batt" href="../battery-yard/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="8" height="6.4" rx="1"/><rect x="13" y="4.5" width="8" height="6.4" rx="1"/><rect x="3" y="13.1" width="8" height="6.4" rx="1"/><rect x="13" y="13.1" width="8" height="6.4" rx="1"/></svg></span><b>Battery yard</b></a></li>
+        <li><a class="wp-grid" href="../grid-connection/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 6.5 21M12 2.5 17.5 21M8.2 15.5h7.6M9.9 9.5h4.2M4.5 9.5h15M9.9 9.5l5.9 6M14.1 9.5l-5.9 6"/></svg></span><b>Grid connection</b></a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../../../dropdown.js" defer></script>
+<script src="../../../shared.js?v=20261225" defer></script>
+<script src="../../../wind-farm-optimiser/abbr.js" defer></script>
+<script type="module" src="../component.js"></script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="One turbine placed. One coffee keeps the next page turning!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

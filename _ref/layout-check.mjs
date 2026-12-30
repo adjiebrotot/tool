@@ -125,6 +125,20 @@ const STATES = {
       return ids.map(id => ['Selected ' + id, q => q.evaluate(async id => (await import('./js/state.js')).choose(id), id), 0]);
     }]
   ],
+  'wind-farm-optimiser/builder/': [
+    ['Design', async p => { await p.waitForFunction(() => window.WindFarm?.started); await p.evaluate(async () => { const W = window.WindFarm; W.closeDialog(); await W.openQuick('collgar', true); W.d.battery.mode = 'set'; W.changed(); }); await p.waitForFunction(() => window.WindFarm.E.R && !window.WindFarm.E.busy); }],
+    ['Design, two hub heights, a typed goal', p => p.evaluate(() => { const W = window.WindFarm; W.d.hubs.two = true; W.d.goal.kind = 'most'; W.changed(); })],
+    ...['money', 'checks', 'sheets'].map(t => ['The ' + t + ' tab', p => p.evaluate(t => window.WindFarm.docks.tab.pick(t), t)]),
+    ['Money, a revenue line', p => p.evaluate(() => { const W = window.WindFarm; W.docks.tab.pick('money'); W.act('addline'); })],
+    ['A turbine selected', p => p.evaluate(() => { const W = window.WindFarm; W.sel = { id: W.d.items.find(q => q.k === 'wt').id }; W.onSel(); })],
+    ['A row of turbines', p => p.evaluate(() => { const W = window.WindFarm, t = W.d.items.find(q => q.k === 'wt'); W.rowFrom([t.x, t.y], [t.x + 1500, t.y]); })],
+    ['Earthworks', p => p.evaluate(() => { const W = window.WindFarm; W.act('droprow'); W.sel = null; W.show('earth'); W.docks.tab.pick('design'); })],
+    ['Results', p => p.evaluate(() => window.WindFarm.windows.results())],
+    ['Wind by direction', p => p.evaluate(() => { window.WindFarm.closeDialog(); window.WindFarm.act('windtable'); })],
+    ['Turbine curves', p => p.evaluate(() => { window.WindFarm.closeDialog(); window.WindFarm.act('turbines'); })],
+    ['Scheme rates', p => p.evaluate(() => { window.WindFarm.closeDialog(); window.WindFarm.act('schemes'); })],
+    ['Still needed', p => p.evaluate(() => { const W = window.WindFarm; W.closeDialog(); W.d.money.price = null; W.d.money.lines = []; W.d.land.home = null; W.windows.optimise(); })],
+  ],
   // The form shows once a video is open: the tool's own sample
   'videotogif/': [['a video open', openSample]],
   'video-trimmer-captioner/': [['a video open', openSample], ...['captions', 'audio', 'export'].map(t => ['a video open, ' + t, p => p.evaluate(t => document.querySelector('.ctrl-tab[data-tab="' + t + '"]').click(), t)])],

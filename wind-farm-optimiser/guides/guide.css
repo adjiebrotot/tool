@@ -1,0 +1,5 @@
+/* The guide's own pieces: the three 3D pictures side by side */
+.wfg-steps3 { margin: 0 0 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.wfg-steps3 img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+.wfg-steps3 figcaption { grid-column: 1 / -1; font-size: .88rem; color: var(--muted); }
+@media (max-width: 600px) { .wfg-steps3 { grid-template-columns: minmax(0, 1fr); } }

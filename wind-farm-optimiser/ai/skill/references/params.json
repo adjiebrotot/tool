@@ -1,0 +1,100 @@
+{
+ "skill": "brotools-wind-farm-optimiser",
+ "tool": "Wind Farm Site Optimiser",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "wind-farm-optimiser/builder",
+   "url": "/wind-farm-optimiser/builder/",
+   "base": "https://tool.adjiebrotots.com/wind-farm-optimiser/builder/",
+   "lang": "en",
+   "title": "Wind Farm Site Optimiser",
+   "reference": "references/wind-farm-optimiser-builder.md",
+   "decides": "Where the turbines of a wind farm go inside a piece of land, how high their hubs are, and which turbine and battery to buy, so that building and running cost least against what the energy earns (the lowest net present cost). It reads the ground, homes, roads and power lines of the place from open data and the wind's directions from NASA POWER, works out wake losses, yearly energy, access roads, crane pads, medium voltage cable and cut and fill, and draws the result as a map, a plan, an earthworks plan, a section and a 3D view, with PDF and DXF drawings and an energy yield report.",
+   "important": [
+    "boundary",
+    "connection"
+   ],
+   "fields": [
+    {
+     "key": "money.disc",
+     "label": "money.disc",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 40,
+     "default": "7"
+    },
+    {
+     "key": "money.life",
+     "label": "money.life",
+     "group": "",
+     "kind": "number",
+     "min": 1,
+     "max": 60,
+     "default": "30"
+    },
+    {
+     "key": "loss.run",
+     "label": "loss.run",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 60,
+     "default": "6"
+    }
+   ],
+   "lists": [
+    "boundary",
+    "connection",
+    "homes",
+    "keep",
+    "turbines",
+    "view",
+    "name",
+    "place",
+    "tip",
+    "clear",
+    "near",
+    "along",
+    "rows"
+   ],
+   "families": [
+    "grid.",
+    "goal.",
+    "land.",
+    "tech.",
+    "hubs.",
+    "wind.",
+    "battery.",
+    "road.",
+    "cable.",
+    "pad.",
+    "base.",
+    "earth.",
+    "money.",
+    "loss.",
+    "unc.",
+    "sheet."
+   ],
+   "json": true,
+   "run": true,
+   "quickStarts": [
+    {
+     "key": "collgar",
+     "title": "Collgar (Merredin, Western Australia)"
+    },
+    {
+     "key": "warradarge",
+     "title": "Warradarge (Warradarge, Western Australia)"
+    },
+    {
+     "key": "iea36",
+     "title": "IEA case (Made-up site)"
+    }
+   ]
+  }
+ ]
+}

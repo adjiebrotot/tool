@@ -19,6 +19,7 @@
 //   shot:  what to zoom into: a CSS selector (the first match), optionally cut to `w` x `h` CSS px from its
 //          top-left; or `clip: {x, y, w, h}` on the page; or a list of two of these (shown stacked, as the
 //          Cost of Living card's From and To cities). No shot: the tool's icon, big.
+//   hide:  a selector of what lies over the shot and would clutter it.
 // A new tool gets a CARDS line and a LOOK entry; look at the card it draws before shipping.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -85,6 +86,7 @@ export const CARDS = [
   ['video-trimmer-captioner', 'video-trimmer-captioner/'],
   ['videotogif', 'videotogif/'],
   ['wemconstraint-checker', 'wemconstraint-checker/'],
+  ['wind-farm-optimiser', 'wind-farm-optimiser/'],
   ['worldclock', 'worldclock/'],
 ];
 
@@ -147,6 +149,7 @@ export const LOOK = {
   'video-trimmer-captioner': { hook: ['Trim.', 'Caption.', 'Export.'], click: ['button:has-text("Load a sample")'], wait: 6000, shot: { sel: 'video, canvas' } },
   'videotogif': { hook: ['Video', 'to GIF.', 'No upload.'], click: ['button:has-text("Load a sample")'], wait: 6000, shot: { sel: 'video, canvas' } },
   'wemconstraint-checker': { hook: ['Every WEM', 'constraint,', 'checked.'] },
+  'wind-farm-optimiser': { hook: ['Where does', 'each turbine', 'earn most?'], hide: '.wfl-shot:not(:has([src*="hero-3d"])), .wfl-shot > :not(img), .wfl-chip', shot: { sel: 'img[src="img/hero-3d.webp"]' } },
   'worldclock': { hook: ['What time', 'is it', 'there?'], wait: 3000, shot: { clip: { x: 300, y: 120, w: 760, h: 560 } } },
 };
 
@@ -184,6 +187,7 @@ async function draw(only) {
     await shot.goto(`${BASE}/${page}`, { waitUntil: 'load' });
     await shot.addStyleTag({ content: '.pf-tour-backdrop,.pf-tour-spotlight,.pf-tour-tooltip,#abtConsent,.abt-consent,#globalTooltip,#bmc-note,.bmc-btn,.bmc-float{display:none!important} *{transition:none!important;animation:none!important}' });
     await shot.waitForTimeout(1500);
+    if (look.hide) await shot.addStyleTag({ content: `${look.hide}{visibility:hidden!important}` });
     for (const c of look.click || []) {
       const el = await shot.$(c);
       if (el) await el.click({ timeout: 3000 }).catch(() => {});

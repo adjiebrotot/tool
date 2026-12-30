@@ -1,0 +1,38 @@
+{
+  "en": [
+    {
+      "q": "Why does it ask for a measured wind speed?",
+      "a": [
+        "Because energy moves much more than the wind speed does. Without a speed of your own, the tool uses NASA POWER, an open record with one value for about 50 km of land. At one French farm we checked, that record alone gave 65 to 75% too much energy. So the yearly energy shows as a rough range, a third either way.",
+        "Type an average speed from a mast or a national wind map, with the height it was measured at, and the range narrows to about 15%. Which layout is better changes little, because every layout stands in the same wind."
+      ]
+    },
+    {
+      "q": "Can I use the drawings for construction?",
+      "a": [
+        "No. They are for concept work: a land search, a first budget, a talk with the network company or the council. The ground heights come from an open map with 30 m detail, not a survey, and the turbines are open reference machines, not a maker's. A real project needs a survey, ground tests, the maker's data and engineers who sign for them."
+      ]
+    },
+    {
+      "q": "Does it work on hills or by the sea?",
+      "a": [
+        "The layout, the roads and the earthworks do. The energy needs your own wind there. Wind speeds up over a ridge and changes quickly near a coast, and the open record sees neither, so the tool shows no energy until you load an hourly record or type a table by direction.",
+        "It is made for farms on land. A farm at sea has no pads or roads, and its foundations and cables cost far more than the prices here."
+      ]
+    },
+    {
+      "q": "How far from homes should turbines be?",
+      "a": [
+        "Your state or council decides, and the rules differ widely. Victoria asks for the consent of owners within 1 km, for example, and Bavaria long asked for ten times the tip height. So the field starts empty. Type a distance in metres or in tip heights, mark the homes, and no turbine is placed closer.",
+        "Noise and moving shadows are not worked out. Both need a study of their own before anyone promises a neighbour anything."
+      ]
+    },
+    {
+      "q": "What does net present cost mean?",
+      "a": [
+        "Everything the farm costs over its life less everything it earns, in today's money. It adds the building, the yearly running and new battery cells, then takes off what the energy sells for. Money that moves later counts for less, by the discount rate you set.",
+        "Below zero, the farm earns more than it costs. The lowest figure is not always the most energy: the last 20 m of tower can cost more than it brings in."
+      ]
+    }
+  ]
+}

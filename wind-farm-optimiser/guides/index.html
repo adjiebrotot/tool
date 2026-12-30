@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the Wind Farm Site Optimiser | Adjie Brotools</title>
+<meta name="description" content="Draw the land, type the wind, pick a turbine and hub height, and read the result. Then how wakes, energy, roads and net present cost are worked out.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/wind-farm-optimiser/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Wind Farm Site Optimiser">
+<meta property="og:description" content="Every step as a live demo, then the method, each check with its limit, and how close the energy came to real farms.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/wind-farm-optimiser/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wind Farm Site Optimiser, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Wind Farm Site Optimiser">
+<meta name="twitter:description" content="Every step as a live demo, then the method, each check with its limit, and how close the energy came to real farms.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the Wind Farm Site Optimiser",
+  "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/guides/",
+  "description": "Draw the land, type the wind, pick a turbine and hub height, and read the result. Then how wakes, energy, roads and net present cost are worked out.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Wind Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Draw the land",
+      "text": "Trace the boundary, place the grid connection, and set how far turbines stay from homes."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Optimise",
+      "text": "The tool tries places, hub heights and turbine types, and keeps the layouts with the lowest net present cost."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Take the drawings",
+      "text": "The farm in 3D, a plan, a cut and fill drawing and an energy yield report."
+    }
+  ],
+  "totalTime": "PT10M"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Wind Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "How to use the Wind Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/guides/"
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Wind Farm Site Optimiser</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../builder/">Open the builder</a>
+      <button class="btn-theme" id="themeToggle" type="button">☀️ Light</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.5V21M9 21h6"/><path d="M12 8.6 12 2.5M12 8.6l5.3 3.1M12 8.6l-5.3 3.1"/><circle cx="12" cy="8.6" r="1.6"/></svg>How to use the Wind Farm Site Optimiser</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../builder/">Open the builder</a>
+        <a class="gd-skip" href="#screen">Read the steps</a>
+        <a class="gd-skip" href="#how">See how the numbers work</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>Draw the land</h3>
+          <p>Trace the boundary on the map and place the grid connection. Homes, roads and reserves come from the map; you say how far turbines stay from them.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Optimise</h3>
+          <p>Type the average wind speed and the energy price, then let the tool find the places and the hub height with the lowest net present cost.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Take the drawings</h3>
+          <p>The farm in 3D, a plan, a cut and fill drawing and an energy yield report, all of the design on the screen.</p>
+        </li>
+      </ol>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#start">Quick start</a>
+        <a href="#land">Draw the land</a>
+        <a href="#wind">Give it your wind</a>
+        <a href="#hub-height">Turbine and hub height</a>
+        <a href="#results">Optimise and read</a>
+        <a href="#hand">Change it by hand</a>
+        <a href="#earthworks">Cut and fill</a>
+        <a href="#money">Money and batteries</a>
+        <a href="#take">3D, drawings, report</a>
+        <a href="#keys">Hotkeys</a>
+        <a href="#cost">Net present cost</a>
+        <a href="#wakes">Wind and wakes</a>
+        <a href="#ground">Pads, roads and cable</a>
+        <a href="#search">The search</a>
+        <a href="#moves">What moves the layout</a>
+        <a href="#checks-basis">Each check</a>
+        <a href="#accuracy">Accuracy</a>
+        <a href="#limits">What it leaves out</a>
+      </nav>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="use">
+      <span class="gd-part-k">Part 1</span>
+      <h2>Using the tool</h2>
+      <p>In the order a first visit meets it. Every demo is the tool itself: watch it, or press Try it and take over.</p>
+    </div>
+
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">The site fills the window and the panels float over it. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="800" role="img" aria-label="The builder with a 36 turbine farm: components on the left, the plan in the middle, the design panel on the right, the toolbar above.">
+            <span class="gd-box" data-b="1" style="--x:16.3%;--y:7.2%;--w:67.4%;--h:6.2%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:21.3%;--y:14.7%;--w:48.1%;--h:5.7%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:.9%;--y:14.7%;--w:19.1%;--h:80%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:70.7%;--y:14.7%;--w:28.4%;--h:80%"><b>4</b></span>
+            <span class="gd-box" data-b="5" style="--x:21%;--y:69.4%;--w:18.4%;--h:13.8%"><b>5</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key">
+          <li data-b="1">
+            <h3>Toolbar</h3>
+            <p>The five views, Quick start, save and open, Optimise and Export. All five views draw the same design.</p>
+          </li>
+          <li data-b="2">
+            <h3>This view</h3>
+            <p>What the view on show can change: snapping and colours on the plan, depths on the earthworks, the step in 3D.</p>
+          </li>
+          <li data-b="3">
+            <h3>Components and Draw</h3>
+            <p>Fourteen parts to place, and the tools that draw the land and shape the ground.</p>
+          </li>
+          <li data-b="4">
+            <h3>Design, Money, Checks, Sheets</h3>
+            <p>The settings of the farm, or of the part you picked. Checks says what breaks a limit; Sheets holds the drawings.</p>
+          </li>
+          <li data-b="5">
+            <h3>The figures</h3>
+            <p>Energy and net present cost. They follow each change you make within a second.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="start" aria-labelledby="start-h">
+      <h2 id="start-h">Quick start</h2>
+      <p class="gd-sub">Three sites open on stored data. Collgar and Warradarge are real farms in Western Australia, drawn with their own land and wind. IEA 36 is a published test case with a known best layout.</p>
+      <div class="gd-demo" data-demo="start" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Open a site and look round</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick a site</h3><p>Collgar opens with 36 turbines already placed for a 200 MW connection.</p></li>
+          <li><h3>Look at it five ways</h3><p>Map shows what closes the land, Plan the layout, Earthworks the soil, Section a cut through the ground, and 3D the farm.</p></li>
+          <li><h3>Pick a turbine</h3><p>Design turns to that turbine: its energy, what shades it, its pad and its distance to the nearest home.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="land" aria-labelledby="land-h">
+      <h2 id="land-h">Draw the land</h2>
+      <p class="gd-sub">Find the place by town name or by coordinates, then trace the boundary. The tool reads the ground heights, homes, roads, power lines, reserves and wind for it.</p>
+      <div class="gd-demo" data-demo="land" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">A boundary, a connection and a distance</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Draw the boundary</h3><p>Enter closes it. A site file from another program works too: import a KML or GeoJSON.</p></li>
+          <li><h3>Place the grid connection</h3><p>Roads and cable start there. Its MW limit is in Design.</p></li>
+          <li><h3>Set the distance to homes</h3><p>The field starts empty because the rule is your state's or council's. It takes metres or tip heights.</p></li>
+          <li><h3>Read what is left</h3><p>Green ground is open to a turbine. The bars say what closes the rest, and how much.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>OpenStreetMap often misses farm houses. Check an aerial photo and mark the ones that are not there, with Home under Draw.</li>
+        <li>Keep-clear area closes ground no map knows about: a wetland, a quarry, a neighbour who said no.</li>
+        <li>Optimise takes up to 200 km² and 150 turbines.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="wind" aria-labelledby="wind-h">
+      <h2 id="wind-h">Give it your wind</h2>
+      <p class="gd-sub">The open record, from NASA POWER, knows which way the wind blows and how it rises and falls through the year. It is poor at how strong the wind is at one place, because one value stands for about 50 km. So the tool asks for one figure of yours: the average speed.</p>
+      <div class="gd-demo" data-demo="wind" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">From a rough range to a figure</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Before a speed is typed</h3><p>Energy is a rough range, a third either way, and so is the money.</p></li>
+          <li><h3>Type the average speed</h3><p>With the height it was measured at. It can come from a wind mast, a study or the Global Wind Atlas.</p></li>
+          <li><h3>Look at the directions</h3><p>The longest petals point to where most wind comes from. Rows of turbines should lie across it.</p></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>What you have</th><th>What to do</th><th>What the energy shows</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Nothing</th><td data-l="What to do">Leave it empty</td><td data-l="What the energy shows">A range, a third either way</td></tr>
+          <tr><th scope="row">An average speed</th><td data-l="What to do">Type it with its height</td><td data-l="What the energy shows">P50 and P90, at 15%</td></tr>
+          <tr><th scope="row">An hourly record</th><td data-l="What to do">Load hourly wind, a CSV with speed and direction</td><td data-l="What the energy shows">P50 and P90</td></tr>
+          <tr><th scope="row">A table from a study</th><td data-l="What to do">Type by direction: share of the year, A and k</td><td data-l="What the energy shows">P50 and P90</td></tr>
+          <tr><th scope="row">Hills, a ridge or a coast</th><td data-l="What to do">A record or a table is needed</td><td data-l="What the energy shows">Nothing on the open record alone</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="hub-height" aria-labelledby="hub-height-h">
+      <h2 id="hub-height-h">Turbine and hub height</h2>
+      <p class="gd-sub">Wind is stronger higher up, and towers get dearer faster than they get taller. Where the two balance depends on how quickly your wind rises with height, which is the shear, so the tool works the height out and does not guess it.</p>
+      <div class="gd-demo" data-demo="hub" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Net present cost by hub height</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Read the curve</h3><p>The lowest point is the best height. Heights in the green band are about as good, so take the one that is easier to permit.</p></li>
+          <li><h3>Try another height</h3><p>At 110 m Collgar makes 68 GWh a year less than at 145 m, and the towers save less than that energy earns.</p></li>
+          <li><h3>Lower the tip limit</h3><p>Aviation rules and councils cap the tip. Checks shows a height that no longer fits.</p></li>
+        </ol>
+      </div>
+      <p class="gd-sub" style="margin-top:16px">The best height in our own runs, for 36 turbines of 5.5 MW on open land with Collgar's wind and only the shear changed:</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Shear</th><th>Best hub height</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0.10, smooth ground or wind off the sea</th><td data-l="Best hub height">105 m</td></tr>
+          <tr><th scope="row">0.14, a common default</th><td data-l="Best hub height">125 m</td></tr>
+          <tr><th scope="row">0.18</th><td data-l="Best hub height">140 m</td></tr>
+          <tr><th scope="row">0.22, close to Collgar's own record</th><td data-l="Best hub height">155 m</td></tr>
+          <tr><th scope="row">0.30, forest or very still nights</th><td data-l="Best hub height">170 m</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>The four turbines in the list are NREL's open reference machines, 3.3 to 6 MW. Add a turbine takes a maker's power curve and price, and Try every turbine compares them all.</li>
+        <li>One turbine can keep its own height, with the part named Turbine, own hub height. Two hub heights lets the search split the farm where turbines stand close together.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="results" aria-labelledby="results-h">
+      <h2 id="results-h">Optimise and read the results</h2>
+      <p class="gd-sub">Eight searches start from different layouts and move one turbine at a time. The best few are scored again with the full wake model, real roads and real cable, and ranked by net present cost.</p>
+      <div class="gd-demo" data-demo="optimise" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">A search from start to finish</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Press Optimise</h3><p>If a figure only you know is missing, such as the energy price, it is asked for first.</p></li>
+          <li><h3>Watch the starts</h3><p>Stop keeps the best design found so far. One turbine type takes a few seconds on a laptop, four types up to half a minute.</p></li>
+          <li><h3>Read the answer</h3><p>Net present cost comes first, with its likely range, then energy, wakes and the price that breaks even.</p></li>
+          <li><h3>Look at the runners-up</h3><p>Each one goes on the plan when you choose it. Compare on the plan draws them over each other.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Net present cost below zero means the farm earns more than it costs, by that much in today's money.</li>
+        <li>Layouts within 1% of what the farm costs to build and run are a tie: US$5 million at Collgar. Choose between them on what the tool cannot see, such as a landowner's wishes.</li>
+        <li>How close the eight starts ended is a sign of how well the land was searched. At Collgar they ended within US$0.4 million.</li>
+        <li>With Most MW that pays as the goal, the search adds turbines for as long as net present cost stays at or under the limit you set.</li>
+      </ul>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="hand" aria-labelledby="hand-h">
+      <h2 id="hand-h">Change it by hand</h2>
+      <p class="gd-sub">You know things about a site that no map holds. Move a turbine and its road, pad, cable, wakes and cost follow.</p>
+      <div class="gd-demo" data-demo="hand" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Move, compare, lock, add</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Move a turbine</h3><p>If it lands on closed ground, or too close to another, Checks turns red and names it.</p></li>
+          <li><h3>See what it cost</h3><p><strong>Since the last search</strong> compares the farm with what Optimise found.</p></li>
+          <li><h3>Undo it, or lock it</h3><p>A locked turbine stays where it is through the next Optimise, and the rest are placed round it.</p></li>
+          <li><h3>Add one of your own</h3><p>Any of the 14 parts goes on the plan the same way.</p></li>
+        </ol>
+      </div>
+      <p class="gd-sub" style="margin-top:16px">Every part has a page with its drawing, its settings and a DXF outline: <a href="../components/">all 14 parts</a>.</p>
+    </section>
+
+    <section class="gd-sec card" id="earthworks" aria-labelledby="earthworks-h">
+      <h2 id="earthworks-h">Cut and fill</h2>
+      <p class="gd-sub">A crane needs level ground and a road that is not too steep. Earthworks shows how much soil that takes, where it is dug and where it is put back.</p>
+      <div class="gd-demo" data-demo="earth" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">One crane pad, then ground of your own</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick a pad</h3><p>Red is dug, blue is filled. Its level is set so that one covers the other.</p></li>
+          <li><h3>Turn it</h3><p>A pad that lies along the slope moves the least soil. The figures say what a turn costs.</p></li>
+          <li><h3>Cut through it</h3><p>Section draws the ground before and after along a line, with the heights stretched.</p></li>
+          <li><h3>Level ground by hand</h3><p>Draw a level area, an even slope, a road strip, a drain or a basin, and the soil is counted with the rest.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The open height map has a value every 30 m, and a crane pad is 60 by 40 m. Take the volumes as a first idea, and load your own survey under Ground when there is one.</li>
+        <li>Optimise the cut and fill, under Ground, prices the soil in the search and lets turbines move to easier ground. On flat land it changes little: Collgar's soil costs US$0.4 million of 398.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="money" aria-labelledby="money-h">
+      <h2 id="money-h">Money and batteries</h2>
+      <p class="gd-sub">Only you know what the energy sells for. Everything else on the Money tab starts from a published price and can be typed over.</p>
+      <div class="gd-demo" data-demo="money" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Two prices and a battery between them</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Read the bar</h3><p>Revenue on top, building and running below it. What is left over is the net present cost with its sign turned.</p></li>
+          <li><h3>Set the prices</h3><p>One for the day and one for the evening, 5 to 9 pm, in US$ per MWh.</p></li>
+          <li><h3>Add a battery</h3><p>It fills when energy is cheap and sells in the evening. Best size tries a range of batteries and may answer that none pays.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Other income goes on as a revenue line: certificates per MWh, capacity payments per MW, a tax credit as a share of the build cost. Scheme rates holds a few real ones with their source.</li>
+        <li>A payment per grid MW changes the net present cost and never the layout, because every layout has the same connection.</li>
+        <li>The grid connection itself costs nothing until you type a price, since that is the network company's to quote.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="take" aria-labelledby="take-h">
+      <h2 id="take-h">3D, drawings and the report</h2>
+      <p class="gd-sub">The Sheets tab holds four things to take away. They are drawn from the design on the screen, so change a turbine and all four change.</p>
+      <figure class="wfg-steps3"><img src="../img/steps-1.webp" width="720" height="440" loading="lazy" alt="The raw land in 3D with its contours"><img src="../img/steps-2.webp" width="720" height="440" loading="lazy" alt="The same land with pads and roads cut and filled"><img src="../img/steps-3.webp" width="720" height="440" loading="lazy" alt="The finished farm with its turbines"><figcaption>Raw land, cut and fill, finished: one turbine of Collgar in three steps.</figcaption></figure>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Sheet</th><th>What is on it</th><th>Files</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">3D in three steps</th><td data-l="What is on it">Three pictures from one place: raw land, cut and fill, finished</td><td data-l="Files">PNG</td></tr>
+          <tr><th scope="row">Plan drawing</th><td data-l="What is on it">Turbines, roads, cable by circuit, coordinates of each turbine, a north arrow and a title block</td><td data-l="Files">PDF, DXF</td></tr>
+          <tr><th scope="row">Cut and fill drawing</th><td data-l="What is on it">Pad levels, volumes for each pad and road, and sections</td><td data-l="Files">PDF, DXF</td></tr>
+          <tr><th scope="row">Energy yield report</th><td data-l="What is on it">Wind, wakes, each loss, P50 and P90, the method and its sources</td><td data-l="Files">PDF, CSV</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>A DXF opens in metres on the site's own UTM grid, so it lands in the right place over a survey.</li>
+        <li>Export also gives the layout as KML or GeoJSON, the tables as CSV, and a Share link that opens this design on another computer.</li>
+        <li>In 3D, Stand at puts you at the nearest home, to see what the neighbour would.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Hotkeys</h2>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><kbd>1</kbd> to <kbd>5</kbd></th><td data-l="What it does">Map, Plan, Earthworks, Section, 3D</td></tr>
+          <tr><th scope="row"><kbd>Enter</kbd></th><td data-l="What it does">Finish the boundary, area or line being drawn</td></tr>
+          <tr><th scope="row"><kbd>Esc</kbd></th><td data-l="What it does">Leave the tool, then let go of the part</td></tr>
+          <tr><th scope="row"><kbd>R</kbd></th><td data-l="What it does">Turn the part by 15°, with Shift the other way</td></tr>
+          <tr><th scope="row"><kbd>L</kbd></th><td data-l="What it does">Lock the part, or let it move again</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>D</kbd></th><td data-l="What it does">Copy the part</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>Z</kbd></th><td data-l="What it does">Undo, with Shift redo</td></tr>
+          <tr><th scope="row"><kbd>0</kbd></th><td data-l="What it does">Fit the site in the window</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and describe a site in plain words. Your AI lists what it assumed and sends one link that opens the builder on it.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Part 2</span>
+      <h2>How the numbers work</h2>
+      <p>What the tool brings down, how it works out wind and wakes, the limit behind each check, and how close it came to real farms.</p>
+    </div>
+
+    <section class="gd-sec card" id="cost" aria-labelledby="cost-h">
+      <h2 id="cost-h">Net present cost</h2>
+      <p class="gd-sub">One number decides everything: what the farm costs over its life less what it earns, in today's money and before tax. More turbines earn more but shade each other. Taller towers catch more wind but cost more. Spreading out cuts the shading but needs more road and cable.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Net present cost</span> \[ \text{NPC} = C_{\text{build}} - R_{\text{upfront}} + \sum_{t=1}^{N} \frac{C_{\text{run},t} - R_t}{(1+d)^t} + \frac{C_{\text{close}}}{(1+d)^N} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Price of a tower</span> \[ C_{\text{tower}}(H) = C_{100}\left(\frac{H}{100}\right)^{2.03} \]</div>
+      </div>
+      <ul class="gd-where">
+        <li>\(C_{\text{build}}\) turbines, towers, foundations, pads, road, cable, grid connection, soil and battery</li>
+        <li>\(R_{\text{upfront}}\) money paid once at the start, such as a share of the build cost</li>
+        <li>\(C_{\text{run},t},\ R_t\) running cost and revenue in year \(t\)</li>
+        <li>\(C_{\text{close}}\) closing down, less what the parts sell for</li>
+        <li>\(N,\ d\) life in years, 30, and discount rate, 7%</li>
+        <li>\(C_{100}\) price of a 100 m tower, US$911,000</li>
+        <li>\(H\) hub height, m</li>
+      </ul>
+      <div class="gd-calc">
+        <h3>Collgar, 36 turbines of 5.5 MW at 145 m</h3>
+        <p>Everything over 30 years at 7%, where US$1 a year is worth US$12.41 today.</p>
+        <ol>
+          <li><span class="gd-calc-l">One tower</span><span class="gd-calc-w">911,000 × (145 / 100)<sup>2.03</sup></span><b>US$1.94M</b></li>
+          <li><span class="gd-calc-l">Build</span><span class="gd-calc-w">towers 69.7 + rotors 60.9 + nacelles 94.4 + foundations 19.0 + putting them up 22.4 + transport and finance 106.7 + pads and transformers 11.2 + road and cable 13.2 + soil 0.4</span><b>US$398M</b></li>
+          <li><span class="gd-calc-l">Run</span><span class="gd-calc-w">198 MW × US$43,000 a year × 12.41</span><b>US$106M</b></li>
+          <li><span class="gd-calc-l">Revenue</span><span class="gd-calc-w">849,934 MWh × US$60 × 12.41</span><b>US$633M</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Net present cost</span><span class="gd-calc-w">398 + 106 − 633</span><b>−US$129M</b></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The turbine prices are those of one 3.3 MW machine with a 148 m rotor in NREL's <a href="https://www.osti.gov/biblio/2479271" target="_blank" rel="noopener">2024 cost review</a>. Rotors are scaled by width to the power 2.5, nacelles and transport by MW, towers by height as above.</li>
+        <li>With a maker's quote, type it under Unit costs. Scaled prices decide between turbine types only roughly.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="wakes" aria-labelledby="wakes-h">
+      <h2 id="wakes-h">Wind and wakes</h2>
+      <p class="gd-sub">The wind is held in twelve directions. Each has its share of the year, its spread of speeds and its own shear. Behind a turbine the air is slower, most of all in the middle, and it recovers with distance.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Wind at the hub</span> \[ u_i(\theta, v) = v\left(\frac{H_i}{H_{\text{ref}}}\right)^{\alpha_\theta} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Slowed by one turbine</span> \[ \delta_{ij} = \left(1-\sqrt{1-\frac{C_T}{8\sigma^2}}\right)\exp\left(-\frac{r_{ij}^2}{2\sigma^2 D^2}\right) \] <small>\(\sigma = k_w\,x_{ij}/D + 0.2\sqrt{\beta}\), with \(k_w = 0.38\,I + 0.004\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Slowed by all of them</span> \[ v_i = u_i\left(1 - \sum_{j} \delta_{ij}\,\frac{v_j}{u_j}\right) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Energy in a year</span> \[ E = 8760\,(1-\ell)\sum_{\theta,\,v} f_\theta\,p_\theta(v)\sum_{i} P(w_i) \] <small>\(w_i = v_i\,(\rho/1.225)^{1/3}\), so thin air counts as slower wind</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Met nine years in ten</span> \[ P90 = P50\,(1 - 1.2816\,s) \]</div>
+      </div>
+      <ul class="gd-where">
+        <li>\(\theta,\ v\) wind direction, and speed at the reference height</li>
+        <li>\(H_i,\ H_{\text{ref}}\) hub height of turbine \(i\), and height of the wind record, m</li>
+        <li>\(\alpha_\theta\) shear in that direction</li>
+        <li>\(u_i,\ v_i\) free wind at turbine \(i\), and what is left of it, m/s</li>
+        <li>\(x_{ij},\ r_{ij}\) distance behind turbine \(j\), and off its centre line, m</li>
+        <li>\(D,\ C_T\) rotor width, m, and thrust at that speed</li>
+        <li>\(\sigma\) width of the wake, in rotors, and \(k_w\) how fast it grows</li>
+        <li>\(I\) turbulence, 0.10</li>
+        <li>\(\beta\) starting width of the wake, from the thrust: \(\tfrac12(1+\sqrt{1-C_T})/\sqrt{1-C_T}\)</li>
+        <li>\(f_\theta,\ p_\theta(v)\) share of the year, and share of time at that speed (Weibull)</li>
+        <li>\(P,\ \rho\) power curve, MW, and air density, kg/m³</li>
+        <li>\(\ell\) losses besides wakes, 13% together</li>
+        <li>\(s\) uncertainty of the energy, 15% with a typed speed</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>The wake is <a href="https://doi.org/10.1016/j.renene.2014.01.002" target="_blank" rel="noopener">Bastankhah and Porté-Agel's</a>, the one the IEA's layout cases use. A second model, <a href="https://iopscience.iop.org/article/10.1088/1742-6596/2265/2/022063" target="_blank" rel="noopener">TurbOPark</a>, has wakes that last longer. The loss is shown as a range between the two, 3.7 to 5.9% at Collgar.</li>
+        <li>In an hour when the turbines make more than the grid takes, the rest is held back, or goes to the battery if there is one.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="ground" aria-labelledby="ground-h">
+      <h2 id="ground-h">Pads, roads and cable</h2>
+      <p class="gd-sub">Each turbine needs a level pad for the crane, a road that a blade truck can follow, and a cable back to the grid connection.</p>
+      <ul class="gd-facts">
+        <li>A pad is tried every 15 degrees round its turbine. Its level is the one where the soil dug fills the hollow, counting that a cubic metre dug packs down to 0.9.</li>
+        <li>Roads are found over the ground, not straight: they go round steep and closed land, keep to the steepest climb you allow, and join where that is cheaper.</li>
+        <li>Turbines are shared out over circuits so that no cable carries more than its limit, 33 MW at 33 kV to begin with. Cables follow the roads, and each circuit is priced on its own length.</li>
+        <li>Soil is the volume between the ground before and after. By default it costs US$11.90 a cubic metre to dig, 52 to bring in and 17.90 to take away, from a 2024 rate for light soil in Sydney. Rock costs more.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="search" aria-labelledby="search-h">
+      <h2 id="search-h">The search</h2>
+      <p class="gd-sub">No method can prove the best places for more than a handful of turbines. So the tool searches from several starts and shows how close they came to each other.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Step</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Land, wind, tables</th><td data-l="What happens">Closed ground is marked on a grid, and energy against wake loss is worked out once for each height</td></tr>
+          <tr><th scope="row">Places</th><td data-l="What happens">Eight starts. One turbine moves at a time. Moves that lower the cost stay, and early on a few that do not, so the search can leave a poor corner</td></tr>
+          <tr><th scope="row">Score</th><td data-l="What happens">The full wake model on each design kept, then every 5 m of hub height</td></tr>
+          <tr><th scope="row">Roads, pads and cable</th><td data-l="What happens">Laid out for real for the best few, in place of the quick estimate used while searching</td></tr>
+          <tr><th scope="row">Rank again</th><td data-l="What happens">By net present cost, with everything counted</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">On the IEA's case with 36 turbines in a circle, the search reached 875.7 GWh a year. The best layout anyone has published makes 882.4, so it came within 1%.</p>
+    </section>
+
+    <section class="gd-sec card" id="moves" aria-labelledby="moves-h">
+      <h2 id="moves-h">What moves the layout, and what does not</h2>
+      <p class="gd-sub">The places depend on the directions of the wind, the shape of the land, and the price of road and cable. How strong the wind is barely moves them.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>If this is wrong</th><th>The places</th><th>The energy and the money</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Main wind direction, by 90°</th><td data-l="The places">Move</td><td data-l="The energy and the money">Change a little</td></tr>
+          <tr><th scope="row">Price of road and cable, doubled</th><td data-l="The places">Move closer together</td><td data-l="The energy and the money">Change a little</td></tr>
+          <tr><th scope="row">Average wind speed, by 10%</th><td data-l="The places">Stay</td><td data-l="The energy and the money">Energy moves by 15 to 18%</td></tr>
+          <tr><th scope="row">Shear</th><td data-l="The places">Stay</td><td data-l="The energy and the money">The best hub height changes</td></tr>
+          <tr><th scope="row">Energy price</th><td data-l="The places">Stay</td><td data-l="The energy and the money">Whether it pays, and how many turbines do</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">So a layout found on the open wind record is worth keeping when the real speed arrives. The hub height, the turbine type and the money should be worked out again.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="checks-basis" aria-labelledby="checks-basis-h">
+      <h2 id="checks-basis-h">Each check and its limit</h2>
+      <p class="gd-sub">Every limit is a field, and the search keeps to it as well. The defaults are starting points for concept work, not a rule of any country.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Check</th><th>Limit to begin with</th><th>Where it comes from</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Distance to homes</th><td data-l="Limit to begin with">None, you set it</td><td data-l="Where it comes from">Your state or council</td></tr>
+          <tr><th scope="row">Roads, power lines, railway</th><td data-l="Limit to begin with">250 m</td><td data-l="Where it comes from">Our choice, about the highest tip</td></tr>
+          <tr><th scope="row">Distance between turbines</th><td data-l="Limit to begin with">3 rotors, and more along the wind if you ask</td><td data-l="Where it comes from">Our trial runs. The maker has the last word on loads</td></tr>
+          <tr><th scope="row">Tip height</th><td data-l="Limit to begin with">250 m</td><td data-l="Where it comes from">Our choice. Aviation rules differ</td></tr>
+          <tr><th scope="row">Lowest blade</th><td data-l="Limit to begin with">12 m above ground</td><td data-l="Where it comes from">Our choice</td></tr>
+          <tr><th scope="row">Blades over the boundary</th><td data-l="Limit to begin with">Half a rotor inside</td><td data-l="Where it comes from">Geometry</td></tr>
+          <tr><th scope="row">Steepest ground</th><td data-l="Limit to begin with">15%</td><td data-l="Where it comes from">Our choice</td></tr>
+          <tr><th scope="row">Roads</th><td data-l="Limit to begin with">14% climb, 40 m bend, 5 m wide, 2° across</td><td data-l="Where it comes from">Climb, width and tilt from <a href="https://www.maine.gov/DACF/lupc/projects/windpower/redington/Documents/Section01_Development_Description/Development_Roads/Transport_Manual_V90.pdf" target="_blank" rel="noopener">a Vestas transport manual</a> for its V90. The bend is our choice, and longer blades need more</td></tr>
+          <tr><th scope="row">Crane pads</th><td data-l="Limit to begin with">60 × 40 m, 1% at most</td><td data-l="Where it comes from">Slope from <a href="https://uk.rwe.com/-/media/RWE/RWE-UK/downloads/enoch-hill-2/planning-application/volume-2/eia-report-volume-2-figure-3-4-typical-crane-hardstanding.pdf" target="_blank" rel="noopener">RWE's Enoch Hill drawings</a></td></tr>
+          <tr><th scope="row">Circuits</th><td data-l="Limit to begin with">33 MW a cable at 33 kV</td><td data-l="Where it comes from">A large 33 kV cable in the ground</td></tr>
+          <tr><th scope="row">Grid limit</th><td data-l="Limit to begin with">None, you set it</td><td data-l="Where it comes from">The network company</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="accuracy" aria-labelledby="accuracy-h">
+      <h2 id="accuracy-h">Accuracy</h2>
+      <p class="gd-sub">With good wind the method is close. Without it, nothing downstream can be.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Farm</th><th>Wind used</th><th>This tool</th><th>Real</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">La Haute Borne, France, 4 turbines</th><td data-l="Wind used">Measured at the turbines</td><td data-l="This tool" colspan="2">1.0% and 2.6% off the meters in two years</td></tr>
+          <tr><th scope="row">The same</th><td data-l="Wind used">Open record, average speed typed</td><td data-l="This tool" colspan="2">2.7% and 1.4% off</td></tr>
+          <tr><th scope="row">The same</th><td data-l="Wind used">Open record alone</td><td data-l="This tool" colspan="2">75% and 65% too high</td></tr>
+          <tr><th scope="row">Collgar, 111 turbines</th><td data-l="Wind used">Open record alone</td><td data-l="This tool">638 GWh a year</td><td data-l="Real">666, <a href="https://en.wikipedia.org/wiki/Collgar_Wind_Farm" target="_blank" rel="noopener">reported</a></td></tr>
+          <tr><th scope="row">Emu Downs, 48 turbines</th><td data-l="Wind used">Open record alone</td><td data-l="This tool">245 GWh</td><td data-l="Real">250.9, <a href="https://en.wikipedia.org/wiki/Emu_Downs_Wind_Farm" target="_blank" rel="noopener">reported</a></td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">The open record did well at two Australian farms and badly at the French one, and nothing in the record says which it will be. That is why the energy stays a rough range until a speed is typed.</p>
+      <p class="gd-sub">Wakes are easiest to measure at sea, so that is where they were tried:</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Farm</th><th>Lost to wakes, measured or published</th><th>Main model</th><th>TurbOPark</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Horns Rev 1, Denmark</th><td data-l="Lost to wakes, measured or published"><a href="https://docs.wind-watch.org/wake-0693_Ewec2006fullpaper.pdf" target="_blank" rel="noopener">12.4%</a></td><td data-l="Main model">11.5%</td><td data-l="TurbOPark">15.8%</td></tr>
+          <tr><th scope="row">Anholt, Denmark</th><td data-l="Lost to wakes, measured or published"><a href="https://wes.copernicus.org/articles/3/191/2018/" target="_blank" rel="noopener">4.1%</a></td><td data-l="Main model">7.1%</td><td data-l="TurbOPark">10.7%</td></tr>
+          <tr><th scope="row">Hollandse Kust Noord, Netherlands</th><td data-l="Lost to wakes, measured or published"><a href="https://publications.tno.nl/publication/34634756/V0COZi/TNO-2019-R11357.pdf" target="_blank" rel="noopener">10.1%</a></td><td data-l="Main model">8.2%</td><td data-l="TurbOPark">11.9%</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">What it leaves out</h2>
+      <ul class="gd-facts">
+        <li>Wind that speeds up over a ridge or turns in a valley. On such ground the energy waits for a record or a table of your own.</li>
+        <li>The slowing of the wind in front of a farm, and turbulence added by the turbines. Counting the second took two of the three sea farms further from their published loss.</li>
+        <li>Noise, moving shadows, birds, bats and radar. Each needs its own study.</li>
+        <li>Loads on a turbine that stands in another's wake, which the maker checks.</li>
+        <li>Soil and rock under the ground. The foundation is counted for its volume and price, not designed.</li>
+        <li>Farms at sea, whose foundations and cables cost far more than the prices here.</li>
+      </ul>
+    </section>
+
+    <section class="gd-end">
+      <p>Have some land in mind?</p>
+      <a class="btn-primary gd-open" href="../builder/">Open the builder</a>
+      <p class="gd-more"><a href="../components/">All 14 parts</a> · <a href="../../substation-designer/">Substation Designer</a> · <a href="../../dynamic-line-rating-simulator/">Dynamic Line Rating Simulator</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (AC, HVDC...). -->
+<script src="../../shared.js?v=20261225" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Kept your turbines out of each other’s wake? Send me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
