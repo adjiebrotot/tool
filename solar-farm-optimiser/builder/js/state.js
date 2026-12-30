@@ -49,7 +49,7 @@ export function changed(tag, o = {}) {
 /* The search's own question: when it differs from the last one answered, Optimise has more to say. */
 const ask = () => { const j = S.job, { cover, ratio, tilt, ...D } = j.D; return JSON.stringify([D, j.C, j.M, j.L, j.S, j.P, j.E, j.K, j.battery, j.roads, j.land, j.works, isOn('lockCover') && cover, isOn('lockRatio') && ratio, isOn('lockTilt') && tilt, S.doc.parts.filter(p => p.lock).map(p => [p.id, p.x, p.y, p.turn]), !!S.doc.sun, !!S.doc.survey]); };
 let answered = null; export function settle() { answered = S.job ? ask() : null; S.stale = false; emit('stale'); }
-function sought() { const v = !!(S.doc.rings.length && (answered == null || ask() !== answered)); if (v !== S.stale) { S.stale = v; emit('stale'); } }
+export function sought() { const v = !!(S.doc.rings.length && (answered == null || ask() !== answered)); if (v !== S.stale) { S.stale = v; emit('stale'); } }
 
 /* Fields that show one figure two ways, and rows that belong to a choice. */
 export function sync(from) {

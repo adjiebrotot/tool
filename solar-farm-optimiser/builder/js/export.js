@@ -1,9 +1,9 @@
 /* Solar Farm Site Optimiser: taking the design away. Drawings and the report as PDF through page-pdf, the drawings as DXF,
  * the layout as KML and GeoJSON, the figures as CSV and the 3D view as a picture. */
 import { S, on } from './state.js';
-import { $, $$, toast } from '../../../farm-kit/builder-shell.js';
+import { $, $$, toast, fmt } from '../../../farm-kit/builder-shell.js';
 import { deps, number } from './sheets.js';
-import { drawings, fit, picture, soilPicture } from '../../../farm-kit/drawings.js';
+import { drawings, fit, picture, soilPicture, INKS } from '../../../farm-kit/drawings.js';
 import { STANDARDS, Sheet } from '../../../farm-kit/sheet.js';
 import { pages, csv } from './yield.js';
 import { kml, geojson, tablesCsv } from './layout-files.js';
@@ -39,9 +39,23 @@ export const JOBS = {
   'all': async () => { await JOBS['3d'](); const d = set(), l = [...paged(d.plan), ...paged(d.cut), ...report(await steps3())]; await pdf(l, `${project()}: drawings and energy yield report`, file('drawings-and-report', 'pdf'), 'Drawing the sheets…'); }
 };
 export async function take(kind) {
-  if (S.stale || S.busy) { toast('The figures are still being worked out. Try again in a moment.', { kind: 'warn' }); return; }
+  if (S.busy || !S.fig) { toast('The figures are still being worked out. Try again in a moment.', { kind: 'warn' }); return; }
   try { await JOBS[kind](); } catch (e) { console.error(e); toast('That file could not be made here.', { kind: 'warn' }); }
 }
+/* The plan as one plain picture with its key and figures: what the Share menu downloads, copies and embeds. */
+function planSheet() {
+  const m = drawModel(), f = S.fig, b = m.rings.flat().reduce((a, p) => [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])], [1e9, 1e9, -1e9, -1e9]), H = 150, tall = H - 26, wide = Math.max(70, Math.min(190, tall * (b[2] - b[0]) / (b[3] - b[1]))), s = new Sheet('A4'), key = wide + 14; s.W = key + 62; s.H = H; const t = (a, x, y, h = 2.1, o = {}) => s.text(a, x, y, { h, ...o });
+  t(project() + (siteText() && !project().includes(siteText()) ? `, ${siteText()}` : ''), 6, 10, 3, { b: true }); s.rect(6, 15, wide, tall, { w: 0.15, c: '#cfd4de' }); picture(s, [8, 17, 4 + wide, 13 + tall], m);
+  const l = [['Panels', `${fmt(f.pdc, 1)} MW`], ['Grid connection', `${fmt(m.mw)} MW`], ['Tables', fmt(f.tables)], [S.pick.inv === 'string' ? 'Transformer stations' : 'Inverter stations', fmt(f.stations.length)], ['Row spacing', `${fmt(f.pitch, 2)} m`], ['Yearly energy', `${fmt(f.mwh / 1000)} GWh`], ['Medium voltage cable', `${fmt(f.cable.length / 1000, 1)} km`]]; l.forEach(([a, v], i) => { const y = 21 + i * 7.6; t(a, key, y); t(v, s.W - 6, y, 2.1, { a: 'r', b: true }); s.line([[key, y + 3], [s.W - 6, y + 3]], { w: 0.1, c: '#d5dbe8' }); }); let y = 21 + l.length * 7.6 + 6; const mark = (n, d) => { d(y - 1); t(n, key + 12, y); y += 6.4; }; mark('Tables', q => s.rect(key, q - 1.4, 8, 2.8, { fill: '#3a72c9', c: null })); f.circuits.slice(0, 6).forEach(c => mark(`Circuit ${c.id}`, q => s.line([[key, q], [key + 8, q]], { w: 0.5, c: INKS[f.circuits.indexOf(c) % INKS.length] }))); mark('Boundary', q => s.line([[key, q], [key + 8, q]], { w: 0.35, dash: '1.8 0.5 0.4 0.5' })); mark('Kept clear', q => { for (let i = 0; i < 6; i++) s.line([[key + i * 1.4, q + 1.4], [key + 1.2 + i * 1.4, q - 1.4]], { w: 0.12, c: '#8a8f99' }); });
+  t('Concept layout on open data. Map © OpenStreetMap contributors. tool.adjiebrotots.com/solar-farm-optimiser', 6, H - 5, 1.7, { c: '#6b7488' }); return s;
+}
+const planText = () => planSheet().svg();
+export function sharePicture() {
+  const e = document.getElementById('planPicture'); if (!S.fig || !S.fig.pdc) { e.innerHTML = ''; e.setAttribute('data-share-sig', ''); return; } const s = planSheet(), d = new DOMParser().parseFromString(s.svg(), 'image/svg+xml').documentElement; e.setAttribute('viewBox', `0 0 ${s.W} ${s.H}`); e.setAttribute('width', Math.round(s.W * 4)); e.setAttribute('height', Math.round(s.H * 4)); e.setAttribute('font-family', d.getAttribute('font-family')); e.replaceChildren(...d.childNodes); e.setAttribute('data-share-sig', [S.fig.tables, S.fig.stations.length, Math.round(S.fig.mwh), Math.round(S.fig.npc)].join(':'));
+}
+async function planCanvas(k = 9) { const s = planSheet(), u = URL.createObjectURL(new Blob([s.svg()], { type: 'image/svg+xml' })), i = new Image(); try { await new Promise((r, x) => { i.onload = r; i.onerror = x; i.src = u; }); const c = Object.assign(document.createElement('canvas'), { width: s.W * k, height: s.H * k }); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c; } finally { URL.revokeObjectURL(u); } }
+document.getElementById('planSvg').onclick = () => words(planText(), file('plan-picture', 'svg'), 'image/svg+xml'); document.getElementById('planPng').onclick = async () => save(await new Promise(async r => (await planCanvas()).toBlob(r, 'image/png')), file('plan-picture', 'png')); document.getElementById('planCopy').onclick = e => SharedShare.copyImage(() => planCanvas(), e.currentTarget);
+
 /* Small pictures on the Sheets cards, drawn from the same design. */
 export function thumbs() {
   if (!S.fig) return; const at = k => document.querySelector(`[data-thumb="${k}"]`), m = drawModel(), mini = (k, f) => { const e = at(k); if (!e) return; const s = new Sheet('A4'); s.W = 60; s.H = 42; f(s); e.innerHTML = s.svg().replace(/width="[\d.]+mm" height="[\d.]+mm"/, 'width="100%" height="100%"'); };

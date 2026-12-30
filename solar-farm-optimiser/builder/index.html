@@ -172,7 +172,9 @@
     <button type="button" role="menuitem" data-export="geojson">Layout <span>GeoJSON</span></button>
     <button type="button" role="menuitem" data-export="csv">Tables, costs and yearly cash <span>CSV</span></button>
     <div class="fk-menu-head">Share</div>
-    <div class="share-host"><div class="btn-cluster" data-share="tool"></div></div>
+    <div class="share-host chart-card"><div class="btn-cluster"><button class="btn-secondary btn-sm" id="planSvg" type="button" title="Download the plan as SVG">⬇ SVG</button><button class="btn-secondary btn-sm" id="planPng" type="button" title="Download the plan as PNG">⬇ PNG</button><button class="btn-secondary btn-sm btn-icon" id="planCopy" type="button" title="Copy the plan as PNG">⧉</button></div>
+      <!-- The plan as one picture: what Share downloads, copies and embeds. -->
+      <div class="sf-share" aria-hidden="true"><svg id="planPicture" xmlns="http://www.w3.org/2000/svg" data-share-chart data-share-sig=""></svg></div></div>
   </div>
 
   <!-- One bar a view, over the drawing -->

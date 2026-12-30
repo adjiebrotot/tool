@@ -43,7 +43,10 @@
 .sf-assumes { margin: 0; padding-left: 18px; font-size: .88rem; line-height: 1.65; }
 .sf-chart { display: block; width: 100%; height: auto; font: 500 12px 'DM Sans', sans-serif; }
 .sf-chart text { fill: var(--muted); } .sf-chart .t { font-weight: 700; } .sf-chart .n { fill: var(--text); font-weight: 700; } .sf-chart .g { stroke: var(--border); fill: none; }
-.sf-strip { max-width: calc(100vw - 40px); overflow-x: auto; }
+/* Comparing takes the place of the key figures: each button carries its own cost. */
+.sf-strip { left: calc((var(--fk-pal-w) + 100vw - var(--fk-side-w)) / 2); max-width: calc(100vw - var(--fk-pal-w) - var(--fk-side-w) - 48px); overflow-x: auto; }
+.fk-app:has(.sf-strip) .fk-kpi { display: none; }
+@media (max-width: 1100px) { .sf-strip { left: 50%; max-width: calc(100vw - 24px); } }
 .sf-strip .seg-btn { display: grid; line-height: 1.25; } .sf-strip small { font-weight: 500; }
 
 /* ---- Quick start --------------------------------------------------------------------------- */
@@ -64,3 +67,9 @@
 @media (max-width: 1100px) { .sf-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .sf-two, .sf-work { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767px) { .sf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sf-qs { grid-template-columns: minmax(0, 1fr); } .sf-q-pic { height: 110px; } .sf-q-pic svg { height: 100px; } .sf-grid.is-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); } #fkWork .is-work .sf-steps span { display: none; } #fkWork .is-work .sf-steps li { padding-bottom: 7px; } }
+
+/* The plan picture that Share takes, drawn off the screen. */
+.sf-share { position: fixed; left: -20000px; top: 0; pointer-events: none; }
+/* The first card of a panel sits as close to its top as on every other tab. */
+#viewForm > .field-group:first-child, #siteForm > .field-group:first-child, #designForm > .field-group:first-child { margin-top: 0; }
+#viewForm:not([hidden]) ~ #designForm > .field-group:first-child { margin-top: 14px; }

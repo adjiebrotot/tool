@@ -6,7 +6,8 @@ import { contours, heightAt } from './heights.js';
 import { changeOn, changeAt } from './earthworks.js';
 import { rect, box, bearing, bearingText, area, inside, WHY } from './land.js';
 
-const SCALES = [500, 1000, 2000, 5000, 10000, 20000, 50000], INKS = ['#c4532a', '#2457d6', '#22854f', '#8a2fc4', '#a86b00', '#0c7f8c', '#c2185b', '#555555'], BLUE = '#2f5f9e', SHADE = '#dbe6f3';
+const SCALES = [500, 1000, 2000, 5000, 10000, 20000, 50000];
+export const INKS = ['#c4532a', '#2457d6', '#22854f', '#8a2fc4', '#a86b00', '#0c7f8c', '#c2185b', '#555555'], BLUE = '#2f5f9e', SHADE = '#dbe6f3';
 export const CUT = ['#fbdcc8', '#f4a582', '#dd6d4b', '#b83a29', '#761a12'], FILL = ['#d6e6f4', '#9cc4e2', '#5a9bd0', '#2569b0', '#11407a'], BANDS = [0.02, 0.1, 0.2, 0.3, 0.5];
 const fmt = (v, d = 0) => (v === null || v === undefined || !isFinite(v) ? '–' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−')), plain = (v, d) => v.toFixed(d), spaced = v => fmt(v).replace(/,/g, ' ');
 

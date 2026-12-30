@@ -1,0 +1,33 @@
+{
+  "aim": 150,
+  "hard": 200,
+  "terms": {},
+  "skip": [
+    {
+      "path": "builder/js/model.js",
+      "why": "The notes printed on the drawings, read by people who never open the tool"
+    },
+    {
+      "path": "builder/js/yield.js",
+      "why": "The words of the energy yield report, a document read away from the tool"
+    },
+    {
+      "path": "builder/js/scene.js",
+      "why": "The words painted on the 3D picture and under it in the report"
+    }
+  ],
+  "keep": [
+    {
+      "text": "US$ million, over",
+      "why": "A whole panel of figures joined by the checker: its one sentence is the range note, 66 characters"
+    },
+    {
+      "text": "Name Pays",
+      "why": "A form's labels joined by the checker, not one text"
+    },
+    {
+      "text": "The sensor lay Flat",
+      "why": "A form's labels and choices joined by the checker, not one text"
+    }
+  ]
+}

@@ -14,8 +14,8 @@ const TIP = $('#fkTip'), bar = $('#fkDrawbar');
 export function tip(html, q) { if (!html) { TIP.hidden = true; return; } TIP.innerHTML = html; TIP.hidden = false; const w = TIP.offsetWidth, h = TIP.offsetHeight; TIP.style.left = Math.max(6, Math.min(map.w - w - 6, q[0] + 16)) + 'px'; TIP.style.top = Math.max(6, Math.min(map.h - h - 6, q[1] + 18)) + 'px'; }
 
 /* ── Tools that draw ── */
-const AREA = { boundary: ['Boundary', 'Drag a rectangle, or place each corner'], keep: ['Keep-clear area', 'Drag a rectangle, or place each corner'], ...Object.fromEntries(['level', 'slope', 'shift', 'decide', 'lock'].map(k => [k, [TOOLS[k].name, 'Drag a rectangle, or place each corner']])) };
-const LINE = { cable: ['Medium voltage cable', 'Start at a station, end at another or at the grid'], road: ['Access road', 'Place each bend'], strip: [TOOLS.road.name, 'Place each bend'], drain: [TOOLS.drain.name, 'Place each bend, or drag a basin'], measure: ['Measure', 'Place each point'] };
+const AREA = { boundary: ['Boundary', 'A rectangle, or corner by corner'], keep: ['Keep-clear area', 'A rectangle, or corner by corner'], ...Object.fromEntries(['level', 'slope', 'shift', 'decide', 'lock'].map(k => [k, [TOOLS[k].name, 'A rectangle, or corner by corner']])) };
+const LINE = { cable: ['Medium voltage cable', 'Start at a station, end at another or at the grid'], road: ['Access road', 'Each bend in turn'], strip: [TOOLS.road.name, 'Each bend in turn'], drain: [TOOLS.drain.name, 'Each bend in turn, or a whole basin'], measure: ['Measure', 'Each point in turn'] };
 export function start(kind) {
   stop(true); const a = AREA[kind], l = LINE[kind]; if (kind === 'grid') { tool = { mode: 'point', kind }; show('Grid connection: place it, inside or outside the boundary'); }
   else if (a || l) { tool = { mode: 'draw', kind, shape: a ? 'area' : 'line', pts: [], name: (a || l)[0] }; show(`${tool.name}: ${(a || l)[1].replace(/^\w/, c => c.toLowerCase())}`); }
