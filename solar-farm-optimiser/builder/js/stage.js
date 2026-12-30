@@ -49,6 +49,7 @@ function line(path, color, w, dash) { c.strokeStyle = color; c.lineWidth = px(w)
 const ringPath = (r, shut) => { const p = new Path2D(); trace(p, r, shut); return p; };
 
 function draw(cx) {
+  if (!map) return;
   c = cx; const v = S.view, d = S.doc; c.lineJoin = 'round'; c.lineCap = 'butt';
   if (v === 'map') { c.fillStyle = isDark() ? '#1a2234' : '#eef0ea'; c.fillRect(0, 0, map.w, map.h); if (S.P) map.tiles(S.P); flat(); } else { c.fillStyle = ink('--fk-paper'); c.fillRect(0, 0, map.w, map.h); }
   if (S.P) { if (v === 'earth') earth(); else { if (v === 'plan') relief(); clearGround(v); land(v); if (v === 'plan') layout(); if (v === 'map') { found(); if (S.fig && S.fig.T.n) ghostLayout(); } gridAndParts(v); works(v); } marks(v); }

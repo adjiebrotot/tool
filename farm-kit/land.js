@@ -165,14 +165,15 @@ export function ground(o) {
   const b = box(o.rings), pad = 8, span = Math.max(b[2] - b[0], b[3] - b[1]), cell = o.cell || (span > 9000 ? 4 : span > 6000 ? 3 : 2);
   const x0 = b[0] - pad, y0 = b[1] - pad, W = Math.ceil((b[2] - b[0] + 2 * pad) / cell), H = Math.ceil((b[3] - b[1] + 2 * pad) / cell), why = new Uint8Array(W * H), free = new Uint8Array(W * H), g = { x0, y0, W, H, cell, why, free }, slack = cell * 0.7072;
   fill(g, o.rings, i => { why[i] = 1; free[i] = 1; });
+  // Ground two rules take is counted once, under the first: the edge, the map, the slope, the reader's own areas.
   const edgeClear = Math.max(0, o.clear || 0);
   for (const r of o.rings) stroke(g, r, true, edgeClear + slack, (i, d) => { free[i] = 0; if (d <= edgeClear && why[i]) why[i] = WHY.edge; });
-  if (o.slope && o.steep > 0) for (let j = 0, i = 0; j < H; j++) for (let q = 0; q < W; q++, i++) if (free[i] || why[i] === 1) { if (o.slope(x0 + (q + 0.5) * cell, y0 + (j + 0.5) * cell) > o.steep) { free[i] = 0; if (why[i] === 1) why[i] = WHY.steep; } }
   const mark = (rings, line, dist, code) => {
-    if (!line) fill(g, rings, i => { free[i] = 0; if (why[i]) why[i] = code; });
-    for (const r of rings) stroke(g, r, !line, dist + slack, (i, d) => { free[i] = 0; if (d <= dist && why[i]) why[i] = code; });
+    if (!line) fill(g, rings, i => { free[i] = 0; if (why[i] === 1) why[i] = code; });
+    for (const r of rings) stroke(g, r, !line, dist + slack, (i, d) => { free[i] = 0; if (d <= dist && why[i] === 1) why[i] = code; });
   };
   (o.found || []).forEach(f => { if (f.on === false) return; const q = NOGO.findIndex(t => t.key === f.k); mark(f.r, f.line, (f.half || 0) + (o.clears && o.clears[f.k] != null ? o.clears[f.k] : NOGO[q].clear), WHY.first + q); });
+  if (o.slope && o.steep > 0) for (let j = 0, i = 0; j < H; j++) for (let q = 0; q < W; q++, i++) if (free[i] || why[i] === 1) { if (o.slope(x0 + (q + 0.5) * cell, y0 + (j + 0.5) * cell) > o.steep) { free[i] = 0; if (why[i] === 1) why[i] = WHY.steep; } }
   (o.keep || []).forEach(k => { if (k.on !== false) mark(k.r, false, k.clear || 0, WHY.hand); });
   const count = new Float64Array(WHY.first + NOGO.length); for (let i = 0; i < why.length; i++) count[why[i]]++;
   g.ha = Array.from(count, c => c * cell * cell / 1e4); g.drawn = o.rings.reduce((s, r) => s + Math.abs(area(r)), 0) / 1e4;

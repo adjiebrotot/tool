@@ -1,0 +1,116 @@
+/* Solar Farm Site Optimiser: the builder's start. It joins the fields, the drawing, the panels
+ * and the worker, and puts back what was last on the page. */
+import { S, on, emit, changed, undo, restore, save, setPersist, refresh, sync, settle, landBox, choose, setSite, startTilt, saveSoon, blank } from './state.js';
+import { $, $$, esc, toast, openDialog, closeDialog, wireDialogs, menu, dock, tabs, phone, debounce, pickFile, download, make, topDialog } from '../../../farm-kit/builder-shell.js';
+import { icon } from '../../../farm-kit/icons.js';
+import { mount as mountStage, map, live } from './stage.js';
+import { handlers, keys, start, stop as stopTool, finish } from './tools.js';
+import { mountSection, build as buildSection, fit as fitSection } from './section.js';
+import { item, outline } from './items.js';
+import { palette } from './palette.js';
+import { inspect } from './inspect.js';
+import { siteForm, wireSite, goTo, fresh, shapes, loadSurvey } from './site.js';
+import { wireMoney, money } from './money.js';
+import { wireChecks } from './checks.js';
+import { wireOverlay, refresh as overlay } from './overlay.js';
+import { wireSheets, sheets } from './sheets.js';
+import { run, show, results } from './optimise.js';
+import { gather, forget } from './data.js';
+import { STORED, stored } from './stored.js';
+import { work } from './engine.js';
+import { el, put, num, on as isOn, pick as field } from './inputs.js';
+import { box, plane, area, crossing } from '../../../farm-kit/land.js';
+import { agent } from './agent.js';
+
+const TOOL = 'solar-farm-optimiser', app = $('#fkApp'), stage = $('#fkStage'), three = $('#fkThree'), sec = make('<div class="fk-stage" id="fkSec" tabindex="0" aria-label="The section" hidden></div>'); stage.after(sec);
+
+/* ── The drawing and its room ── */
+mountStage(stage, handlers); const secMap = mountSection(sec); let v3 = null;
+const palDock = dock($('#fkPalette')), sideDock = dock($('#fkSide'));
+function pads() { const small = phone(), L = $('#fkPalette'), R = $('#fkSide'), wide = innerWidth > 1100, l = !small && wide && !palDock.folded && !L.classList.contains('is-free') ? L.offsetWidth + 24 : 12, r = !small && !sideDock.folded && !R.classList.contains('is-free') ? R.offsetWidth + 24 : 12, t = small ? 106 : 118, b = small ? 70 : 60; const p = [t, r, b, l], same = map.pads.join() === p.join(); map.pads = p; if (secMap) secMap.pads = p; if (v3) v3.pads(p); return !same; }
+export function fit() { if (S.view === 'sec') return fitSection(); if (S.view === '3d') return v3 && v3.fit(); let b = landBox(); const g = S.doc.grid; if (b && g && Math.hypot(g.x - (b[0] + b[2]) / 2, g.y - (b[1] + b[3]) / 2) < 6000) b = [Math.min(b[0], g.x - 40), Math.min(b[1], g.y - 40), Math.max(b[2], g.x + 40), Math.max(b[3], g.y + 40)]; map.fit(b || [-1500, -1500, 1500, 1500]); }
+addEventListener('resize', debounce(() => { pads(); map.paint(true); secMap.paint(true); }, 80)); $$('.fk-dock-fold').forEach(b => b.addEventListener('click', () => { pads(); map.paint(); }));
+
+/* ── Views ── */
+const BAR = { map: 'barMap', plan: 'barPlan', earth: 'barEarth', sec: 'barSec', '3d': 'bar3d' };
+export async function view(v) {
+  if (!BAR[v]) v = 'map'; const was = S.view; S.view = v; $$('#fkViews .seg-btn').forEach(b => { const o = b.dataset.view === v; b.classList.toggle('active', o); b.setAttribute('aria-pressed', String(o)); }); for (const [k, id] of Object.entries(BAR)) el(id).hidden = k !== v; app.dataset.view = v; stopTool(true); live.paint = null;
+  stage.hidden = v === 'sec' || v === '3d'; sec.hidden = v !== 'sec'; three.hidden = v !== '3d'; const c = $('#fkCredit'); c.hidden = v !== 'map'; if (v === 'sec') { secMap.size(); buildSection(was !== v); } if (v !== was) { if (v !== '3d' && v3) v3.rest(); if (['map', 'plan', 'earth'].includes(v)) { map.size(); if (was === 'map' || !S.shown) { S.shown = true; } } }
+  if (v === '3d') { try { if (!v3) { three.classList.add('is-loading'); v3 = await (await import('./scene.js')).open(three); three.classList.remove('is-loading'); pads(); } if (S.view === '3d') v3.show(); } catch (e) { console.error(e); three.classList.remove('is-loading'); toast('The 3D view could not start here. Every other view still works.', { kind: 'warn' }); if (S.view === '3d') view(was === '3d' ? 'plan' : was); return; } }
+  inspect(); overlay(); emit('view:done', v); map.paint(true);
+}
+$('#fkViews').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) view(b.dataset.view); }); on('view', view); on('fit', fit); on('zoomto', ids => { const b = box([].concat(ids).map(i => item(i)).filter(Boolean).map(outline).filter(r => r && r.length)); if (b && isFinite(b[0])) { const m = Math.max(80, (b[2] - b[0]) * 0.6); map.fit([b[0] - m, b[1] - m, b[2] + m, b[3] + m]); } });
+$('#fkCredit').innerHTML = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+$('#fkZoomIn').onclick = () => S.view === '3d' ? v3 && v3.zoom(1.3) : (S.view === 'sec' ? secMap : map).zoom(1.35); $('#fkZoomOut').onclick = () => S.view === '3d' ? v3 && v3.zoom(1 / 1.3) : (S.view === 'sec' ? secMap : map).zoom(1 / 1.35); $('#fkFit').onclick = fit;
+$('#mapTool').addEventListener('click', e => { const t = (e.target.closest('[data-tool]') || {}).dataset; if (!t) return; if (t.tool === 'select') stopTool(); else if (t.tool === 'edit') start('edit'); else start(S.doc.rings.length ? 'keep' : 'boundary'); });
+for (const i of ['mapLabels', 'planColour', 'earthShow', 'earthEvery', 'earthTables']) el(i).addEventListener('change', () => { map.paint(); overlay(); }); for (const i of ['secPick', 'secSun', 'secBefore']) el(i).addEventListener('change', () => { buildSection(i === 'secPick'); inspect(); overlay(); }); on('along', () => {});
+$('#fkDrawDone').onclick = finish; $('#fkDrawStop').onclick = () => stopTool();
+
+/* ── The panels ── */
+const palTab = tabs($('#fkPalette'), 'pal'), sideTab = tabs($('#fkSide'), 'tab', k => { if (k === 'sheets') sheets(); if (k === 'money') money(); $$('#fkPhone button').forEach(b => b.classList.toggle('active', app.classList.contains('has-sheet') && b.dataset.p === k)); });
+palette({ see: (ok, go) => { if (!ok.includes(S.view)) view(go); }, open: () => openFile('.kml,.geojson,.json'), survey: loadSurvey }); on('tab', k => { sheet(k); });
+const PHONE = [['parts', 'Parts'], ['design', 'Design'], ['money', 'Money'], ['checks', 'Checks'], ['sheets', 'Sheets']]; $('#fkPhone').innerHTML = PHONE.map(([k, n]) => `<button type="button" data-p="${k}">${icon(k)}<span>${n}</span></button>`).join('');
+/* On a phone a tab opens over the lower half; on a wide screen it just comes forward. */
+function sheet(k) { if (!phone()) { if (k && k !== 'parts') { sideTab(k); if (sideDock.folded) { sideDock.fold(false); pads(); } } return; } app.classList.toggle('has-sheet', !!k); $('#fkPalette').classList.toggle('is-open', k === 'parts'); $('#fkSide').classList.toggle('is-open', !!k && k !== 'parts'); if (k && k !== 'parts') sideTab(k); $$('#fkPhone button').forEach(b => b.classList.toggle('active', b.dataset.p === k)); setTimeout(() => { map.size(); }, 30); }
+$('#fkPhone').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) sheet(b.classList.contains('active') ? null : b.dataset.p); }); on('sheet', sheet); on('draw', k => { if (!['map', 'plan', 'earth'].includes(S.view) || k === 'boundary') view('map'); start(k); });
+$('#fkFootMore').onclick = () => { const o = $('#fkFoot').classList.toggle('is-open'); $('#fkFootMore').setAttribute('aria-expanded', String(o)); };
+
+/* ── Fields ── */
+const SEG = $$('select[data-seg]'); function segs() { for (const s of SEG) if (!s._seg) s._seg = SharedSeg.fromSelect(s, { ariaLabel: (document.querySelector(`label[for="${s.id}"]`) || {}).textContent, labelOf: o => o.textContent }); }
+/* My own panel joins the list of panels while it is on. */
+function ownPanel() { const s = el('panel'), o = s.querySelector('option[value="own"]'), n = el('nameOwn').value.trim() || 'My panel'; if (isOn('ownOn')) { if (!o) { const q = new Option(n, 'own'); s.insertBefore(q, s.querySelector('option[value="all"]')); } else if (o.textContent !== n) o.textContent = n; else return; } else if (o) { const was = s.value === 'own'; o.remove(); if (was) s.value = 'one'; } else return; if (s._seg) { s._seg = null; s.parentNode.querySelectorAll('.seg-group').forEach(g => g.remove()); s.hidden = false; s.classList.remove('seg-src'); segs(); } }
+const PICKS = new Set(['cover', 'pitch', 'panelMW']), quiet = new Set(['sheetTitle', 'project', 'siteName', 'sheetNo', 'revision', 'designed', 'checked', 'status', 'sheetDate', 'standard', 'paper', 'sheetScale', 'contourEvery', 'uSun', 'uYear', 'uModel', 'uLoss']);
+$('#fkSide').addEventListener('input', e => { const t = e.target; if (t.closest('[data-no-persist]') && t.id !== 'pitch' && t.id !== 'gridMW2') return; if (t.type === 'search' || !t.id || t.dataset.f || t.id === 'gridAt' || t.tagName === 'SELECT' || t.type === 'checkbox') return; edited(t); });
+$('#fkSide').addEventListener('change', e => { const t = e.target; if (!t.id || t.dataset.f || t.id === 'gridAt' || t.id === 'place' || t.dataset.kind || t.dataset.line || (t.closest('[data-no-persist]') && t.id !== 'pitch' && t.id !== 'gridMW2')) return; if (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'date' || t.id === 'pitch') edited(t); });
+function edited(t) {
+  const id = t.id; if (id === 'gridMW2') put('gridMW', t.value); if (id === 'pitch') sync('pitch'); if (id === 'ownOn' || id === 'nameOwn') ownPanel(); if (id === 'mount') { const m = field('mount'), p = S.pick; if (m !== 'track' && m !== 'all') put('tilt', startTilt(m, S.doc.site && S.doc.site.lat)); if (m === 'ew' && p && p.mount !== 'ew' && num('cover') < 60) put('cover', 80); if (m !== 'ew' && p && p.mount === 'ew' && num('cover') > 60) put('cover', 28); }
+  if (id === 'cover' || id === 'pitch') { put('lockCover', true); } if (id === 'tilt') put('lockTilt', true); if (id === 'priceDay' && el('priceEve').value === '' ) { /* the evening follows the day until it has its own */ }
+  if (quiet.has(id)) { changed('f:' + id, { quiet: true }); if (/^u[A-Z]/.test(id)) sheets(); return; } const more = PICKS.has(id) && S.doc.pick == null && S.doc.rings.length ? { pick: { pac: num('gridMW') } } : {}; changed('f:' + id, more);
+}
+on('change work restored', () => { const l = $('#layoutNote'), p = S.pick, f = S.fig; if (!l) return; const few = p && p.pdc && f && f.pdc ? `${(f.pdc / f.pac).toFixed(2)} MW of panels for each MW of grid.` : ''; l.textContent = few; });
+
+/* ── Repainting after a change ── */
+on('sel', () => { inspect(); if (S.view === 'sec') { buildSection(); } if (S.sel.size && !phone()) sideTab('design'); map.paint(); }); on('fig', () => { if (S.view === 'sec') buildSection(); inspect(); map.paint(); }); on('change', () => { inspect(); map.paint(); }); on('restored', () => { ownPanel(); sync(); inspect(); siteForm(); map.paint(true); }); on('section', () => inspect());
+on('undo', () => { $('#fkUndo').disabled = !undo.back.length; $('#fkRedo').disabled = !undo.fore.length; }); const step = back => { choose(null); live.vertex = null; if (back ? undo.undo() : undo.redo()) { refresh(); sync(); emit('change', {}); emit('work', {}); gather(); } }; $('#fkUndo').onclick = () => step(true); $('#fkRedo').onclick = () => step(false); on('back', () => step(true));
+on('fence', v => { void v; }); on('refetch', () => gather(true)); on('run', run); on('trouble', e => { console.error(e); toast('Something went wrong while working this out. Undo the last change, or reload the page.', { kind: 'error' }); });
+on('stale', () => { $('#fkRun').classList.toggle('needs-run', !!(S.stale && !S.searching)); }); on('searching', () => { $('#fkRun').classList.toggle('needs-run', !!(S.stale && !S.searching)); $('#fkRun').title = S.searching ? 'Show the search' : 'Find the layout with the best net present cost'; });
+$('#fkRun').onclick = () => S.searching ? show() : S.results && !S.stale ? results() : run();
+document.addEventListener('themechange', () => repaint()); new MutationObserver(() => repaint()).observe(document.body, { attributes: true, attributeFilter: ['class'] }); let mode = document.body.classList.contains('light'); function repaint() { const m = document.body.classList.contains('light'); if (m === mode) return; mode = m; map.paint(true); secMap.paint(true); overlay(); if (v3) v3.theme(); }
+
+/* ── Opening ── */
+/* A Quick Start opens from the page's defaults, with its data beside it. */
+let defaults = null;
+export async function quick(key) {
+  const q = STORED[key]; if (!q) return false; let f; try { f = await stored(key); } catch (e) { toast('The stored site did not load. Check the connection and try again.', { kind: 'error' }); return false; }
+  forget(); persist.load({ __fields: { ...defaults, 'v:wxYear': String(f.yr) }, __extra: '' }); restore(structuredClone(f.doc)); S.doc.qs = key; for (const [k, v] of Object.entries(f.set)) put(k, v); S.doc.found = f.found; const p = S.doc.pick; if (p) { put('cover', p.cover); if (p.pdc) put('panelMW', p.pdc); if (p.tilt) put('tilt', p.tilt); }
+  after(); return q.name;
+}
+function empty() { forget(); persist.load({ __fields: defaults, __extra: '' }); restore(blank()); after(); }
+/* What follows whenever another design comes onto the page. */
+function after(o = {}) { S.sel.clear(); live.vertex = null; S.fig = null; S.results = null; if (!S.P) setSite(...home()); ownPanel(); refresh(); sync(); emit('restored'); if (!o.first) undo.mark('open'); persist.schedule(); pads(); view(S.doc.rings.length ? S.doc.pick ? 'plan' : 'map' : 'map'); fit(); gather().then(() => { if (S.doc.pick) settle(); }); if (!S.doc.rings.length) emit('fig'); saveSoon(); }
+/* Where an empty map opens: on the reader's side of the world. */
+function home() { const o = -new Date().getTimezoneOffset() / 60; return o > 6 && o < 9 ? [112.7, -7.2] : o >= 9 ? [146, -33] : o > 3 ? [77, 22] : o > -2 ? [2, 46] : [-98, 38]; }
+function quickWindow() {
+  $('#fkStartBody').innerHTML = `<p class="sf-lead">Opens with its data stored, so nothing is downloaded. Everything can be changed after.</p><div class="sf-qs">${Object.entries(STORED).map(([k, q]) => `<button type="button" class="sf-q" data-q="${k}"><span class="sf-q-pic" data-pic="${k}"></span><b>${esc(q.name)}</b><small>${esc(q.place)}, ${esc(q.size)}</small><ul>${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></button>`).join('')}</div><div class="fk-acts sf-or"><button type="button" class="btn-secondary" data-empty>Start on empty land</button><button type="button" class="btn-secondary" data-file>${SharedIcon.svg('open')}Open a design, KML or GeoJSON</button></div>`; openDialog($('#fkStart'));
+  for (const k of Object.keys(STORED)) stored(k).then(f => { const e = $(`[data-pic="${k}"]`); if (e) e.innerHTML = picture(f); }).catch(() => {});
+}
+function picture(f) { const b = box(f.doc.rings), w = b[2] - b[0], h = b[3] - b[1], m = 0.06 * Math.max(w, h), d = r => 'M' + r.map(p => `${Math.round(p[0])} ${Math.round(-p[1])}`).join('L') + 'Z'; return `<svg viewBox="${b[0] - m} ${-b[3] - m} ${w + 2 * m} ${h + 2 * m}" aria-hidden="true"><path d="${f.doc.rings.map(d).join('')}" fill="color-mix(in srgb, var(--fk-panel-c) 22%, transparent)" stroke="var(--fk-land-c)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path d="${f.doc.keep.map(k => d(k.r)).join('')}" fill="color-mix(in srgb, var(--fk-no-c) 30%, transparent)" stroke="var(--fk-no-c)" vector-effect="non-scaling-stroke"/>${f.doc.grid ? `<circle cx="${f.doc.grid.x}" cy="${-f.doc.grid.y}" r="${0.025 * Math.max(w, h)}" fill="var(--fk-grid-c)"/>` : ''}</svg>`; }
+$('#fkQuick').onclick = quickWindow; $('#fkStartBody').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.q) { closeDialog($('#fkStart')); await quick(b.dataset.q); } if ('empty' in b.dataset) { closeDialog($('#fkStart')); empty(); toast('Find a place, then draw the boundary.', { action: 'Draw it', run: () => emit('draw', 'boundary') }); } if ('file' in b.dataset) { closeDialog($('#fkStart')); openFile(); } });
+async function openFile(accept = '.json,.kml,.geojson') { const f = await pickFile(accept); if (!f) return; if (/\.kml$|\.geojson$/i.test(f.name)) return shapes(f); let o; try { o = JSON.parse(await f.text()); } catch (e) { return toast('That file could not be read as a design, KML or GeoJSON.', { kind: 'error' }); } if (o && /^(FeatureCollection|Feature|Polygon|MultiPolygon|GeometryCollection)$/.test(o.type)) return shapes(f); io.load(o); }
+$('#fkOpen').onclick = () => openFile(); $('#fkClear').onclick = () => { if (!S.doc.rings.length && !S.doc.parts.length && !S.doc.grid) return toast('There is nothing to clear.'); empty(); toast('Cleared.', { action: 'Bring it back', run: () => step(true) }); };
+addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }); addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); if (/\.kml$|\.geojson$/i.test(f.name)) shapes(f); else if (/\.json$/i.test(f.name)) f.text().then(t => { const o = JSON.parse(t); if (o.type) shapes(f); else io.load(o); }).catch(() => toast('That file could not be read.', { kind: 'error' })); });
+
+/* ── Saving, links and the AI ── */
+el('sheetDate').value = ''; let restored = false; { const f = {}; for (const e of $$('#fkSide input[id], #fkSide select[id]')) if (!e.closest('[data-no-persist]') && e.type !== 'search') f[(e.type === 'checkbox' ? 'c:' : 'v:') + (e.dataset.persist || e.id)] = e.type === 'checkbox' ? e.defaultChecked : e.tagName === 'SELECT' ? (e.querySelector('option[selected]') || e.options[0]).value : e.defaultValue; defaults = f; }
+segs(); const persist = Persist.init(TOOL, { extra: { save, restore: d => { if (d && typeof d === 'object') { restore(d); restored = true; } } }, onRestore: () => { if (persist) after(); } }); setPersist(persist);
+const io = SharedScenario.mount(document.createElement('div'), { tool: TOOL, persist, onError: m => toast(m, { kind: 'error' }) }); $('#fkSave').onclick = () => { io.save(); };
+keys({ undo: () => step(true), redo: () => step(false), save: () => io.save(), fit, view }); on('share', () => { const b = $('#fkExportMenu [data-share-link], #fkExportMenu .btn-cluster button'); if ($('#fkExportMenu').hidden) $('#fkExport').click(); if (b) b.focus(); });
+agent({ quick, persist: () => persist, after });
+menu($('#fkExport'), $('#fkExportMenu')); const take = async k => { const m = await import('./export.js'); return m.take(k); }; document.addEventListener('click', e => { const b = e.target.closest('[data-export]'); if (b && !b.disabled) take(b.dataset.export); }); $('#takeAll').onclick = () => take('all');
+on('thumbs', debounce(async () => { if ($('#tab-sheets').classList.contains('active') && S.fig && S.fig.pdc) { const m = await import('./export.js').catch(() => null); if (m) m.thumbs(); } }, 300));
+
+/* ── Go ── */
+wireDialogs(); wireSite(); wireMoney(); wireChecks(); wireOverlay(); wireSheets(); SharedIcon.hydrate(document); const link = /[#&]load/.test(location.hash), shared = /[#&](s|embed)=/.test(location.hash);
+if (restored) after({ first: true }); else if (link || shared) after({ first: true }); else { if (!S.P) setSite(...home()); after({ first: true }); quickWindow(); const asked = new URLSearchParams(location.search).get('qs'); if (asked && STORED[asked]) { closeDialog($('#fkStart')); quick(asked); } }
+undo.reset(); on('fig', () => { if (S.doc.pick && S.fig && !S.first) { S.first = true; } });
+export const App = { S, view, fit, quick, run, map, get v3() { return v3; }, undo, persist, goTo, fresh, area, crossing, plane, topDialog, download }; globalThis.SFApp = App; document.documentElement.dataset.ready = '1';

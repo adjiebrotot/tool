@@ -1,0 +1,64 @@
+/* =============================================================================================
+   Solar Farm Site Optimiser: the builder. The frame is farm-kit/builder.css; here is only what
+   this tool draws of its own: the Optimise and Results windows, the Quick start cards, and the
+   tables of hours and months.
+   ============================================================================================= */
+#designForm[data-only=earth] > :not(#groundCard) { display: none; }
+#designForm[data-only=sec] > :not(#postFold) { display: none; }
+
+/* ---- Optimise at work ---------------------------------------------------------------------- */
+#fkWork .fk-dlg { width: min(1240px, calc(100vw - 32px)); }
+#fkWork .fk-dlg.is-work { width: min(760px, calc(100vw - 24px)); }
+#fkWorkT small { display: block; margin-top: 3px; font-size: .86rem; font-weight: 500; color: var(--muted); }
+.sf-prog { height: 10px; border-radius: 5px; background: var(--input-bg); overflow: hidden; }
+.sf-prog i { display: block; height: 100%; width: 4%; border-radius: 5px; background: var(--fk-good); transition: width .25s; }
+.sf-prog-t { display: flex; justify-content: space-between; margin: 7px 0 14px; font-size: .84rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sf-work { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.sf-steps { list-style: none; margin: 0; padding: 0; }
+.sf-steps li { position: relative; display: flex; gap: 12px; padding: 0 0 14px; }
+.sf-steps li:not(:last-child)::before { content: ''; position: absolute; left: 12px; top: 26px; bottom: 0; width: 1.5px; background: var(--border); }
+.sf-steps i { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border); display: grid; place-items: center; font-size: .78rem; font-weight: 700; font-style: normal; color: var(--muted); background: var(--panel); }
+.sf-steps b { display: block; font-size: .92rem; color: var(--muted); } .sf-steps span { font-size: .82rem; color: var(--muted); }
+.sf-steps .is-on b, .sf-steps .is-done b { color: var(--text); }
+.sf-steps .is-on i { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--text-inv); }
+.sf-steps .is-done i { background: var(--fk-good); border-color: var(--fk-good); color: transparent; }
+.sf-steps .is-done i::after { content: ''; position: absolute; left: 9px; top: 6px; width: 6px; height: 10px; border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(42deg); }
+.sf-trail { display: block; width: 100%; height: 110px; margin: 2px 0 10px; }
+.sf-stop { color: var(--fk-err) !important; }
+
+/* ---- Results ------------------------------------------------------------------------------- */
+.sf-answer { margin: 0 0 14px; padding: 13px 18px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--fk-good) 13%, var(--panel)); color: color-mix(in srgb, var(--fk-good) 82%, var(--text)); font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
+.sf-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0 0 6px; }
+.sf-kpis .kpi-card { margin: 0; padding: 10px 13px; min-width: 0; }
+.sf-kpis .kpi-value { font-size: 1.25rem; white-space: nowrap; }
+.sf-kpis .kpi-value.is-good { color: var(--fk-good); } .sf-kpis .kpi-value.is-bad { color: var(--fk-err); }
+.sf-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 6px 28px; align-items: start; }
+.sf-two h3 { margin: 16px 0 8px; font-size: 1rem; }
+.sf-table { width: 100%; font-variant-numeric: tabular-nums; font-size: .86rem; }
+.sf-table td, .sf-table th { padding: 8px 10px; text-align: right; } .sf-table td:first-child, .sf-table th:first-child { text-align: left; font-weight: 700; }
+.sf-table tr.is-pick td { background: color-mix(in srgb, var(--fk-good) 13%, var(--panel)); font-weight: 700; }
+.sf-table tr[data-i] { cursor: pointer; }
+.sf-assumes { margin: 0; padding-left: 18px; font-size: .88rem; line-height: 1.65; }
+.sf-chart { display: block; width: 100%; height: auto; font: 500 12px 'DM Sans', sans-serif; }
+.sf-chart text { fill: var(--muted); } .sf-chart .t { font-weight: 700; } .sf-chart .n { fill: var(--text); font-weight: 700; } .sf-chart .g { stroke: var(--border); fill: none; }
+.sf-strip { max-width: calc(100vw - 40px); overflow-x: auto; }
+.sf-strip .seg-btn { display: grid; line-height: 1.25; } .sf-strip small { font-weight: 500; }
+
+/* ---- Quick start --------------------------------------------------------------------------- */
+.sf-lead { margin: 0 0 14px; color: var(--muted); }
+.sf-qs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sf-q { display: block; text-align: left; padding: 12px 14px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; transition: border-color var(--motion-fast, .15s); }
+.sf-q:hover, .sf-q:focus-visible { border-color: var(--accent-strong); }
+.sf-q-pic { display: grid; place-items: center; height: 150px; margin-bottom: 10px; border-radius: var(--radius-md); background: var(--input-bg); } .sf-q-pic svg { width: 92%; height: 138px; }
+.sf-q b { display: block; font-size: 1.02rem; } .sf-q small { color: var(--muted); }
+.sf-q ul { margin: 8px 0 0; padding-left: 17px; font-size: .84rem; line-height: 1.5; }
+.sf-or { margin-top: 16px; }
+
+/* ---- Hours and months ---------------------------------------------------------------------- */
+.sf-grid.is-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px 5px; padding: 4px 0 10px; }
+.sf-cell { display: grid; gap: 2px; text-align: center; font-size: .72rem; color: var(--muted); } .sf-cell input { padding: 5px 2px; text-align: center; font-size: .8rem; }
+.sf-months { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 0; font-size: .84rem; }
+
+@media (max-width: 1100px) { .sf-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .sf-two, .sf-work { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) { .sf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sf-qs { grid-template-columns: minmax(0, 1fr); } .sf-q-pic { height: 110px; } .sf-q-pic svg { height: 100px; } .sf-grid.is-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); } #fkWork .is-work .sf-steps span { display: none; } #fkWork .is-work .sf-steps li { padding-bottom: 7px; } }

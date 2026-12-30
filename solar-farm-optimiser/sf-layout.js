@@ -278,7 +278,8 @@ export async function figure(ctx, job, placed, o = {}) {
 }
 // The last answer's heights, for a run after a small change.
 function warmth(w, T, flat) { const c = new Int32Array(T.length), a = new Int16Array(T.length); let miss = 0; T.forEach((t, i) => { const v = w.at.get(Math.round(t.x * 4) * 1e6 + Math.round(t.y * 4)); if (v && v[2]) { c[i] = v[0]; a[i] = v[1]; } else { miss++; c[i] = flat.c[i]; a[i] = flat.a[i]; } }); return miss < T.length * 0.03 ? { c, a } : null; }
-function beneath(g, r, stand, np, area) { let cut = 0, fill = 0; if (g.dug) for (const i of stand) for (let q = i * np; q < (i + 1) * np; q++) { const d = g.gp[q] - r.ground[q]; if (d > 0) cut += d; else fill -= d; } return { cut: cut * area, fill: fill * area }; }
+/* The soil under the tables, and how many of them stand on ground that was changed. */
+function beneath(g, r, stand, np, area) { let cut = 0, fill = 0, tables = 0; if (g.dug) for (const i of stand) { let far = 0; for (let q = i * np; q < (i + 1) * np; q++) { const d = g.gp[q] - r.ground[q]; far = Math.max(far, Math.abs(d)); if (d > 0) cut += d; else fill -= d; } if (far > 0.02) tables++; } return { cut: cut * area, fill: fill * area, tables }; }
 const tableBuild = (job, pick, kW) => { const p = F.buildParts({ panel: pick.panel, mount: pick.mount, inv: pick.inv, cover: pick.cover || coverOf(job.D, pick.mount, pick.pitch), pdc: kW / 1000, pac: 0, ha: 0, wm2: job.D.panels[pick.panel].wm2 }, { ...job.C, connection: 0, other: 0 }); return p.total; };
 
 /* The layout as columns of numbers, one entry a table that stands. */
@@ -306,6 +307,10 @@ function strings(job, placed, stations, own, T, stand, pac) {
   const n = Math.max(1, Math.ceil(pac * 1000 / job.K.stringKW - 1e-6)), per = Math.max(1, stand.length / n), out = [], fixed = placed.pick.mount === 'fixed', L = job.D.table.L;
   stations.forEach((s, q) => { const ids = stand.filter(i => own[i] === q).sort((a, b) => (T[a].s || 0) - (T[b].s || 0) || (T[a].k || 0) - (T[b].k || 0)), m = Math.max(1, Math.round(ids.length / per)); for (let j = 0; j < m; j++) { const a = Math.floor(j * ids.length / m), b = Math.floor((j + 1) * ids.length / m), t = T[ids[(a + b) >> 1]]; if (t) out.push({ x: fixed ? t.x + L / 2 + 0.8 : t.x, y: fixed ? t.y : t.y - L / 2 - 0.8, of: q, tables: b - a }); } });
   return { list: out, kw: job.K.stringKW, per };
+}
+/* A kW's yearly energy for one design in another year's weather (C6), on its own clock. */
+export function otherYear(Y, job, pick, ratio) {
+  const li = light({ Y, memo: new Map() }, job, pick), top = F.clip(li.y.x, job.D.inverters[pick.inv].eff, ratio || 1, Y, F.priceSteps(Y, job.D.price)); return { x: top.kd + top.ke, ghi: Y.ghi };
 }
 /* Energy by month and by hour of the day, in MWh, on the site's own clock. */
 function overTime(ctx, x, eff, now, ps, bat) {
@@ -341,8 +346,10 @@ export async function optimise(ctx, job, say) {
   await say({ step: 3, note: 'land', ha: land(ctx, job, D.mount === 'all' ? 'track' : D.mount).ha }); let found = null; const trail = [];
   S.tick = async (f, best, tried) => { if (best && (!trail.length || best.npc < trail[trail.length - 1] - 1)) trail.push(best.npc); await say({ step: 4, share: f, tried, trail, best: best && brief(best) }); };
   found = await F.search(S); if (!found) return null; hold.found = found;
+  // Whether the land's size, and not the price, set the spacing: the best cover were there room for any.
+  let wide = null; const w = found.best; if (D.goal.kind === 'set' && !D.cover && !D.tilt && !w.battery && w.pdc * 1000 / F.tableKW(D, w.mount, w.panel) > room(ctx, job, w.mount, pitchOf(D, w.mount, w.cover - 1), w.tilt) * 0.999) { const z = await F.search({ ...S, D: { ...S.D, panel: w.panel, mount: w.mount, inv: w.inv, battery: { ...D.battery, mode: 'none' } }, fits: () => Infinity, tick: () => say({ step: 4, share: 1, trail, best: brief(w) }) }); if (z && z.best.cover < w.cover - 0.6) wide = z.best.cover; }
   const few = []; for (const d of found.few) { if (few.length >= 5) break; if (d.short === found.best.short) few.push(d); } if (!few.includes(found.best)) few.unshift(found.best); few.length = Math.min(few.length, 5);
-  const done = [], out = () => ({ few: done, best: done.length ? done.reduce((a, b) => better(D.goal, b.fig, a.fig) ? b : a) : null, found: { techs: found.techs.map(T => brief(T.best)), covers: found.covers, near: found.near.map(brief), gap: found.gap, tried: found.tried, why: found.why, lines: Object.fromEntries(Object.entries(found.lines).map(([r, z]) => [r, Object.values(z).map(brief).sort((a, b) => a.cover - b.cover)])), sizes: found.sizes(), earn: found.earn && brief(found.earn), best: brief(found.best), short: found.best.short } });
+  const done = [], out = () => ({ few: done, best: done.length ? done.reduce((a, b) => better(D.goal, b.fig, a.fig) ? b : a) : null, found: { techs: found.techs.map(T => brief(T.best)), covers: found.covers, near: found.near.map(brief), gap: found.gap, tried: found.tried, why: found.why, lines: Object.fromEntries(Object.entries(found.lines).map(([r, z]) => [r, Object.values(z).map(brief).sort((a, b) => a.cover - b.cover)])), sizes: found.sizes(), wide, best: brief(found.best), short: found.best.short } });
   const picks = few.map(d => ({ d, pick: pickOf(d) })); hold.out = out;
   for (const p of picks) { p.placed = place(ctx, job, p.pick); await say({ step: 5, left: picks.length - picks.indexOf(p) - 1, few: few.map(brief), trail, best: brief(found.best) }); }
   for (const p of picks) { p.fig = await figure(ctx, job, p.placed, { quick: true, tick: f => say({ step: f > 0.85 ? 6 : 7, share: (picks.indexOf(p) + f) / picks.length, left: picks.length - picks.indexOf(p), few: few.map(brief), trail, best: brief(found.best), partial: out }) }); done.push(p); }

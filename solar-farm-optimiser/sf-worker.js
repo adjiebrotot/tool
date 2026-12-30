@@ -3,10 +3,11 @@
  *
  *   site      { wx, site, own, h }             what a site brings, once
  *   figure    { job, pick, seq }               a layout's figures. A newer one ends an older one
+ *   years     { job, pick, ratio, wx, site }   the same design in another year's weather
  *   optimise  { job }                          the search. Stop answers with the best so far
  *   stop      {} */
 import { sunYear } from './sf-core.js';
-import { place, overlay, figure, optimise, land } from './sf-layout.js';
+import { place, overlay, figure, optimise, land, otherYear } from './sf-layout.js';
 
 const ctx = { Y: null, h: null, memo: new Map(), grounds: new Map(), placed: null };
 let turn = 0, stopped = false, busy = Promise.resolve(), stamp = 0;
@@ -23,6 +24,7 @@ const jobs = {
     return { ghi: ctx.Y && ctx.Y.ghi, dif: ctx.Y && ctx.Y.dif };
   },
   land: m => g(m.job, m.job.D.mount),
+  years: m => otherYear(sunYear(m.wx, m.site), m.job, m.pick, m.ratio),
   async figure(m, id) {
     const my = turn, alive = () => my === turn, tick = breath(alive), { job, pick } = m, base = job.parts.filter(p => p.base), key = JSON.stringify([pick, base, job.land, job.D.table, job.K, job.roads, job.E.dig, job.P, ctx.h && ctx.h.stamp, ctx.Y && ctx.Y.id]);
     if (!ctx.placed || ctx.placed.key !== key) { ctx.placed = { key, v: place(ctx, job, pick) }; await tick(); }

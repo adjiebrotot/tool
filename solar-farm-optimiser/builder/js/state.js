@@ -8,7 +8,7 @@ import { readJob, readPick, putPick, put, num, on as isOn, pick as pickField, pi
 import { Undo, debounce } from '../../../farm-kit/builder-shell.js';
 
 export const blank = () => ({ v: 1, site: null, rings: [], keep: [], found: [], off: [], offKinds: [], grid: null, parts: [], gone: [], works: [], lines: [], pick: null, price: {}, sun: null, survey: null, next: 1, qs: null });
-export const S = { doc: blank(), P: null, job: null, pick: null, fig: null, land: null, wx: null, h: null, box: null, map: null, sel: new Set(), view: 'map', data: { wx: 'none', h: 'none', osm: 'none' }, why: {}, busy: false, stale: false, results: null };
+export const S = { doc: blank(), P: null, job: null, pick: null, fig: null, land: null, wx: null, h: null, box: null, map: null, sel: new Set(), view: 'map', data: { wx: 'none', h: 'none', osm: 'none' }, why: {}, busy: false, searching: false, stale: false, results: null };
 const subs = new Map();
 export const on = (names, f) => { for (const n of names.split(' ')) { if (!subs.has(n)) subs.set(n, []); subs.get(n).push(f); } };
 export const emit = (n, ...a) => { for (const f of subs.get(n) || []) f(...a); };

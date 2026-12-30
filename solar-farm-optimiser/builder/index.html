@@ -239,6 +239,7 @@
       <button type="button" class="btn-bare fk-dock-fold" aria-expanded="true" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>
     <div class="fk-dock-body fk-panels" id="fkPanels">
+    <div id="fkAgent" data-no-persist></div>
     <div class="ctrl-panel active" id="tab-design" role="tabpanel">
       <div id="inspect" hidden data-no-persist></div>
       <div id="siteForm">
@@ -386,7 +387,7 @@
         <div class="field-row"><label class="field-label" for="turnMax">Trackers turn up to</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="turnMax" value="60" min="20" max="90" step="any"><span class="suffix">°</span></div></div>
         </div>
       </details>
-      <details class="fk-fold">
+      <details class="fk-fold" id="postFold">
         <summary>Posts</summary>
         <div class="field-stack">
         <div class="field-cols">
