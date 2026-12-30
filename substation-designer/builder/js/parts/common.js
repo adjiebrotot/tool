@@ -108,7 +108,8 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
    across them, knee braced; with more than one x the frames are tied together along the bay.
    Individual: a column under each pole (dx moves pole k along x; r sets a tube's radius). Beam: one across
    the whole bay (overBeam). Gives back null for
-   individual supports, else { y0, y1, w } (the leg centre lines and the leg width). */
+   individual supports, else { y0, y1, w } (the leg centre lines and the leg width) and face and web,
+   how far the beam's sides and its channels' webs are from its line (truss, of the beam across the bay: number-plates.js). */
 export function support(g, ctx, P, xs, h, dx, r) {
   const ph = ctx.ph, off = dx || ph.map(() => 0);
   const indiv = P.support === 'individual';
@@ -120,7 +121,7 @@ export function support(g, ctx, P, xs, h, dx, r) {
   if (P.support === 'beam') return overBeam(g, ctx, xs, h, style, P.post !== false);
   const w = style === 'lattice' ? legW(h) : 2 * legR(h);
   const y0 = Math.min(...ph) - 0.45 - w / 2, y1 = Math.max(...ph) + 0.45 + w / 2;
-  const bd = h > 4 ? 0.3 : 0.22, zl = h - bd;
+  const bd = h > 4 ? 0.3 : 0.22, zl = h - bd, width = Math.max(0.2, w * 0.7), S = upn(bd), gap = Math.max(0.03, width / 2 - S[1][0]);
   for (const x of xs) {
     for (const y of [y0, y1]) {
       if (style === 'lattice') {
@@ -144,10 +145,10 @@ export function support(g, ctx, P, xs, h, dx, r) {
       if (style === 'lattice') pl.box(x, y + s * (w / 2 + 0.005), zl - kb - 0.08, w, 0.01, 0.16, 'steel');
       pl.box(x, y + s * (w / 2 + kb), zl - 0.012, Math.max(0.2, w * 0.7), 0.14, 0.012, 'steel');
     }
-    const Y = (y0 + y1) / 2, width = Math.max(0.2, w * 0.7), length = y1 - y0 + w + 0.1;
+    const Y = (y0 + y1) / 2, length = y1 - y0 + w + 0.1;
     g.box(x, Y, zl, width, length, bd, 'steel').only2d = true;
     // Two channels back to back, with batten plates across them under each pole and on the legs
-    const d = new Detail(g), S = upn(bd), gap = Math.max(0.03, width / 2 - S[1][0]);
+    const d = new Detail(g);
     for (const s of [-1, 1]) steel(g, [x + s * gap, Y - s * length / 2, zl + bd / 2], [x + s * gap, Y + s * length / 2, zl + bd / 2], S.map(v => [-v[0], v[1]]).reverse(), [0, 0, 1], 'steel');
     for (const y of [y0, ...ph, y1]) {
       const leg = y === y0 || y === y1;
@@ -160,7 +161,7 @@ export function support(g, ctx, P, xs, h, dx, r) {
     const xa = Math.min(...xs), xb = Math.max(...xs), zt = zl - Math.min(0.9, zl * 0.3);
     for (const y of [y0, y1]) style === 'lattice' ? g.lat([xa + w / 2, y, zt], [xb - w / 2, y, zt], Math.min(0.25, w * 0.6)) : g.cylAx([xa, y, zt], [xb, y, zt], 0.05, 'steel');
   }
-  return { y0, y1, w, bd };
+  return { y0, y1, w, bd, face: gap + S[1][0], web: gap };
 }
 /* A support with nothing under the poles: a lattice beam right across the bay from a leg on one
    column line to a leg on the other, the poles on saddles across the beam. The ground below stays
@@ -175,7 +176,7 @@ function overBeam(g, ctx, xs, h, style, post) {
     for (const q of xx) g.box(q, 0, h - 0.12, 0.09, 2 * half, 0.12, 'steel');
     if (two) for (const y of [-half + 0.12, ...ctx.ph, half - 0.12]) g.box(x, y, h - 0.1, spread, 0.07, 0.08, 'steel');
     if (two && post) { const n0 = g.p.length; pad(g, x, half - 0.12, 0.3, PLINTH); g.box(x, half - 0.12, PLINTH, pw, pw, h - 0.12 - PLINTH, 'steel'); for (const q of g.p.slice(n0)) q.foot = 'm'; }
-    return { y0: -half + 0.12, y1: half - 0.12, w: pw, bd: 0.12, x, in: true };
+    return { y0: -half + 0.12, y1: half - 0.12, w: pw, bd: 0.12, x, in: true, truss: { x, face: (two ? spread / 2 : 0) + 0.045, z: h - 0.06, d: 0.12 } };
   }
   const w = style === 'lattice' ? Math.max(legW(h), 0.4) : 2 * legR(h), bw = Math.max(0.45, Math.min(1.2, spread * 0.45)), bd = Math.min(0.9, Math.max(0.4, half / 8)), sd = 0.16, zt = h - sd, zl = zt - bd;
   for (const y of [-half, half]) {
@@ -201,7 +202,8 @@ function overBeam(g, ctx, xs, h, style, post) {
   for (const s of [-1, 1]) g.lat([x + s * e, -half + w / 2, zl + bd / 2], [x + s * e, half - w / 2, zl + bd / 2], chord > 0.45 ? 0.45 : chord);
   const sw = 0.2, len = Math.max(bw, spread + 0.3);
   for (const y of ctx.ph) for (const s of spread > 0.4 ? [-1, 1] : [0]) g.box(x, y + s * 0.13, zt, len, spread > 0.4 ? 0.1 : sw, sd, 'steel');
-  return { y0: -half, y1: half, w, bd: 0.3, x, in: true };
+  const cs = Math.min(0.45, chord);
+  return { y0: -half, y1: half, w, bd: 0.3, x, in: true, truss: { x, face: e + cs / 2, z: zl + bd / 2, d: cs } };
 }
 /* An outdoor control or operating mechanism cabinet: a steel box (w along x, d along y, h high,
    from z up) with a rain hood over it. */

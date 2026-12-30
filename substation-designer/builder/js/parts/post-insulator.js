@@ -3,6 +3,7 @@
 
 import { Detail, bolts } from './detail.js';
 import { def, SUPH, upH, r2, SUPPORT, SUPPORT_UP, SUPSTYLE, MAT, Geo, support, legR, legW } from './common.js';
+import { supportPlates } from './number-plates.js';
 import { I, circle, pad, rrect, strip } from './shapes.js';
 import { bundleN, BUNDLE_SP } from './structures.js';
 import { rounded } from '../geo.js';
@@ -119,6 +120,7 @@ def({
        spanner reaches. The column widens with a flange too big for its cap. */
     const tA = 0.02, h = z0 - tA, half = fl + 0.025;
     const frame = support(g, ctx, P, [0], h, null, Math.max(legR(h), half - 0.06)), at = [], style = P.supStyle || (frame ? 'lattice' : 'tube');
+    supportPlates(g, ctx, { supStyle: style }, frame, [0], h, { r: Math.max(legR(h), half - 0.06) });
     let px = half, py = half, bx = half - 0.03, by = bx, tp = 0.03;
     if (frame) {
       const w = style === 'lattice' ? legW(h) : 2 * legR(h), wide = Math.max(0.2, w * 0.7) / 2, web = Math.max(0.03, wide - (frame.bd > 0.25 ? 0.1 : 0.08));

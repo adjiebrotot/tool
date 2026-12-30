@@ -46,6 +46,7 @@
 
 import { Detail, bolts, boltCircle, placard } from './detail.js';
 import { def, STATE, r2, interp, MAT, Geo, PLINTH, pad, anchors, riser, cabinet } from './common.js';
+import { beamPlates, hangPlate, NUMBER } from './number-plates.js';
 import { gasMonitor, mechCab } from './breakers.js';
 import { tank, tankR, shaft, head, bushR, cabH } from './breaker-dead-tank.js';
 import { rounded, cross, place } from '../geo.js';
@@ -409,6 +410,13 @@ def({
       pipes(x, y, zc);
     };
     const hc = Math.min(1.15, zh - 0.25 - 0.42), zc = Math.min(0.8, Math.max(0.42, zh - 0.25 - hc));
+    // The poles' plates on the cable troughs under them, and the module's number between two of them
+    const faces = [-1, 1].map(s => [tx[s < 0 ? 0 : 1] + s * tw / 2, s]);
+    if (!own) beamPlates(g, faces, ys, zr, 0.16);
+    else ys.forEach((y, k) => { for (const [x, s] of faces) {
+      hangPlate(g, x, x + s * 0.006, y - (k === mid ? 0.32 : 0), zr, s, ['phase', 0.225, 0.225], { ph: k });
+      if (k === mid) hangPlate(g, x, x + s * 0.006, y + 0.1, zr, s, NUMBER);
+    } });
     if (own) order.forEach((i, n) => {
       const y = ys[i], last = n === 2;
       for (const x of xs) { post(x, y); const bat = beam(g, x, y - F - 0.12, y + F + 0.12, zb, bh, bw); for (const q of [-1, 1]) bat(y + q * (F + 0.1)); }

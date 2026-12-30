@@ -202,7 +202,7 @@ function unit(P, D, G, o) {
      voltage's, spaced to set its heads apart */
   const Pf = { ...P, mva: frame(P), oil: D.oil, vector: '', tv: null, hvS: spaceOf(P), lvS: spaceOf(P), lv: P.hv };
   if (!S) { Pf.hv = 20; Pf.hvS = pitch / 0.7; }
-  fittings(g, Pf, DD, G, { cable: true, hn, T, term: { n: out.n }, M, headY, plain: !T, busy, lns: [], rows: S ? [{ y: 0, S: spaceOf(P), kv: P.hv }] : [],
+  fittings(g, Pf, DD, G, { cable: true, bare: !S, hn, T, term: { n: out.n }, M, headY, plain: !T, busy, lns: [], rows: S ? [{ y: 0, S: spaceOf(P), kv: P.hv }] : [],
     spans: one ? [] : [[Math.min(...o.ducts.ys) - o.ducts.r - 0.25, Math.max(...o.ducts.ys) + o.ducts.r + 0.25]], wall: T ? [[hang.tap.y, 0.16]] : [] });
   out.prims = g.p;
   return out;

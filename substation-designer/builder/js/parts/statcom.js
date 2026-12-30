@@ -204,12 +204,14 @@ const tee = (g, p, r) => {
 function cap(g, p, r, a = UP) { new Detail(g).rev(p, a, [[-0.02, r + 0.004], [0.004, r + 0.004], [0.012, r * 0.7], [0.012, 0]], 'alu', 14); }
 function elbow(g, p, r) { new Detail(g).sph(p[0], p[1], p[2], r + 0.012, 'alu'); }
 
+// What says a piece's own number or its phases: these are the plant's, whose number is on its container
+const OWN = new Set(['label', 'tag', 'unit', 'phase']);
 /* A piece of bay equipment as the library draws it, set down in this yard. Its x runs back to the
    converter (-1) or out to the bay (1). Its rating plate stays its own (plates.js reads it from `as`).
    Gives its terminals here, in the order of ys. */
 function gear(g, type, given, c, ys, x, y = 0, yaw = 0) {
   const P = vals(type, given, c), out = DEFS[type].build(P, { c, ph: ys, W: c.W, live: [] }), W = xf([x, y, 0], yaw), as = { type, P, c };
-  for (const q of place(out.prims, [x, y, 0], yaw)) { delete q.mv; if (q.pic === 'np') q.as = as; if (q.pic !== 'label') g.p.push(q); }
+  for (const q of place(out.prims, [x, y, 0], yaw)) { delete q.mv; if (q.pic === 'np') q.as = as; if (!OWN.has(q.pic)) g.p.push(q); }
   const T = out.term.map(t => Object.fromEntries(Object.entries(t).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, W(v)])));
   if (out.ends) T.ends = out.ends.map(W);
   return T;

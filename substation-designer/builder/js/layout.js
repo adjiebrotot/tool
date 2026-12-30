@@ -35,6 +35,7 @@ import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, strained, arch, hang, roundedRun, roundPole, downleadPath, mapMv, sub, len } from './geo.js';
 import { supportIns, portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
 import { dress, landOn, outside } from './parts/leads.js';
+import { columnPlates, beamPlates, girderPlates, hangPlate } from './parts/number-plates.js';
 import { cvtDims } from './parts/instr.js';
 import { HANGER } from './parts/disconnector.js';
 import { onPhase } from './parts/line.js';
@@ -428,6 +429,11 @@ function buildBus(S, yard, c, sf, bus, U0, U1, taken, G, cW, [k0, k1]) {
         : i === a.length - 1 ? (bus.to != null ? Math.min(u - endInset[1], gr.edge(bus.to + 1) + te[1].sup) : u - t1) : u);
       const fixedGap = us.length > 1 ? Math.min(...us.slice(1).map((v, i) => Math.abs(v - (u0 + u1) / 2)).concat(Math.abs(us[0] - (u0 + u1) / 2))) + 0.01 : 1e9;
       for (const u of us) for (const o of off) post(g, u, bus.s + o, Math.abs(u - (u0 + u1) / 2) <= fixedGap);
+      // Its phases on the supports at the ends and on some between, its name under the middle one's
+      if (!rack) us.forEach((u, i) => {
+        const end = i === 0 || i === us.length - 1, tall = zs > 6.5, rp = 0.09 + 0.012 * zs, r1 = Math.max(0.08, rp * 0.7), wb = tubeSupportW(zs);
+        if (end || i % MARKED === 0) off.forEach((o, ph) => columnPlates(g, { x: u, y: bus.s + o, h: zs, style: tall ? 'lattice' : 'tube', half: tall ? v => (wb + (0.5 - wb) * (v - 0.33) / (zs - 0.36)) / 2 : v => rp + (r1 - rp) * v / zs, wy: tall ? wb : 0 }, ph, { under: end && ph === 1 ? BUS_BOARD : null }));
+      });
       // (at a corner far from the supports either side of it, one under each phase's own bend)
       if (!last && 2 * G.legs[k].run > 0.6 * c.W) for (const o of off) post(g, mitre(k, bus.s + o), bus.s + o, true);
       // Expansion joints: a braided flexible connector in the tube about every 40 m, with a collar at
@@ -481,6 +487,7 @@ function buildBus(S, yard, c, sf, bus, U0, U1, taken, G, cW, [k0, k1]) {
       const w = turn ? legOff * (1 / Math.cos((G.deg(turn) - G.deg(turn - 1)) / 2 * D2R) - 1) + 0.05 : (first && i === 0 && taken.includes(-1)) || (last && i === xs.length - 1 && taken.includes(1)) ? wide : 0;
       const fr = portalFrame(g, u, sa - w, sb + w, { zBot, gd, cw, wb, peak, colBr: c.Um >= 245 ? 'x' : 'z', tube: tubularAt(c.Um) });
       tips.push(fr.tips.map(p => at(k, p)));
+      portalPlates(g, u, zBot, c.Um, off.map(o => bus.s + o), i === 0 || i === xs.length - 1 ? 'bus' : null);
     }
     // Shield wires along the busbar, peak to peak (each peak a connection point for one run by hand)
     if (peak > 0) tips.forEach((t, i) => { if (t.length > 1) S.ewTips.push({ yardId: yard.id, o: bus.id, sid: bus.id + '@' + i, pts: t }); });
@@ -554,6 +561,15 @@ function buildBus(S, yard, c, sf, bus, U0, U1, taken, G, cW, [k0, k1]) {
   return info;
 }
 
+// A busbar's name board on a column at eye level, and every how many of its supports its phases are marked on
+const BUS_BOARD = ['bus', 0.6, 0.2], MARKED = 3;
+/* The plates on a girder that takes strings, at x along the bay or the busbar: the phases at ph, and the
+   name board of what hangs on it. */
+const portalPlates = (g, x, zBot, Um, ph, board, tube = tubularAt(Um)) => {
+  const gd = girderD(Um);
+  girderPlates(g, { x, face: tube ? 0.2 : portalCw(Um) / 2, zBot, d: tube ? Math.max(0.45, gd * 0.7) : gd, bars: !tube, ph, board });
+};
+
 /* One steel frame over the bays, as an open medium voltage rack is built: columns on every column line
    of the bays, a cross beam on them under the busbars' insulators and one at each height a piece of
    the bays stands at overhead, and ties along the busbars. Nothing of it stands inside a bay. */
@@ -574,6 +590,9 @@ function buildRack(S, yard, c, yinfo, G) {
       if (i <= i1) { const v = gr.edge(i + 1); q.box((u + v) / 2, s, zs - 0.03 - bd / 2 - 0.06, v - u - w, 0.1, 0.12, 'steel'); }
     }
     q.box(u, (s0 + s1) / 2, zs - 0.03 - bd, 0.14, s1 - s0, bd, 'steel');
+    // (the phases of each busbar on the beam under its insulators, off it as far as the columns' faces, with its name at the ends)
+    const end = i === i0 || i === i1 + 1;
+    if (end || (i - i0) % MARKED === 0) for (const b of yinfo.buses) if (u > b.u0 - 0.5 && u < b.u1 + 0.5) beamPlates(q, [[u - 0.07, -1], [u + 0.07, 1]], OFF(c).map(o => b.s + o), zs - 0.03 - bd / 2, bd - 0.02, { off: 0.02, big: 0.15, beside: end && ['bus', 0.45, 0.15, { bus: b.id }] });
     for (const z of up) if (z < zs - bd - 0.2) q.box(u, (s0 + s1) / 2, z - 0.14, 0.12, s1 - s0, 0.14, 'steel');
   }
   const o = yinfo.buses[0].id;
@@ -611,6 +630,9 @@ function stackedBus(yard, c, bus, z, legs, stations, phases, at, put) {
       const end = !i || i === n, z0 = pier(g, u, sp, 2.6 * r0 + 0.5, 2.6 * r0 + 0.5);
       g.cyl(u, sp, z0, r0 * 1.6, 0.04, 'steel');
       g.cyl(u, sp, z0 + 0.04, r0, top - z0 - 0.04, 'steel', r1);
+      // Each phase's plate on the pole beside its arm, the busbar's name at eye level on the end ones
+      for (const [ph, v] of zs.entries()) for (const s of [-1, 1]) hangPlate(g, u + s * (rAt(v) - 0.02), u + s * (rAt(v) + 0.014), sp, v, s, ['phase', 0.225, 0.225], { ph });
+      if (end) columnPlates(g, { x: u, y: sp, h: top, half: rAt }, null, { under: BUS_BOARD });
       for (const v of zs) {
         const face = [u, sp - sg * rAt(v) * 0.9, v], to = [u, bus.s, v];
         if (end) { g.cylAx(face, to, 0.055, 'steel'); continue; }
@@ -1587,6 +1609,7 @@ function portal(g, x, dir, zc, F, c, leg, peak = 0, wire = true, tb = tubularAt(
   // Shield wire across the bay from peak to peak
   if (peak > 0 && wire && fr.tips.length > 1) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
   portalStrings(g, x, dir, zc, F, c, tb);
+  portalPlates(g, x, zBot, c.Um, F.ph, 'bay', tb);
   return fr.tips;
 }
 function portalStrings(g, x, dir, zc, F, c, tb = tubularAt(c.Um)) {

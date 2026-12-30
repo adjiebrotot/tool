@@ -278,7 +278,7 @@
      "W": 5.01,
      "H": 3.21
     },
-    "glb": 1432692
+    "glb": 1473856
    },
    "disconnector-centre-break-66kv": {
     "variant": "centre-break",
@@ -306,7 +306,7 @@
      "W": 6.21,
      "H": 3.53
     },
-    "glb": 1563792
+    "glb": 1604924
    },
    "disconnector-centre-break-132kv": {
     "variant": "centre-break",
@@ -334,7 +334,7 @@
      "W": 8.23,
      "H": 4.46
     },
-    "glb": 1736416
+    "glb": 1777560
    },
    "disconnector-centre-break-220kv": {
     "variant": "centre-break",
@@ -362,7 +362,7 @@
      "W": 11.42,
      "H": 5.68
     },
-    "glb": 2349516
+    "glb": 2390620
    },
    "disconnector-centre-break-400kv": {
     "variant": "centre-break",
@@ -390,7 +390,7 @@
      "W": 17.58,
      "H": 7.6
     },
-    "glb": 2850600
+    "glb": 2891708
    },
    "disconnector-double-break-33kv": {
     "variant": "double-break",
@@ -418,7 +418,7 @@
      "W": 5.01,
      "H": 3.27
     },
-    "glb": 1541420
+    "glb": 1582568
    },
    "disconnector-double-break-66kv": {
     "variant": "double-break",
@@ -446,7 +446,7 @@
      "W": 6.21,
      "H": 3.77
     },
-    "glb": 1727468
+    "glb": 1768588
    },
    "disconnector-double-break-132kv": {
     "variant": "double-break",
@@ -474,7 +474,7 @@
      "W": 8.23,
      "H": 4.4
     },
-    "glb": 1890640
+    "glb": 1931784
    },
    "disconnector-double-break-220kv": {
     "variant": "double-break",
@@ -502,7 +502,7 @@
      "W": 11.92,
      "H": 5.91
     },
-    "glb": 2832284
+    "glb": 2873372
    },
    "disconnector-double-break-400kv": {
     "variant": "double-break",
@@ -530,7 +530,7 @@
      "W": 19.98,
      "H": 7.48
     },
-    "glb": 3399052
+    "glb": 3440164
    },
    "disconnector-vertical-break-33kv": {
     "variant": "vertical-break",
@@ -558,7 +558,7 @@
      "W": 5.01,
      "H": 3.86
     },
-    "glb": 1448432
+    "glb": 1489580
    },
    "disconnector-vertical-break-66kv": {
     "variant": "vertical-break",
@@ -586,7 +586,7 @@
      "W": 6.21,
      "H": 4.48
     },
-    "glb": 1576068
+    "glb": 1617204
    },
    "disconnector-vertical-break-132kv": {
     "variant": "vertical-break",
@@ -614,7 +614,7 @@
      "W": 8.23,
      "H": 6.14
     },
-    "glb": 1825636
+    "glb": 1866788
    },
    "disconnector-vertical-break-220kv": {
     "variant": "vertical-break",
@@ -642,7 +642,7 @@
      "W": 11.25,
      "H": 8.17
     },
-    "glb": 2598956
+    "glb": 2640068
    },
    "disconnector-vertical-break-400kv": {
     "variant": "vertical-break",
@@ -670,7 +670,7 @@
      "W": 16.08,
      "H": 11.57
     },
-    "glb": 3311744
+    "glb": 3352876
    },
    "disconnector-pantograph-33kv": {
     "variant": "pantograph",
@@ -698,7 +698,7 @@
      "W": 3.84,
      "H": 5.63
     },
-    "glb": 1365912
+    "glb": 1407020
    },
    "disconnector-pantograph-66kv": {
     "variant": "pantograph",
@@ -726,7 +726,7 @@
      "W": 5.04,
      "H": 5.95
     },
-    "glb": 1432800
+    "glb": 1473884
    },
    "disconnector-pantograph-132kv": {
     "variant": "pantograph",
@@ -754,7 +754,7 @@
      "W": 7.06,
      "H": 7.38
     },
-    "glb": 1609496
+    "glb": 1650600
    },
    "disconnector-pantograph-220kv": {
     "variant": "pantograph",
@@ -782,7 +782,7 @@
      "W": 10.09,
      "H": 9.63
     },
-    "glb": 2097976
+    "glb": 2139092
    },
    "disconnector-pantograph-400kv": {
     "variant": "pantograph",
@@ -810,7 +810,7 @@
      "W": 16.14,
      "H": 12.53
     },
-    "glb": 2591900
+    "glb": 2632992
    },
    "disconnector-knee-type-33kv": {
     "variant": "knee-type",
@@ -838,7 +838,7 @@
      "W": 5.01,
      "H": 3.5
     },
-    "glb": 1602444
+    "glb": 1643576
    },
    "disconnector-knee-type-66kv": {
     "variant": "knee-type",
@@ -866,7 +866,7 @@
      "W": 6.21,
      "H": 4.01
     },
-    "glb": 1734552
+    "glb": 1775656
    },
    "disconnector-knee-type-132kv": {
     "variant": "knee-type",
@@ -894,7 +894,7 @@
      "W": 8.23,
      "H": 5.37
     },
-    "glb": 1984100
+    "glb": 2025224
    },
    "disconnector-knee-type-220kv": {
     "variant": "knee-type",
@@ -922,7 +922,7 @@
      "W": 11.25,
      "H": 7.37
     },
-    "glb": 2929500
+    "glb": 2970584
    },
    "disconnector-knee-type-400kv": {
     "variant": "knee-type",
@@ -950,7 +950,7 @@
      "W": 16.08,
      "H": 9.98
     },
-    "glb": 3572720
+    "glb": 3613816
    }
   }
  },
@@ -1197,7 +1197,7 @@
      "W": 1.94,
      "H": 3.58
     },
-    "glb": 791012
+    "glb": 833184
    },
    "live-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1224,7 +1224,7 @@
      "W": 6.03,
      "H": 4.61
     },
-    "glb": 1216100
+    "glb": 1258264
    },
    "live-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1251,7 +1251,7 @@
      "W": 6.73,
      "H": 5.36
     },
-    "glb": 1290808
+    "glb": 1330076
    },
    "live-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1278,7 +1278,7 @@
      "W": 9.79,
      "H": 7.19
     },
-    "glb": 1638412
+    "glb": 1674808
    },
    "live-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1305,7 +1305,7 @@
      "W": 15.89,
      "H": 8.01
     },
-    "glb": 3133672
+    "glb": 3170084
    }
   }
  },
@@ -1483,7 +1483,7 @@
      "W": 4.83,
      "H": 3.32
     },
-    "glb": 1496876
+    "glb": 1539048
    },
    "dead-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1508,7 +1508,7 @@
      "W": 5.16,
      "H": 3.56
     },
-    "glb": 1533564
+    "glb": 1575744
    },
    "dead-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1533,7 +1533,7 @@
      "W": 6.83,
      "H": 4.33
     },
-    "glb": 1694480
+    "glb": 1736668
    },
    "dead-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1558,7 +1558,7 @@
      "W": 8.42,
      "H": 5.15
     },
-    "glb": 1944228
+    "glb": 1986412
    },
    "dead-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1583,7 +1583,7 @@
      "W": 18.6,
      "H": 7.25
     },
-    "glb": 3033800
+    "glb": 3075980
    }
   }
  },
@@ -1740,7 +1740,7 @@
      "W": 4.96,
      "H": 3.07
     },
-    "glb": 1198580
+    "glb": 1241116
    },
    "earthing-switch-66kv": {
     "variant": "",
@@ -1762,7 +1762,7 @@
      "W": 6.16,
      "H": 3.39
     },
-    "glb": 1257096
+    "glb": 1299636
    },
    "earthing-switch-132kv": {
     "variant": "",
@@ -1784,7 +1784,7 @@
      "W": 8.18,
      "H": 4.32
     },
-    "glb": 1348320
+    "glb": 1390864
    },
    "earthing-switch-220kv": {
     "variant": "",
@@ -1806,7 +1806,7 @@
      "W": 11.2,
      "H": 5.46
     },
-    "glb": 1731516
+    "glb": 1774020
    },
    "earthing-switch-400kv": {
     "variant": "",
@@ -1828,7 +1828,7 @@
      "W": 16.37,
      "H": 7.31
     },
-    "glb": 2124584
+    "glb": 2167112
    }
   }
  },
@@ -1999,7 +1999,7 @@
      "W": 5,
      "H": 4.13
     },
-    "glb": 1542844
+    "glb": 1582716
    },
    "current-transformer-head-66kv": {
     "variant": "head",
@@ -2023,7 +2023,7 @@
      "W": 6.2,
      "H": 4.47
     },
-    "glb": 1588332
+    "glb": 1628208
    },
    "current-transformer-head-132kv": {
     "variant": "head",
@@ -2047,7 +2047,7 @@
      "W": 8.21,
      "H": 5.32
     },
-    "glb": 1701484
+    "glb": 1741352
    },
    "current-transformer-head-220kv": {
     "variant": "head",
@@ -2071,7 +2071,7 @@
      "W": 9.76,
      "H": 6.54
     },
-    "glb": 1825144
+    "glb": 1864980
    },
    "current-transformer-head-400kv": {
     "variant": "head",
@@ -2095,7 +2095,7 @@
      "W": 15.92,
      "H": 8.2
     },
-    "glb": 2042604
+    "glb": 2082456
    },
    "current-transformer-tank-33kv": {
     "variant": "tank",
@@ -2119,7 +2119,7 @@
      "W": 5,
      "H": 3.89
     },
-    "glb": 1632280
+    "glb": 1672168
    },
    "current-transformer-tank-66kv": {
     "variant": "tank",
@@ -2143,7 +2143,7 @@
      "W": 6.2,
      "H": 4.08
     },
-    "glb": 1641064
+    "glb": 1680948
    },
    "current-transformer-tank-132kv": {
     "variant": "tank",
@@ -2167,7 +2167,7 @@
      "W": 8.21,
      "H": 5.15
     },
-    "glb": 1741240
+    "glb": 1781128
    },
    "current-transformer-tank-220kv": {
     "variant": "tank",
@@ -2191,7 +2191,7 @@
      "W": 9.95,
      "H": 6.4
     },
-    "glb": 1810448
+    "glb": 1850300
    },
    "current-transformer-tank-400kv": {
     "variant": "tank",
@@ -2215,7 +2215,7 @@
      "W": 16.12,
      "H": 8.3
     },
-    "glb": 2098060
+    "glb": 2137932
    }
   }
  },
@@ -2389,7 +2389,7 @@
      "W": 5,
      "H": 3.81
     },
-    "glb": 1225828
+    "glb": 1266448
    },
    "voltage-transformer-66kv": {
     "variant": "",
@@ -2413,7 +2413,7 @@
      "W": 6.2,
      "H": 4.15
     },
-    "glb": 1302816
+    "glb": 1343432
    },
    "voltage-transformer-132kv": {
     "variant": "",
@@ -2437,7 +2437,7 @@
      "W": 8.21,
      "H": 5.07
     },
-    "glb": 1400628
+    "glb": 1441248
    },
    "voltage-transformer-220kv": {
     "variant": "",
@@ -2461,7 +2461,7 @@
      "W": 9.78,
      "H": 6.39
     },
-    "glb": 1541668
+    "glb": 1582252
    },
    "voltage-transformer-400kv": {
     "variant": "",
@@ -2485,7 +2485,7 @@
      "W": 16.04,
      "H": 8.77
     },
-    "glb": 1896772
+    "glb": 1937360
    }
   }
  },
@@ -2668,7 +2668,7 @@
      "W": 6.2,
      "H": 3.88
     },
-    "glb": 1231852
+    "glb": 1272472
    },
    "capacitor-voltage-transformer-132kv": {
     "variant": "",
@@ -2692,7 +2692,7 @@
      "W": 8.21,
      "H": 4.65
     },
-    "glb": 1322756
+    "glb": 1363384
    },
    "capacitor-voltage-transformer-220kv": {
     "variant": "",
@@ -2716,7 +2716,7 @@
      "W": 9.78,
      "H": 5.9
     },
-    "glb": 1730372
+    "glb": 1770980
    },
    "capacitor-voltage-transformer-400kv": {
     "variant": "",
@@ -2740,7 +2740,7 @@
      "W": 15.94,
      "H": 7.76
     },
-    "glb": 2128560
+    "glb": 2169164
    }
   }
  },
@@ -2873,7 +2873,7 @@
      "W": 4.87,
      "H": 3.38
     },
-    "glb": 798008
+    "glb": 837888
    },
    "surge-arrester-66kv": {
     "variant": "",
@@ -2894,7 +2894,7 @@
      "W": 6.06,
      "H": 3.62
     },
-    "glb": 825712
+    "glb": 865592
    },
    "surge-arrester-132kv": {
     "variant": "",
@@ -2915,7 +2915,7 @@
      "W": 8.08,
      "H": 4.18
     },
-    "glb": 873476
+    "glb": 913356
    },
    "surge-arrester-220kv": {
     "variant": "",
@@ -2936,7 +2936,7 @@
      "W": 9.71,
      "H": 5.23
     },
-    "glb": 979472
+    "glb": 1017888
    },
    "surge-arrester-400kv": {
     "variant": "",
@@ -2957,7 +2957,7 @@
      "W": 15.96,
      "H": 6.88
     },
-    "glb": 1390812
+    "glb": 1429236
    }
   }
  },
@@ -3206,7 +3206,7 @@
      "W": 3.39,
      "H": 4.88
     },
-    "glb": 1102324
+    "glb": 1131052
    },
    "line-trap-132kv": {
     "variant": "",
@@ -3233,7 +3233,7 @@
      "W": 4.39,
      "H": 5.81
     },
-    "glb": 1254388
+    "glb": 1283116
    },
    "line-trap-220kv": {
     "variant": "",
@@ -3260,7 +3260,7 @@
      "W": 6.3,
      "H": 7.41
     },
-    "glb": 1610292
+    "glb": 1639020
    },
    "line-trap-400kv": {
     "variant": "",
@@ -3287,7 +3287,7 @@
      "W": 9.48,
      "H": 9.28
     },
-    "glb": 2113768
+    "glb": 2142496
    }
   }
  },
@@ -3509,7 +3509,7 @@
      "W": 3.5,
      "H": 3.06
     },
-    "glb": 363680
+    "glb": 403840
    },
    "post-insulator-66kv": {
     "variant": "",
@@ -3532,7 +3532,7 @@
      "W": 4.7,
      "H": 3.38
     },
-    "glb": 398268
+    "glb": 438428
    },
    "post-insulator-132kv": {
     "variant": "",
@@ -3555,7 +3555,7 @@
      "W": 6.71,
      "H": 4.32
     },
-    "glb": 467408
+    "glb": 507568
    },
    "post-insulator-220kv": {
     "variant": "",
@@ -3578,7 +3578,7 @@
      "W": 9.71,
      "H": 5.42
     },
-    "glb": 592232
+    "glb": 632392
    },
    "post-insulator-400kv": {
     "variant": "",
@@ -3601,7 +3601,7 @@
      "W": 15.8,
      "H": 7.28
     },
-    "glb": 970572
+    "glb": 1010740
    }
   }
  },
@@ -3742,7 +3742,7 @@
      "W": 4.82,
      "H": 3.36
     },
-    "glb": 1541068
+    "glb": 1582208
    },
    "cable-sealing-end-66kv": {
     "variant": "",
@@ -3763,7 +3763,7 @@
      "W": 6.03,
      "H": 3.76
     },
-    "glb": 1578164
+    "glb": 1619292
    },
    "cable-sealing-end-132kv": {
     "variant": "",
@@ -3784,7 +3784,7 @@
      "W": 8.03,
      "H": 4.88
     },
-    "glb": 1741628
+    "glb": 1782760
    },
    "cable-sealing-end-220kv": {
     "variant": "",
@@ -3805,7 +3805,7 @@
      "W": 10.5,
      "H": 6.18
     },
-    "glb": 1999776
+    "glb": 2040888
    },
    "cable-sealing-end-400kv": {
     "variant": "",
@@ -3826,7 +3826,7 @@
      "W": 16.5,
      "H": 8.36
     },
-    "glb": 2254768
+    "glb": 2295880
    }
   }
  },
@@ -3992,7 +3992,7 @@
      "W": 6.54,
      "H": 10.05
     },
-    "glb": 572880
+    "glb": 636084
    },
    "line-entry-gantry-66kv": {
     "variant": "",
@@ -4015,7 +4015,7 @@
      "W": 9.06,
      "H": 11.73
     },
-    "glb": 629000
+    "glb": 692672
    },
    "line-entry-gantry-132kv": {
     "variant": "",
@@ -4038,7 +4038,7 @@
      "W": 13.18,
      "H": 14.8
     },
-    "glb": 1100704
+    "glb": 1168836
    },
    "line-entry-gantry-220kv": {
     "variant": "",
@@ -4061,7 +4061,7 @@
      "W": 18.34,
      "H": 18.93
     },
-    "glb": 1443584
+    "glb": 1513200
    },
    "line-entry-gantry-400kv": {
     "variant": "",
@@ -4084,7 +4084,7 @@
      "W": 27.62,
      "H": 26.52
     },
-    "glb": 2327256
+    "glb": 2395916
    }
   }
  },
@@ -4510,7 +4510,7 @@
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 3650528
+    "glb": 3710944
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -4552,7 +4552,7 @@
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 4158628
+    "glb": 4218900
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",
@@ -4594,7 +4594,7 @@
      "W": 14.98,
      "H": 8.76
     },
-    "glb": 4695840
+    "glb": 4758496
    },
    "power-transformer-500mva-400-220kv": {
     "variant": "",
@@ -4636,7 +4636,7 @@
      "W": 18.05,
      "H": 11.25
     },
-    "glb": 6722136
+    "glb": 6784820
    }
   }
  },
@@ -4911,7 +4911,7 @@
      "W": 12.77,
      "H": 7.36
     },
-    "glb": 2640592
+    "glb": 2675676
    },
    "shunt-reactor-100mvar-220kv": {
     "variant": "",
@@ -4941,7 +4941,7 @@
      "W": 14,
      "H": 8.7
     },
-    "glb": 3513852
+    "glb": 3548928
    },
    "shunt-reactor-150mvar-400kv": {
     "variant": "",
@@ -4971,7 +4971,7 @@
      "W": 18.9,
      "H": 10.53
     },
-    "glb": 3902732
+    "glb": 3937804
    }
   }
  },
@@ -5168,7 +5168,7 @@
      "W": 10.28,
      "H": 4.81
     },
-    "glb": 2626760
+    "glb": 2658552
    },
    "capacitor-bank-20mvar-132kv": {
     "variant": "",
@@ -5194,7 +5194,7 @@
      "W": 13.08,
      "H": 8.13
     },
-    "glb": 5178128
+    "glb": 5209920
    },
    "capacitor-bank-50mvar-220kv": {
     "variant": "",
@@ -5220,7 +5220,7 @@
      "W": 16.28,
      "H": 12.03
     },
-    "glb": 10040484
+    "glb": 10072280
    }
   }
  },
@@ -5403,7 +5403,7 @@
      "W": 1.62,
      "H": 2.87
     },
-    "glb": 816120
+    "glb": 828652
    },
    "neutral-earthing-resistor-20ohm-33kv": {
     "variant": "",
@@ -5426,7 +5426,7 @@
      "W": 1.75,
      "H": 4.1
     },
-    "glb": 1871432
+    "glb": 1884124
    }
   }
  },
@@ -5587,7 +5587,7 @@
      "W": 1.34,
      "H": 1.14
     },
-    "glb": 565552
+    "glb": 581268
    },
    "auxiliary-transformer-pad-500kva-33kv": {
     "variant": "pad",
@@ -5608,7 +5608,7 @@
      "W": 1.47,
      "H": 1.53
     },
-    "glb": 656372
+    "glb": 672088
    },
    "auxiliary-transformer-pole-200kva-11kv": {
     "variant": "pole",
@@ -5629,7 +5629,7 @@
      "W": 2.4,
      "H": 9
     },
-    "glb": 912604
+    "glb": 928284
    },
    "auxiliary-transformer-pole-500kva-33kv": {
     "variant": "pole",
@@ -5650,7 +5650,7 @@
      "W": 2.4,
      "H": 9
     },
-    "glb": 966700
+    "glb": 982376
    }
   }
  },
@@ -6278,7 +6278,7 @@
      "W": 1.93,
      "H": 15
     },
-    "glb": 677068
+    "glb": 685392
    },
    "lightning-mast-lattice-22m": {
     "variant": "lattice",
@@ -6297,7 +6297,7 @@
      "W": 2.38,
      "H": 22
     },
-    "glb": 977112
+    "glb": 985436
    },
    "lightning-mast-lattice-30m": {
     "variant": "lattice",
@@ -6316,7 +6316,7 @@
      "W": 2.9,
      "H": 30
     },
-    "glb": 1063212
+    "glb": 1071536
    },
    "lightning-mast-tubular-15m": {
     "variant": "tubular",
@@ -6335,7 +6335,7 @@
      "W": 1.6,
      "H": 15
     },
-    "glb": 338876
+    "glb": 350128
    },
    "lightning-mast-tubular-22m": {
     "variant": "tubular",
@@ -6354,7 +6354,7 @@
      "W": 1.7,
      "H": 22
     },
-    "glb": 381152
+    "glb": 392392
    },
    "lightning-mast-tubular-30m": {
     "variant": "tubular",
@@ -6373,7 +6373,7 @@
      "W": 1.91,
      "H": 30
     },
-    "glb": 448600
+    "glb": 459852
    }
   }
  },
@@ -6478,7 +6478,7 @@
      "W": 3.2,
      "H": 3.35
     },
-    "glb": 475096
+    "glb": 491708
    },
    "diesel-generator-500kva": {
     "variant": "",
@@ -6498,7 +6498,7 @@
      "W": 3.89,
      "H": 3.94
     },
-    "glb": 533696
+    "glb": 551912
    },
    "diesel-generator-open-200kva": {
     "variant": "open",
@@ -6778,7 +6778,7 @@
      "W": 3,
      "H": 13.7
     },
-    "glb": 565372
+    "glb": 565376
    },
    "transmission-tower-66kv": {
     "variant": "",
@@ -6834,7 +6834,7 @@
      "W": 10.66,
      "H": 34.48
     },
-    "glb": 3112496
+    "glb": 3134728
    },
    "transmission-tower-220kv": {
     "variant": "",
@@ -6862,7 +6862,7 @@
      "W": 15.62,
      "H": 40.08
     },
-    "glb": 4350884
+    "glb": 4373132
    },
    "transmission-tower-400kv": {
     "variant": "",
@@ -6890,7 +6890,7 @@
      "W": 21.3,
      "H": 52.18
     },
-    "glb": 8104500
+    "glb": 8183240
    },
    "transmission-tower-500kv": {
     "variant": "",
@@ -6918,7 +6918,7 @@
      "W": 24.63,
      "H": 38.03
     },
-    "glb": 6030112
+    "glb": 6120716
    }
   }
  },
@@ -7396,7 +7396,7 @@
      "W": 13.25,
      "H": 6.91
     },
-    "glb": 4338576
+    "glb": 4384812
    },
    "three-winding-transformer-60mva-132-33-11kv": {
     "variant": "",
@@ -7443,7 +7443,7 @@
      "W": 13.45,
      "H": 7.31
     },
-    "glb": 4384180
+    "glb": 4446436
    },
    "three-winding-transformer-200mva-220-110-33kv": {
     "variant": "",
@@ -7490,7 +7490,7 @@
      "W": 15.85,
      "H": 9.08
     },
-    "glb": 5295740
+    "glb": 5360372
    },
    "three-winding-transformer-500mva-400-220-33kv": {
     "variant": "",
@@ -7537,7 +7537,7 @@
      "W": 18.75,
      "H": 11.38
     },
-    "glb": 6652224
+    "glb": 6716848
    }
   }
  },
@@ -8420,7 +8420,7 @@
      "W": 1,
      "H": 4.11
     },
-    "glb": 46940
+    "glb": 57604
    },
    "lighting-pole-10m": {
     "variant": "",
@@ -8440,7 +8440,7 @@
      "W": 1.8,
      "H": 10.12
     },
-    "glb": 116540
+    "glb": 127172
    },
    "lighting-pole-25m": {
     "variant": "",
@@ -8460,7 +8460,7 @@
      "W": 1.8,
      "H": 25.11
     },
-    "glb": 167032
+    "glb": 177672
    }
   }
  },
@@ -8611,7 +8611,7 @@
      "W": 1,
      "H": 4
     },
-    "glb": 117056
+    "glb": 129860
    },
    "cctv-camera-fixed-6m": {
     "variant": "fixed",
@@ -8632,7 +8632,7 @@
      "W": 1,
      "H": 6
     },
-    "glb": 132188
+    "glb": 144992
    },
    "cctv-camera-dome-4m": {
     "variant": "dome",
@@ -8653,7 +8653,7 @@
      "W": 1.2,
      "H": 4
     },
-    "glb": 108496
+    "glb": 121300
    },
    "cctv-camera-dome-6m": {
     "variant": "dome",
@@ -8674,7 +8674,7 @@
      "W": 1.2,
      "H": 6
     },
-    "glb": 122192
+    "glb": 134996
    },
    "cctv-camera-both-4m": {
     "variant": "both",
@@ -8695,7 +8695,7 @@
      "W": 1,
      "H": 4
     },
-    "glb": 128872
+    "glb": 141688
    },
    "cctv-camera-both-6m": {
     "variant": "both",
@@ -8716,7 +8716,7 @@
      "W": 1,
      "H": 6
     },
-    "glb": 144012
+    "glb": 156844
    }
   }
  },
@@ -8901,7 +8901,7 @@
      "W": 11.24,
      "H": 5.44
     },
-    "glb": 6919412
+    "glb": 6944572
    },
    "harmonic-filter-bank-c-type-50mvar-132kv": {
     "variant": "c-type",
@@ -8925,7 +8925,7 @@
      "W": 15.4,
      "H": 8.88
     },
-    "glb": 12555792
+    "glb": 12580956
    },
    "harmonic-filter-bank-c-type-100mvar-220kv": {
     "variant": "c-type",
@@ -8949,7 +8949,7 @@
      "W": 19.5,
      "H": 8.26
     },
-    "glb": 19179800
+    "glb": 19204968
    },
    "harmonic-filter-bank-single-tuned-10mvar-33kv": {
     "variant": "single-tuned",
@@ -8973,7 +8973,7 @@
      "W": 10.96,
      "H": 3.4
     },
-    "glb": 3708448
+    "glb": 3733608
    },
    "harmonic-filter-bank-single-tuned-50mvar-132kv": {
     "variant": "single-tuned",
@@ -8997,7 +8997,7 @@
      "W": 14.48,
      "H": 7.56
     },
-    "glb": 8817220
+    "glb": 8842384
    },
    "harmonic-filter-bank-single-tuned-100mvar-220kv": {
     "variant": "single-tuned",
@@ -9021,7 +9021,7 @@
      "W": 19.36,
      "H": 6.94
     },
-    "glb": 14040696
+    "glb": 14065868
    },
    "harmonic-filter-bank-double-tuned-10mvar-33kv": {
     "variant": "double-tuned",
@@ -9045,7 +9045,7 @@
      "W": 12.14,
      "H": 3.4
     },
-    "glb": 7936196
+    "glb": 7961368
    },
    "harmonic-filter-bank-double-tuned-50mvar-132kv": {
     "variant": "double-tuned",
@@ -9069,7 +9069,7 @@
      "W": 15.84,
      "H": 7.56
     },
-    "glb": 12460404
+    "glb": 12485576
    },
    "harmonic-filter-bank-double-tuned-100mvar-220kv": {
     "variant": "double-tuned",
@@ -9093,7 +9093,7 @@
      "W": 19.36,
      "H": 6.94
     },
-    "glb": 19426776
+    "glb": 19451956
    },
    "harmonic-filter-bank-high-pass-10mvar-33kv": {
     "variant": "high-pass",
@@ -9117,7 +9117,7 @@
      "W": 10.96,
      "H": 3.35
     },
-    "glb": 4393416
+    "glb": 4418580
    },
    "harmonic-filter-bank-high-pass-50mvar-132kv": {
     "variant": "high-pass",
@@ -9141,7 +9141,7 @@
      "W": 14.64,
      "H": 6.24
     },
-    "glb": 8644048
+    "glb": 8669212
    },
    "harmonic-filter-bank-high-pass-100mvar-220kv": {
     "variant": "high-pass",
@@ -9165,7 +9165,7 @@
      "W": 19.36,
      "H": 9.58
     },
-    "glb": 13902304
+    "glb": 13927472
    }
   }
  },
@@ -9431,7 +9431,7 @@
      "W": 19.55,
      "H": 7.65
     },
-    "glb": 12601628
+    "glb": 12741164
    },
    "statcom-building-100mvar-132kv": {
     "variant": "building",
@@ -9460,7 +9460,7 @@
      "W": 19.55,
      "H": 7.83
     },
-    "glb": 17618364
+    "glb": 17824672
    },
    "statcom-building-150mvar-220kv": {
     "variant": "building",
@@ -9489,7 +9489,7 @@
      "W": 19.55,
      "H": 8.72
     },
-    "glb": 18746412
+    "glb": 18952708
    },
    "statcom-building-300mvar-400kv": {
     "variant": "building",
@@ -9518,7 +9518,7 @@
      "W": 19.55,
      "H": 10.78
     },
-    "glb": 24815860
+    "glb": 25022164
    },
    "statcom-containers-20mvar-33kv": {
     "variant": "containers",
@@ -9547,7 +9547,7 @@
      "W": 14.47,
      "H": 6.08
     },
-    "glb": 12582100
+    "glb": 12721640
    },
    "statcom-containers-100mvar-132kv": {
     "variant": "containers",
@@ -9576,7 +9576,7 @@
      "W": 15.27,
      "H": 7.54
     },
-    "glb": 18369556
+    "glb": 18575864
    },
    "statcom-containers-150mvar-220kv": {
     "variant": "containers",
@@ -9605,7 +9605,7 @@
      "W": 15.27,
      "H": 8.72
     },
-    "glb": 20288984
+    "glb": 20495296
    },
    "statcom-containers-300mvar-400kv": {
     "variant": "containers",
@@ -9634,7 +9634,7 @@
      "W": 18.05,
      "H": 10.78
     },
-    "glb": 25349028
+    "glb": 25555328
    }
   }
  },
@@ -9883,7 +9883,7 @@
      "W": 22.3,
      "H": 10.84
     },
-    "glb": 8442052
+    "glb": 8517204
    },
    "synchronous-condenser-hall-125mvar-220kv": {
     "variant": "hall",
@@ -9911,7 +9911,7 @@
      "W": 24.8,
      "H": 11.5
     },
-    "glb": 9227692
+    "glb": 9302832
    },
    "synchronous-condenser-hall-250mvar-400kv": {
     "variant": "hall",
@@ -9939,7 +9939,7 @@
      "W": 33.1,
      "H": 13.02
     },
-    "glb": 12696268
+    "glb": 12771444
    },
    "synchronous-condenser-open-60mvar-132kv": {
     "variant": "open",
@@ -9967,7 +9967,7 @@
      "W": 19.07,
      "H": 7.63
     },
-    "glb": 7302468
+    "glb": 7377596
    },
    "synchronous-condenser-open-125mvar-220kv": {
     "variant": "open",
@@ -9995,7 +9995,7 @@
      "W": 19.15,
      "H": 8.69
     },
-    "glb": 7909832
+    "glb": 7984956
    },
    "synchronous-condenser-open-250mvar-400kv": {
     "variant": "open",
@@ -10023,7 +10023,7 @@
      "W": 24.09,
      "H": 10.75
     },
-    "glb": 11246404
+    "glb": 11321552
    }
   }
  },
@@ -10898,7 +10898,7 @@
      "W": 14.31,
      "H": 7.53
     },
-    "glb": 4927612
+    "glb": 5000936
    },
    "phase-shifting-transformer-200mva-132kv": {
     "variant": "",
@@ -10937,7 +10937,7 @@
      "W": 17.44,
      "H": 7.71
     },
-    "glb": 4685168
+    "glb": 4758440
    },
    "phase-shifting-transformer-500mva-220kv": {
     "variant": "",
@@ -10976,7 +10976,7 @@
      "W": 16.03,
      "H": 9.31
     },
-    "glb": 10564912
+    "glb": 10637408
    },
    "phase-shifting-transformer-1000mva-400kv": {
     "variant": "",
@@ -11015,7 +11015,7 @@
      "W": 21.05,
      "H": 11.51
     },
-    "glb": 11378644
+    "glb": 11451148
    }
   }
  },
@@ -11228,7 +11228,7 @@
      "W": 2.21,
      "H": 5.58
     },
-    "glb": 1001256
+    "glb": 1042232
    },
    "gas-to-air-bushings-132kv": {
     "variant": "",
@@ -11255,7 +11255,7 @@
      "W": 3.26,
      "H": 7.09
     },
-    "glb": 1118016
+    "glb": 1159008
    },
    "gas-to-air-bushings-220kv": {
     "variant": "",
@@ -11282,7 +11282,7 @@
      "W": 9.41,
      "H": 9.4
     },
-    "glb": 2210268
+    "glb": 2251264
    },
    "gas-to-air-bushings-400kv": {
     "variant": "",
@@ -11309,7 +11309,7 @@
      "W": 15.75,
      "H": 11.45
     },
-    "glb": 2790408
+    "glb": 2831400
    },
    "gas-to-air-bushings-500kv": {
     "variant": "",
@@ -11336,7 +11336,7 @@
      "W": 18.75,
      "H": 12
     },
-    "glb": 3322224
+    "glb": 3363216
    }
   }
  },
@@ -11717,7 +11717,7 @@
      "W": 4.88,
      "H": 3.81
     },
-    "glb": 2109800
+    "glb": 2152092
    },
    "hybrid-switchgear-module-both-sides-132kv": {
     "variant": "both-sides",
@@ -11752,7 +11752,7 @@
      "W": 6.53,
      "H": 4.56
     },
-    "glb": 2284824
+    "glb": 2327120
    },
    "hybrid-switchgear-module-both-sides-220kv": {
     "variant": "both-sides",
@@ -11787,7 +11787,7 @@
      "W": 9.9,
      "H": 5.87
     },
-    "glb": 2661620
+    "glb": 2703892
    },
    "hybrid-switchgear-module-both-sides-400kv": {
     "variant": "both-sides",
@@ -11822,7 +11822,7 @@
      "W": 17.85,
      "H": 8.11
     },
-    "glb": 3418916
+    "glb": 3461196
    },
    "hybrid-switchgear-module-busbar-side-66kv": {
     "variant": "busbar-side",
@@ -11857,7 +11857,7 @@
      "W": 5.01,
      "H": 3.81
     },
-    "glb": 1756440
+    "glb": 1798752
    },
    "hybrid-switchgear-module-busbar-side-132kv": {
     "variant": "busbar-side",
@@ -11892,7 +11892,7 @@
      "W": 6.73,
      "H": 4.56
     },
-    "glb": 1925412
+    "glb": 1967728
    },
    "hybrid-switchgear-module-busbar-side-220kv": {
     "variant": "busbar-side",
@@ -11927,7 +11927,7 @@
      "W": 10.27,
      "H": 5.87
     },
-    "glb": 2308236
+    "glb": 2350540
    },
    "hybrid-switchgear-module-busbar-side-400kv": {
     "variant": "busbar-side",
@@ -11962,7 +11962,7 @@
      "W": 17.85,
      "H": 8.11
     },
-    "glb": 3006752
+    "glb": 3049056
    }
   }
  }

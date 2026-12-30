@@ -18,6 +18,7 @@
 
 import { Detail, bolts, boltCircle, stays } from './detail.js';
 import { def, STATE, SUPH, upH, r2, interp, DS_CB, DS_DB, DS_KN, SUPPORT, SUPPORT_UP, SUPSTYLE, MAT, Geo, insR, pedestal, support } from './common.js';
+import { supportPlates, columnPlates, NUMBER } from './number-plates.js';
 import { circle, strip, U, gusset } from './shapes.js';
 import { cross, norm, sub } from '../geo.js';
 import { clearanceN } from '../classes.js';
@@ -776,6 +777,7 @@ def({
         const zi2 = zfc != null ? Math.max(zi, zfc - 0.09 - reach - 0.38 - C) : zi;
         const zf1p = zi2 - bh, zf0p = zf1p - fh, neck = 0.05 + 0.00005 * c.Um;
         const rc = pedestal(g, x, y, zf0p, style, colR(zf0p, c));
+        columnPlates(g, { x, y, h: zf0p, style, r: colR(zf0p, c) }, k, { under: k === 1 ? NUMBER : null });
         frame(g, y, x - 0.6, x + 0.3, zf0p, fh, [x], [[x - 0.59, x - 0.25], [x - 0.2, x + 0.2]], c, 0.15);
         seat(g, x, y, zf1p, bh, rf, false);
         seat(g, x - 0.45, y, zf1p, bh, ro.rc * 1.7 + 0.03, true, neck, zf1p + 0.068);
@@ -816,6 +818,7 @@ def({
     const yo = ri.r + 0.14;                              // the earthing blade lies this far off the column line
     const xd = P.variant === 'db' ? 0 : rotating[0];     // the column the mechanism drives
     const sup = indiv ? null : support(g, ctx, P, legs, zf0);
+    supportPlates(g, ctx, { supStyle: style }, sup, legs, zf0, { r: colR(zf0, c) });
     const zt = zi + C;                                   // the top flange of the insulator columns
     const zb = zt + Math.max(big ? 0.28 : 0.21, rb + 0.15);   // a turning head's current path, clear over its terminal
     const T = P.variant === 'cb' ? tieOf(A, bh, c.Um) : null, neck = T ? T.neck : 0.05 + 0.00005 * c.Um;

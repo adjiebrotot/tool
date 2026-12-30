@@ -15,12 +15,15 @@
      ASME one, ISO 7010 with its yellow triangle otherwise) and the drawing language.
    - Labels carry the design's own names: a bay's name, a switch's tag (=A01-Q0) and what it is
      (PMT, PMS REL-1 on a sheet to SNI), the site's name and voltages on the board at the gate.
+   - Number plates (tag) carry a piece's designation alone, in characters read from the road, and
+     phase plates (phase) its three phases, in the letters and colours of the drawing's phase
+     naming. Where each hangs is parts/number-plates.js.
 
    Nothing here touches the page until drawPic is called with a canvas, so the parts and the audits
    that run without a browser never load a font or a canvas. */
 
 import { isCoil, coilMass } from './parts/earthing-resistor.js';
-import { styleOf } from './drawstyle.js';
+import { styleOf, phaseName } from './drawstyle.js';
 import { words } from './drawwords.js';
 import { designations, eqTag } from './names.js';
 import { figOf, coresOf, SA_UR } from './sld.js';
@@ -210,9 +213,20 @@ export function picSpec(q, X) {
   switch (k) {
     case 'label': return Object.assign(base, opLabel(X, R, t, q));
     case 'bay': {
-      const b = R && R.bay;
-      return Object.assign(base, { l1: up(b ? bayName(X, b) : ''), l2: R && R.c ? nf(X, R.c.kv, 1) + ' kV' : '' });
+      const Y = R || (X.S.bays || []).find(v => v.id === q.o), b = Y && Y.bay;
+      return Object.assign(base, { l1: up(b ? bayName(X, b) : ''), l2: [b && X.names && X.names.bays[b.id], Y && Y.c && nf(X, Y.c.kv, 1) + ' kV'].filter(Boolean).join('   ') });
     }
+    case 'bus': {
+      const B = X.S.buses && X.S.buses[q.bus || q.o], y = B && (X.d.yards || []).find(v => v.id === B.yardId);
+      return Object.assign(base, { l1: up(B ? words(B.bus.name || '', X.lang) : ''), l2: y ? nf(X, y.kv, 1) + ' kV' : '' });
+    }
+    // (one picture for each phase, whatever size its plates are)
+    case 'phase': {
+      const i = phaseOf(X, q), bg = (PHASE_COL[X.st.phases] || PHASE_COL.L)[i];
+      return { k, w: 0.3, h: 0.3, l1: phaseName(X.d, i), bg, ink: bg === YEL || bg === '#ffffff' ? BLK : '#ffffff' };
+    }
+    case 'tag': return { k, w: 0.45, h: 0.15, l1: tagOf(X, R, t) };
+    case 'unit': return Object.assign(base, { l1: (R && R.item && R.item.desig) || tagOf(X, R, t) });
     case 'room': {
       const r = ROOMS[q.room];
       if (!r) return Object.assign(base, { l: [up(nameOf(X, R, t))], pict: null });
@@ -233,6 +247,20 @@ export function picSpec(q, X) {
   return Object.assign(base, { l1: '' });
 }
 
+/* The phase a plate is for: ph, counted as the conductors are. By a transformer's bushing (wdg its
+   winding, ph the bushing's place along the tank) it is the phase the bay lands on that bushing, which
+   layout.js takes in their order across the bay. A winding no bay feeds follows the one that is fed:
+   a phase's windings share a limb, so their bushings face each other across the tank. */
+function phaseOf(X, q) {
+  const i = q.ph || 0, R = q.wdg && X.S.items && X.S.items[q.o], T = R && R.term;
+  if (!T) return i;
+  const fed = w => Array.isArray(T[w]) && Array.isArray(T[w][0]) && (X.S.bays || []).find(b => b.F && b.bay && [b.bay.feeds, b.bay.feedA].some(f => f && f.item === q.o && f.w === w));
+  const w = [q.wdg, 'hv', 'mv', 'lv'].find(fed);
+  if (!w) return i;
+  const { F } = fed(w), o = F.toWorld([0, 0, 0]), e = F.toWorld([0, 1, 0]), lat = p => (p[0] - o[0]) * (e[0] - o[0]) + (p[1] - o[1]) * (e[1] - o[1]);
+  const place = T[w].map((p, j) => [lat(p), j]).sort((a, b) => a[0] - b[0]).findIndex(v => v[1] === i);
+  return F.ph.map((y, k) => [y, k]).sort((a, b) => a[0] - b[0])[place][1];
+}
 const bayName = (X, b) => words(b.name || '', X.lang) || '';
 // A kiosk's label: the bays it serves, or its own tag
 function kioskFor(X, R) {
@@ -524,12 +552,19 @@ function plate(X, q, R, t) {
 // The canvas a picture is drawn on: about 2 px a millimetre on a plate, 1.4 on a sign (a few
 // hundred of them make a yard, and each is a texture of its own)
 export function picPixels(s) {
+  if (s.k === 'phase') return [160, 160];
+  if (s.k === 'tag') return [384, 128];
   const long = Math.max(s.w, s.h), k = s.k === 'np' ? 2000 : s.k === 'brand' ? 2400 : 1400;
   const Lp = Math.round(Math.min(1024, Math.max(s.k === 'np' ? 320 : 192, long * k)));
   return s.w >= s.h ? [Lp, Math.max(16, Math.round(Lp * s.h / s.w))] : [Math.max(16, Math.round(Lp * s.w / s.h)), Lp];
 }
 const FONT = 'Arial, Helvetica, sans-serif';
 const YEL = '#ffd100', BLK = '#111418', RED = '#c8102e', ORA = '#ff7900';
+/* A phase's plate is the colour its utility marks that phase with, by the drawing's phase naming:
+   red, yellow and blue where the phases are L1 L2 L3 (and on the high voltage of most of the world),
+   red, white and blue in Australia (Transgrid, TasNetworks), red, yellow and black at PLN (PUIL
+   2000). North America has no colours for them: the letters alone, black on white. */
+const PHASE_COL = { L: ['#c8102e', YEL, '#0057b8'], RWB: ['#c8102e', '#ffffff', '#0057b8'], RST: ['#c8102e', YEL, BLK], ABC: ['#ffffff', '#ffffff', '#ffffff'] };
 
 // Text no wider than mw, made smaller rather than squeezed so the letters keep their shape
 function text(c, s, x, y, px, mw, o = {}) {
@@ -769,13 +804,22 @@ function earPic(c, W, H) {
   for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * r * 0.5, y, r * 0.15, r * 0.25, 0, 0, 7); c.fill(); }
 }
 
+// The heads of the four screws a plate is fixed by, e in from its corners
+function screws(c, W, H, e, r) {
+  for (const x of [e, W - e]) for (const y of [e, H - e]) {
+    c.fillStyle = '#9aa0a6'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.strokeStyle = '#5b6168'; c.lineWidth = r * 0.35; c.beginPath(); c.moveTo(x - r * 0.6, y); c.lineTo(x + r * 0.6, y); c.stroke();
+  }
+}
 export function drawPic(c, s, W, H) {
   c.save();
   if (SIGN_TXT[s.k]) hazard(c, s, W, H);
   else if (s.k === 'ear') earPic(c, W, H);
   else if (s.k === 'np') ratingPlate(c, s, W, H);
   else if (s.k === 'label') labelPic(c, s, W, H, [{ t: s.l1, s: 0.55 }, { t: s.l2, s: 1 }, { t: s.l3, s: 0.75 }]);
-  else if (s.k === 'bay') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }, { t: s.l2, s: 0.45 }]);
+  else if (s.k === 'phase') { labelPic(c, s, W, H, [{ t: s.l1, s: 1 }], s.bg, s.ink); screws(c, W, H, W * 0.09, W * 0.028); }
+  else if (s.k === 'tag' || s.k === 'unit') { labelPic(c, s, W, H, [{ t: s.l1, s: 1 }]); if (s.k === 'tag') screws(c, W, H, H * 0.14, H * 0.04); }
+  else if (s.k === 'bay' || s.k === 'bus') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }, { t: s.l2, s: 0.45 }]);
   else if (s.k === 'kiosk') labelPic(c, s, W, H, [{ t: s.l1, s: 0.6 }, { t: s.l2, s: 1 }]);
   else if (s.k === 'board') labelPic(c, s, W, H, [{ t: s.l1, s: 1, wrap: true }], '#0d3b66', '#ffffff');
   else if (s.k === 'height') {     // the road sign for a height limit: a red ring, the height between two arrowheads

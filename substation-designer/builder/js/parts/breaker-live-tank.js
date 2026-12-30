@@ -30,6 +30,7 @@
 
 import { Detail, boltCircle, bolts, stays } from './detail.js';
 import { def, STATE, SUPH, r2, interp, clearanceN, SUPPORT, SUPSTYLE, MAT, Geo, support, legW, legR, pad, anchors, riser, PLINTH } from './common.js';
+import { beamPlates, columnPlates, NUMBER } from './number-plates.js';
 import { LT1, tee, lt, VAC_PP, palmW, termT, colR, mechCab, earthPad, rod, gasMonitor, cross4 } from './breakers.js';
 import { rounded, cross } from '../geo.js';
 import { rrect, lug, plate, gusset, steel, angle, upn, pad as palmPad } from './shapes.js';
@@ -404,6 +405,7 @@ function vacuum(P, ctx) {
   }
   // A pole: its sheds are short and its core narrow, as 36 kV asks; the bottle in it widens with the current it breaks
   const I = { r: 0.105, rc: 0.06 }, rc = Math.max(0.04, 0.07 * Math.sqrt(P.Isc / 40)), V = { r: rc + 0.045, rc }, E = ends(I), F = ends(V), R = Math.max(E.F, F.F) + 0.012, t = termT(P.Ir);
+  beamPlates(g, [[-dw / 2, -1], [dw / 2, 1]], ph, zd + 0.1, 0.18);
   ph.forEach((y, k) => {
     const z2 = z0 + P.colH, z3 = z2 + 0.08, z4 = z3 + P.intH, zu = z4 + 0.05;
     housing(g, [0, y, z0], Z, P.colH, I, P.mat);
@@ -481,11 +483,16 @@ def({
         beamCabinet(g, x, x < 0 ? -1 : 1, y, zl, ...(mech === 'pole' ? [0.6, 0.55] : [0.7, 0.9]), k, P.state);
         gasMonitor(g, x - (x < 0 ? -1 : 1) * BEAM / 2, y + Math.min(0.4, Math.abs(y3[1] - y3[0] || 1) * 0.36), zl + D * 0.55, x < 0 ? 1 : -1);
       }
+      // (its plates stand off the beam's covers and their bolts; a cabinet that stands before a low beam hides that side)
+      const xo = Math.max(...cols.at), low = zl - 0.98 < 0;
+      beamPlates(g, [[-xo - BEAM / 2, -1], [xo + BEAM / 2, 1]].filter(v => !low || (!xo && v[1] < 0)), ctx.ph, zl + D / 2, D - 0.04, { off: 0.024 });
       for (const x of cols.at) for (const y of [f.y0, f.y1]) earthPad(g, x + BEAM / 2 + 0.025, y, zl + D * 0.3);
       return { prims: g.p, term: poles() };
     }
     const cr = colR(zf, c), sw = P.supStyle === 'lattice' ? legW(zf) / 2 : cr;   // half a support column's width
     support(g, ctx, P, cols.at, zf, null, cr);
+    // Each column's plates, on the faces no cabinet hangs on
+    ctx.ph.forEach((y, i) => { for (const x of cols.at) columnPlates(g, { x, y, h: zf, style: P.supStyle, r: cr }, i, { sides: [-1, 1].filter(s => s !== (x < 0 ? -1 : 1) || !(mech === 'pole' || y === mid)), under: y === mid ? NUMBER : null }); });
     const zs = zf + hh * 0.55, L = Math.min(0.14, hh * 0.34), S = Math.sin(THROW), C = Math.cos(THROW), last = y3.length - 1;
     y3.forEach((y, i) => cols.at.forEach(x => crankHousing(g, x, y, zf, hh, hw, hd, E, mech === 'pole' ? [-1, 1] : [...(i ? [] : [-1]), ...(i < last ? [] : [1])])));
     const term = poles();

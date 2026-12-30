@@ -40,8 +40,9 @@ import { pad as terminalPad } from './shapes.js';
 import { palmW, termT, gasMonitor } from './breakers.js';
 import { CREEP } from './instr.js';
 import { studR } from './breaker-dead-tank.js';
+import { hangPlate, columnPlates, NUMBER } from './number-plates.js';
 import { place, rounded, norm, add } from '../geo.js';
-import { AIRB, headR, ringR, liveR, ductOf, levels, gearH, exitZ, go, joint, pipe, cover, run, bond, column, portal, portalHalf, setDown, LOWEST } from './gas-duct.js';
+import { AIRB, headR, ringR, liveR, ductOf, levels, gearH, exitZ, go, joint, pipe, cover, run, bond, column, portal, portalHalf, portalTop, setDown, LOWEST } from './gas-duct.js';
 
 const Z = [0, 0, 1], flat = q => { if (q) q.only2d = true; return q; }, rad = a => a * Math.PI / 180;
 // Insulator length between its castings (PABS: arcing distance; 36 kV judged), the radius of its core, and from its top to the pad on the stud
@@ -162,6 +163,12 @@ def({
       d.tube([[x, -half - 0.03, zm + 0.02], [x, y, zm + 0.06], [x, y, z - D.r * 0.5], [x + 0.02, -D.r * 0.85, z - D.r * 0.5]], 0.007, 'cu');
     });
     placard(w, [xf - 0.006, -half, 1.32 + 0.25 * n], [-1, 0, 0], 0.13, 0.09, 'np');
+    // Its phases on the enclosures, each under its bushing (on a neck's flange, clear of the head's end), and its number on a post of the first portal
+    for (const k of [-1, 0, 1]) {
+      const E = s.three ? S : D, a = s.fan ? k * s.t : 0, l = s.three && (s.fan || !k) ? s.Lh + 0.02 : 0, z = l ? zi + l * Math.cos(a) : zf - 0.12, sz = E.r < 0.14 ? 0.15 : 0.225;
+      hangPlate(w, -((l ? E.R : E.r) - 0.015), -(E.R + 0.012), l ? l * Math.sin(a) : k * pp, z, -1, ['phase', sz, sz], { ph: k + 1, wdg: 'hv' });
+    }
+    columnPlates(w, { x: x0, y: half, h: portalTop(D, zs), style }, null, { under: NUMBER });
     // The set stood about its middle: everything on the ground from the outer plinths, the live parts above
     const x1 = -Math.max(s.three ? s.hl + 0.15 : D.e + 0.1, 0.55, s.hw + 0.24), x2 = s.xp[s.xp.length - 1] + 0.55, xb = -(x1 + x2) / 2;
     const prims = place(w.p, [xb, 0, 0], 0);

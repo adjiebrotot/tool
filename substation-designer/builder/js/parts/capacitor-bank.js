@@ -400,6 +400,8 @@ export function bankFence(g, d, fx0, fx1, fy, gw) {
   // The gate's lock: a key interlock lock that takes the key the earthing switch frees
   d.box(fx0 - 0.06, 0, 1.16, 0.036, 0.27, 0.09, 'steelw');
   d.box(fx0 - 0.085, -0.09, 1.07, 0.04, 0.09, 0.12, 'brass');
+  // The bank's name and number on the leaf beside the lock (Transpower TP.OG 41.10: at the enclosure's entrance)
+  placard(g, [fx0 - 0.043, -gw / 4, 1.36], [-1, 0, 0], Math.min(0.6, gw / 2 - 0.25), 0.2, 'label', { back: 'sign' });
   // On the gate's brace: danger, and the stored charge notice (wait, then earth)
   placard(g, [fx0 - 0.043, gw / 4, 1.36], [-1, 0, 0], 0.3, 0.2, 'hv', { back: 'sign' });
   placard(g, [fx0 - 0.043, gw / 4, 1.0], [-1, 0, 0], 0.3, 0.2, 'cap', { back: 'sign' });

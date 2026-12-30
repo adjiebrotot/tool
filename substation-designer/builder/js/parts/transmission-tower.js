@@ -71,7 +71,7 @@
      bolts. A concrete pole is stayed at a dead end, and on the outside of a turn. */
 
 import { norm, sub, lerp, cross, roundedRun } from '../geo.js';
-import { Detail, bolts, boltCircle } from './detail.js';
+import { Detail, bolts, boltCircle, placard } from './detail.js';
 import { steel, circle, rrect, upn, angle } from './shapes.js';
 import { panels, Heads, joints, footing, guard, stepBolt, sign, shackle, yoke, damper } from './tower-steel.js';
 import { def, DEFS, Geo, r2, classOf, clearanceN, interp } from './common.js';
@@ -345,9 +345,9 @@ def({
        across the face where no member is, the danger plate on it below the guard, the line's name and
        number and the phase plates of its circuits above */
     const rail = (hx, hy, yc, z, s) => steel(dt, [s * (hx(z) + 0.004), yc - hy(z), z], [s * (hx(z) + 0.004), yc + hy(z), z], angle(0.05), [0, 0, s]);
-    const phasePlates = (x, y0, dy, z, list) => ['indC', 'warn', 'phB'].forEach((m, i) => {
+    const phasePlates = (x, y0, dy, z, list) => [0, 1, 2].forEach(i => {
       if (!list) return;
-      dt.box(x - 0.006, y0 + dy * i, z - 0.2, 0.004, 0.2, 0.2, m); heads.add([x - 0.008, y0 + dy * i, z - 0.03], [-1, 0, 0], 0.006);
+      placard(g, [x - 0.008, y0 + dy * i, z - 0.1], [-1, 0, 0], 0.225, 0.225, 'phase', { ph: i, back: 'alu' }); heads.add([x - 0.008, y0 + dy * i, z - 0.03], [-1, 0, 0], 0.006);
     });
     /* The fibre earthwire down to its joint box above the guard, the spare coiled on a bracket beside
        it, and the underground fibre on down in a guard pipe. path from the peak, ending at the box;

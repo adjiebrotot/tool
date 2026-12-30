@@ -260,6 +260,9 @@ function cover(g, d, P, D, o) {
     for (const s of [-1, 1]) d.box(x + s * 0.1, (W / 2 + y) / 2, zt - 0.1, 0.02, y - W / 2, 0.02, 'steel');
     for (const s of [-1, 1]) d.box(x + s * 0.1, y - 0.004, zp + 0.06, 0.02, 0.008, 0.24, 'steel');
     ratingPlate(g, [x, y + 0.002, zp + 0.13], [0, 1, 0], 0.19, 0.26);
+    // and under it its name and number, on the same bracket
+    for (const s of [-1, 1]) d.box(x + s * 0.07, y - 0.004, zp - 0.15, 0.02, 0.008, 0.22, 'steel');
+    placard(g, [x, y + 0.004, zp - 0.09], [0, 1, 0], sealed ? 0.3 : 0.225, 0.1, 'label', { back: 'alu' });
     out.yMax = Math.max(out.yMax, y + 0.01);
   }
   // The neutral's current transformer hangs under the cover round the bushing's lead; its secondary
@@ -329,7 +332,10 @@ function dry(g, P, D) {
     d.box(x, -Y - 0.009, z0 + 0.02, wd - 0.012, 0.018, H - 0.04, 'cab');
     d.box(xh, -Y - 0.026, z0 + H * 0.45, 0.028, 0.016, 0.18, 'steelw');
     for (const f of [0.12, 0.5, 0.85]) d.cyl(xb, -Y - 0.018, z0 + H * f, 0.009, 0.09, 'galv');
-    if (i === doors - 1) placard(g, [x, -Y - 0.019, z0 + H * 0.62], [0, -1, 0], 0.24, 0.16, 'hv');
+    if (i === doors - 1) {
+      placard(g, [x, -Y - 0.019, z0 + H * 0.62], [0, -1, 0], 0.24, 0.16, 'hv');
+      placard(g, [x, -Y - 0.022, z0 + H * 0.62 - 0.19], [0, -1, 0], Math.min(0.45, wd - 0.2), 0.15, 'label', { back: 'alu' });   // its name and number
+    }
     d.box(x, Y + 0.002, z0 + 0.02, wd - 0.012, 0.004, H - 0.04, 'cab');
     bolts(g, [-1, 1].flatMap(a => [0.05, 0.35, 0.65, 0.95].map(f => [x + a * (wd / 2 - 0.03), Y + 0.004, z0 + 0.02 + f * (H - 0.04)])), [0, 1, 0], 0.007);
   }
@@ -513,5 +519,7 @@ function pole(g, P, D) {
   drainValve(d, [xf - 0.1, -L / 2, zb + 0.035], [0, -1, 0]);
   for (const s of [-1, 1]) d.box(xf + fd / 2 + 0.02, s * 0.1, zt - 0.1, fd + 0.04, 0.02, 0.02, 'steel');
   ratingPlate(g, [xf + fd + 0.043, 0, zt - 0.23], [1, 0, 0], 0.17, 0.23);
+  for (const s of [-1, 1]) d.box(xf + fd + 0.037, s * 0.06, zt - 0.57, 0.008, 0.02, 0.3, 'steel');   // under it its name and number
+  placard(g, [xf + fd + 0.045, 0, zt - 0.51], [1, 0, 0], 0.3, 0.1, 'label', { back: 'alu' });
   return { prims: g.p, term: { hv, lv }, foot: { x: r2(xa + 0.3), y: 1.3 } };
 }

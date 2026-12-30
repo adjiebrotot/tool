@@ -233,6 +233,9 @@ function lattice(g, P) {
     const x = 0.17, zb = 1.565, [X, Y] = at(-1, -1, 0, zb, x);
     d.box(X, Y - 0.007, zb, 0.32, 0.012, 0.47, 'sign');
     placard(g, [X, Y - 0.013, zb + 0.235], [0, -1, 0], 0.3, 0.45, 'climb');
+    // the mast's number under it
+    d.box(X, Y - 0.007, zb - 0.13, 0.32, 0.012, 0.12, 'sign');
+    placard(g, [X, Y - 0.013, zb - 0.07], [0, -1, 0], 0.3, 0.1, 'tag');
   }
 
   // Lamps and warning lights are fed up the leg opposite the climb, from a box on that face
@@ -385,6 +388,10 @@ function tubular(g, P) {
     for (const z of [1.62, 1.95]) d.cyl(0, 0, z, r(z) * kN + 0.003, 0.025, 'alu');
     d.box(0, -(r(1.6) * kN + 0.011), 1.565, 0.32, 0.012, 0.47, 'sign');
     placard(g, [0, -(r(1.6) * kN + 0.017), 1.8], [0, -1, 0], 0.3, 0.45, 'climb');
+    // the mast's number under it, on a band of its own
+    d.cyl(0, 0, 1.485, r(1.485) * kN + 0.003, 0.025, 'alu');
+    d.box(0, -(r(1.45) * kN + 0.009), 1.44, 0.32, 0.012, 0.12, 'sign');
+    placard(g, [0, -(r(1.45) * kN + 0.015), 1.5], [0, -1, 0], 0.3, 0.1, 'tag');
     const ra = GUARD + 0.2, rail = z => [0, -(r(z) + 0.11), z];
     steel(g, rail(ra), rail(zt + 0.2), I(0.03, 0.044, 0.008, 0.007), [0, -1, 0], 'steel');
     for (let z = ra + 0.2; z < zt; z += 1.6) d.box(0, -(r(z) + 0.045), z, 0.03, 0.1, 0.04, 'steel');

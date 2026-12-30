@@ -23,7 +23,7 @@ const TOOL = path.join(HERE, '..');
 const ROOT = path.join(TOOL, '..');
 const SITE = 'https://tool.adjiebrotots.com';
 const BASE = `${SITE}/substation-designer/`;
-const DATE = '2026-12-22', EDITED = '2026-12-29', GUIDES_EDITED = '2026-12-27';   // first out, last changed; the guides' own last change (EDITED in guide-pages.mjs)
+const DATE = '2026-12-22', EDITED = '2026-12-30', GUIDE_EDITED = '2026-12-29', GUIDES_EDITED = '2026-12-27';   // first out, last changed; the guide's own last change, and the how-to guides' (EDITED in guide-pages.mjs)
 const EDITED_WORDS = new Date(EDITED + 'T00:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 // The width and height a .webp states in its header, for og:image
 function webpSize(f) {
@@ -435,7 +435,7 @@ for (const [rel, link] of [['index.html', /(<a href="components\/">Free CAD mode
 // where the paths sort (the sitemap runs home first, then by path)
 const SM = path.join(ROOT, 'sitemap.xml');
 let sm = fs.readFileSync(SM, 'utf8');
-const urls = [[BASE, '0.8'], [`${BASE}builder/`, '0.7'], [`${BASE}guides/`, '0.7'], ...Object.keys(GUIDES).map(k => [`${BASE}guides/${k}/`, '0.7', GUIDES_EDITED]), [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
+const urls = [[BASE, '0.8'], [`${BASE}builder/`, '0.7'], [`${BASE}guides/`, '0.7', GUIDE_EDITED], ...Object.keys(GUIDES).map(k => [`${BASE}guides/${k}/`, '0.7', GUIDES_EDITED]), [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
 const block = urls.map(([u, pr, day]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${day || EDITED}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n');
 const START = '  <!-- substation-designer:start (written by substation-designer/_build/components-pages.mjs) -->', END = '  <!-- substation-designer:end -->';
 const wanted = `${START}\n${block}\n${END}`;

@@ -15,6 +15,10 @@ export const SIGNS = {
   ear:       { a: 1 },       // wear hearing protection: a picture, no words
   label:     { a: 3 },       // an operating label: the bay, the switch and its tag
   bay:       { a: 3 },       // a bay's name board
+  bus:       { a: 3 },       // a busbar's name board
+  phase:     { a: 1 },       // a phase plate: the phase's letter on its colour
+  tag:       { a: 3 },       // a number plate: the piece's designation alone, in large characters
+  unit:      { a: 2 },       // a transformer's number, the largest on the tank
   room:      { a: 2 },       // a door's sign: the room behind it
   kiosk:     { a: 4 },       // a marshalling kiosk's name
   board:     { a: 6 },       // a building's name board, over its main door
