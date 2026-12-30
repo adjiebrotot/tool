@@ -24,11 +24,16 @@ export function fresh() {
     road: { w: 5, climb: 14, tilt: 2, bend: 40 }, cable: { cap: 33, kv: 33 }, pad: { l: 60, w: 40, slope: 1 }, base: { w: 24, d: 3 },
     earth: { on: false, dig: 11.9, bring: 52, take: 17.9, top: 0.62, keep: 0.9, batter: 4 },
     money: { rotor: 1112000, nacelle: 1574000, tower: 911000, base: 396000, erect: 330000, transport: 1779000, pad: 310000, road: 200, cable: 120, grid: null, upkeep: 43000, rent: null, close: null, life: 30, disc: 7, fade: 0, price: null, eve: null, priceOn: true, priceFrom: 1, priceTo: null, priceChange: 0, lines: [], parts: [] },
-    loss: { run: 6, elec: 2, blade: 2.1, curve: 2, stop: 1.5, past: 0 },
+    loss: { run: 6, elec: 2, blade: 2.1, curve: 2, stop: 1.5, past: 0 }, unc: { wind: null, years: null, height: null, site: null, wake: null, loss: null },
     items: [], next: 1,
     sheet: { title: 'Wind farm layout', project: '', site: '', no: 'WF-GA-001', rev: 'A', by: '', chk: '', status: 'CONCEPT', date: today(), std: 'iso', size: 'auto', scale: 'auto', contour: 'auto', notes: '' },
   };
 }
+
+/* ── How sure the energy is: a list of causes in % of it, added as squares, or 15% for all of them ── */
+export const CAUSES = [['wind', 'Measured wind speed'], ['years', 'Good and poor years'], ['height', 'Wind rising with height'], ['site', 'Wind across the site'], ['wake', 'Wakes'], ['loss', 'Power curve and other losses']];
+export const sureOf = d => { const v = CAUSES.map(c => +d.unc[c[0]] || 0); return v.some(q => q > 0) ? Math.sqrt(v.reduce((s, q) => s + q * q, 0)) / 100 : 0.15; };
+export const P75 = 0.6745, P90 = 1.2816;
 
 const r1 = v => Math.round(v * 10) / 10, isNum = v => typeof v === 'number' && isFinite(v);
 /* Any object, however old or broken, into a whole design: unknown keys fall away, missing ones take their default */

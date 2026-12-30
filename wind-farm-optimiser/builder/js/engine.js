@@ -1,6 +1,6 @@
 /* From the design and the site's data to a job for the workers, and back. One worker keeps the figures up to
    date behind every change by hand; a pool of them runs Optimise, one start to a worker. */
-import { item, own, turbs, WORKS } from './state.js';
+import { item, own, sureOf, turbs, WORKS } from './state.js';
 const WF = window.WF, FL = window.FarmLand, FE = window.FarmEarth, P = window.WFPlan;
 const NATURE = { reserve: 1, trees: 1 };
 
@@ -76,7 +76,7 @@ export function createEngine(app) {
       hub: sw ? { x: sw.x, y: sw.y } : d.hub, grid, wind: W.wind, rec: W.rec, shift: Math.round(lon / 15), ti: d.wind.ti, rho: W.rho, T: W.T, types: T, choose: pick,
       hubs: { opt: d.hubs.opt, lo: d.hubs.lo, hi: d.hubs.hi, at: d.hubs.at, two: d.hubs.two }, tip: d.tip, clear: d.clear, near: d.near, along: d.along, rows: d.rows,
       law: W.from === 'states' ? app.data.S.law || null : null, goal: { kind: d.goal.kind, mw: d.goal.mw || grid || 100, limit: (d.goal.limit || 0) * 1e6 }, money: { ...m, grid: m.grid || 0, rent: m.rent || 0, close: m.close || 0, price: m.price || 0, lines: m.lines, parts: m.parts },
-      loss: E.lossOf(), sure: W.sure ? 0.15 : 1 / 3, earth: { on: d.earth.on, o: { ...d.earth, padL: d.pad.l, padW: d.pad.w, baseW: d.base.w, baseD: d.base.d } }, road: { ...d.road }, cable: { cap: d.cable.cap },
+      loss: E.lossOf(), sure: W.sure ? sureOf(d) : 1 / 3, earth: { on: d.earth.on, o: { ...d.earth, padL: d.pad.l, padW: d.pad.w, baseW: d.base.w, baseD: d.base.d } }, road: { ...d.road }, cable: { cap: d.cable.cap },
       battery: { mode: b.mode, mw: b.mw, mwh: b.mw * b.h, P: { usd: b.usd, eff: b.eff, upkeep: b.upkeep, renewYear: b.renewYear, renew: b.renew, power: 25 } }, held: [], starts: 8,
     };
   };

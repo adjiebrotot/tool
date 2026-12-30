@@ -23,6 +23,13 @@ function note(id, what){ console.log('  note  ' + id.padEnd(7) + what); }
 const pc = v => (100 * v).toFixed(1) + '%', M = v => (v / 1e6).toFixed(1);
 export const quickWind = k => { const q = json('../quick/' + k + '.json').wind; return WF.unpack(Object.assign({ bytes: new Uint8Array(gunzipSync(readFileSync(join(here, '../quick/' + k + '-wind.bin')))) }, q)); };
 
+const { CHECKED } = await import('data:text/javascript,' + encodeURIComponent(readFileSync(join(here, '../builder/js/checked.js'), 'utf8')));
+// The figures printed in the energy yield report as its own checks are those found here, to a tenth of a point
+function held(part, got){
+  const off = CHECKED[part].filter(q => (part === 'wakes' ? [q.main, q.up] : [].concat(q.got)).some((v, i, L) => { const g = [].concat(got[q.k]).sort((a, b) => a - b); return Math.abs(v - g[i]) > 0.00051 || g.length !== L.length; })).map(q => q.k + ' ' + [].concat(got[q.k]).map(pc).join('/'));
+  is('Y5', !off.length, `the ${CHECKED[part].length} ${part} checks printed in the report are those found here` + (off.length ? ', but not ' + off.join(', ') : ''));
+}
+
 const cubic = (r, ci, vr, co) => v => v < ci || v >= co ? 0 : v >= vr ? r : r * ((v - ci) / (vr - ci)) ** 3;
 const bare = (D, mw) => ({ D, mw, p: new Float64Array(1300), ct: new Float64Array(1300), eps: new Float64Array(1300) });
 const farm = (q, ghost) => { const t = WF.turbine({ id: 'x', mw: q.mw, rotor: q.rotor, v: q.v, kw: q.kw.map(p => Math.min(p, q.mw * 1000)), ct: q.ct }); return q.xy.map(p => ({ x: p[0], y: p[1], H: q.hub, t, ghost })); };
@@ -46,6 +53,7 @@ const S = {
       is('T-W8', Math.abs(mid - 0.183) < 0.0005 && Math.abs(r.each[1].v - 6.81) < 0.015, `7 rotors behind: ${pc(mid)} slower in the middle, ${(8 * (1 - mid)).toFixed(2)} m/s, and ${r.each[1].v.toFixed(2)} m/s over the rotor`); }
     { const w = { kind: 'sectors', h: 100, f: [1], A: [8 / WF.gamma(1.5)], k: [2], a: [0.14] }; is('T-W9', Math.abs(WF.meanAt(w, 150) - 8.47) < 0.005, `8.0 m/s at 100 m, shear 0.14: ${WF.meanAt(w, 150).toFixed(2)} m/s at 150 m`); }
     for (const [id, k, real] of [['T-W10', 'hornsrev', 0.124], ['T-W11', 'anholt', 0.041]]) { const [a, b] = loss(k, true); is(id, Math.abs(a.wake - real) <= 0.03 && b.wake >= real, `${k}: ${pc(a.wake)} lost, measured ${pc(real)}; TurbOPark ${pc(b.wake)}`); }
+    held('wakes', Object.fromEntries(['hornsrev', 'anholt', 'hkn'].map(k => { const [a, b] = loss(k, k !== 'hkn'); return [k, [a.wake, b.wake]]; })));
     { const tb = farm(F.lillgrund.farm), left = [6, 8, 10].map(v => 1 - WF.score(tb, { wind: { kind: 'states', states: Array.from({ length: 120 }, (_, i) => ({ dir: i * 3, f: 1 / 120, v: [v], p: [1] })) }, ti: F.lillgrund.ti }).wake);
       const off = left.map(v => Math.abs(v - 0.67)), say = `Lillgrund at 6, 8 and 10 m/s: ${left.map(pc).join(', ')} of free power left, measured 67%`;
       // The PRD asks for 6 points at each speed. At 6 m/s the engine is just outside it, and is held to where it stands
@@ -67,6 +75,7 @@ const S = {
     }
     is('T-R5', own.every(v => Math.abs(v) < 0.05), `La Haute Borne on its own wind: ${own.map(pc).join(' and ')} off the meters`);
     is('T-R6', typed.every(v => Math.abs(v) < 0.1), `with only the average speed typed: ${typed.map(pc).join(' and ')}`);
+    held('farms', { collgar: c / 665.8 - 1, warradarge: w / 604.1 - 1, emudowns: e / 250.9 - 1, lhbOwn: own, lhbTyped: typed, lhbOpen: open });
     note('T-R7', `on the open record alone: ${open.map(pc).join(' and ')}, outside a third either way, as the PRD's trial found`);
     note('T-R8', 'the 159 US farms need wind files that are not open to a script, so this test is not run here');
   },

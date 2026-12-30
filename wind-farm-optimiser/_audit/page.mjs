@@ -1,4 +1,4 @@
-/* The builder driven in Chromium, the way a reader uses it (T-D4 to T-D6, T-D9, T-D10, T-R4).
+/* The builder driven in Chromium, the way a reader uses it (T-D4 to T-D6, T-D8 to T-D10, T-R4).
      node wind-farm-optimiser/_audit/page.mjs                  every section, side by side
      node wind-farm-optimiser/_audit/page.mjs hand lock        only these
    Nothing outside this machine is asked for: the Quick Starts run on their stored files. */
@@ -61,6 +61,28 @@ const S = {
   async rough() { // T-D4: no typed speed, no P90 anywhere
     const p = await page(); await quick(p, 'warradarge'); const t = await p.evaluate(() => { WindFarm.show('plan'); return document.body.innerText; }); is('T-D4', !/P90|P75/.test(t) && /Rough/.test(t), 'Warradarge without a typed speed: a rough range and no P90 on the page');
   },
+  async sheets() { // T-D8 and Y5: the drawings, the report and the 3D view tell what the builder shows; no text over other text
+    await Promise.all(['collgar', 'warradarge', 'iea36'].map(async k => {
+      const p = await page(); await quick(p, k);
+      const r = await p.evaluate(async () => {
+        const a = WindFarm, R = a.E.R, d = a.d, M = await import('/wind-farm-optimiser/builder/js/sheets.js'), Y = await import('/wind-farm-optimiser/builder/js/yield.js'), out = { sizes: [], clash: 0, miss: [], n: 0, sheets: 0 };
+        const grp = (v, k = 0) => v.toLocaleString('en-US', { minimumFractionDigits: k, maximumFractionDigits: k }), T = d.items.filter(q => q.k === 'wt' && !q.ghost), E = R.earth, had = d.sheet.size, std = d.sheet.std;
+        for (const [s, z] of [['iso', 'auto'], ['iso', 'A1'], ['iso', 'A3'], ['ansi', 'auto'], ['ansi', 'A2']]) {
+          d.sheet.std = s; d.sheet.size = z; const D = M.drawings(a), all = D.GA.concat(D.CV || []); out.sheets += all.length; out.sizes.push(D.size); out.clash += all.reduce((n, S) => n + S.clashes().length, 0);
+          const words = L => { const o = new DOMParser(), t = []; L.forEach(S => o.parseFromString(S.svg(), 'image/svg+xml').querySelectorAll('text').forEach(e => t.push(e.textContent))); return t; }, ga = words(D.GA), cv = words(D.CV || []), want = (L, v, what) => { if (!L.some(t => t === v || t.startsWith(v + ' '))) out.miss.push(what + ' ' + v + ' on ' + D.size); };
+          T.forEach(q => { want(ga, q.x.toFixed(1), 'easting'); want(ga, q.y.toFixed(1), 'northing'); }); want(ga, String(T.length), 'turbines'); if (R.roadLen > 1) want(ga, grp(R.roadLen / 1000, 1), 'road'); if (R.cableLen > 1) want(ga, grp(R.cableLen / 1000, 1), 'cable');
+          if (E.cut + E.fill > 1) { want(cv, grp(Math.round(E.cut)), 'cut'); want(cv, grp(Math.round(E.fill)), 'fill'); } out.n++;
+        }
+        d.sheet.size = had; d.sheet.std = std; const x = Y.facts(a), near = (v, w) => Math.abs(v - w) <= 1e-9 * Math.max(1, Math.abs(w));
+        out.report = [['energy', x.sold, R.sold], ['wakes', x.wake, R.wake], ['road', x.road, R.roadLen], ['cable', x.cable, R.cableLen], ['cut', x.earth.cut, E.cut], ['fill', x.earth.fill, E.fill], ['turbines', x.n, T.length]].filter(q => !near(q[1], q[2])).map(q => q[0]);
+        out.sum = x.turbs.reduce((s, t) => s + t.e, 0) / (R.sold + R.over) - 1; out.dirs = x.dirs.reduce((s, q) => s + q.e, 0) / (R.sold + R.over) - 1; out.hubs = x.turbs.every((t, i) => t.hub === (T[i].H || a.E.R.hub)); return out;
+      });
+      is('T-D8', !r.clash && !r.miss.length, `${k}: ${r.sheets} sheets on ${[...new Set(r.sizes)].join(', ')} carry every place, length and volume, no text over other text${r.clash ? `, but ${r.clash} clashes` : ''}${r.miss.length ? ', but not ' + r.miss.slice(0, 3).join(', ') : ''}`);
+      is('Y5', !r.report.length && Math.abs(r.sum) < 1e-6 && Math.abs(r.dirs) < 1e-3, `${k}: the report’s figures are the builder’s; its turbines add up to them, and its directions to ${(100 * r.dirs).toFixed(3)}%${r.report.length ? ', but not ' + r.report : ''}`);
+      for (const [w, ends] of [['plan-pdf', /plan-drawing\.pdf$/], ['earth-dxf', /cut-and-fill-drawing\.dxf$/], ['yield-csv', /energy-yield\.csv$/]]) { const f = p.waitForEvent('download', { timeout: 20000 }).catch(() => null); await p.evaluate(w => { import('/wind-farm-optimiser/builder/js/deliver.js').then(m => m.take(WindFarm, w)); }, w); const g = await f; if (!g || !ends.test(g.suggestedFilename())) is('R3', false, `${k}: ${w} gave ${g ? g.suggestedFilename() : 'no file'}`); await p.waitForTimeout(150); await p.evaluate(() => { const x = document.querySelector('.dl-note-overlay.is-open .dl-note-close'); if (x) x.click(); }); }
+      is('A', !p.errs.length, `${k}: no error on the page` + (p.errs.length ? ': ' + p.errs[0] : '')); await p.context().close();
+    }));
+  },
   async links() { // T-D10 in part: a saved file and a link bring everything back
     const p = await page(); await quick(p, 'collgar'); await p.evaluate(() => { WindFarm.d.money.price = 55; const q = WindFarm.d.items.find(q => q.k === 'wt'); q.lock = true; q.H = 150; delete q.auto; WindFarm.changed(); }); await settle(p); const a = await figures(p), snap = await p.evaluate(() => JSON.stringify(WindFarm.snapshot()));
     const q = await page(); await q.evaluate(s => WindFarm.open(JSON.parse(s)), snap); await settle(q); let b = await figures(q); is('R5', !same(a, b, 1e-6).length, `a saved design opens to the same figures, ${snap.length} characters`);
@@ -70,6 +92,7 @@ const S = {
     for (const k of ['collgar', 'warradarge', 'iea36']) { const p = await page(), out = []; p.on('request', r => { if (!r.url().startsWith(HOST) && !/^(data|blob):/.test(r.url()) && /power|overpass|mapterhorn|elevation/.test(r.url())) out.push(r.url()); }); const t = Date.now(); await quick(p, k); const f = await figures(p); is('R6', f.n > 30 && !out.length && !p.errs.length, `${k}: ${f.n} turbines in ${Date.now() - t} ms, nothing fetched from outside${p.errs.length ? ', but ' + p.errs[0] : ''}`); await p.context().close(); }
   },
 };
-const ask = process.argv.slice(2), list = Object.keys(S).filter(k => !ask.length || ask.includes(k)), alone = list.includes('speed');
-await Promise.all(list.filter(k => k !== 'speed').map(k => S[k]().catch(e => is(k, false, 'stopped: ' + e.message.split('\n')[0])))); if (alone) await S.speed().catch(e => is('speed', false, 'stopped: ' + e.message.split('\n')[0]));
+// The two that measure time run after the others, one by one, so that nothing else slows them
+const ask = process.argv.slice(2), list = Object.keys(S).filter(k => !ask.length || ask.includes(k)), timed = ['hand', 'speed'], go = k => S[k]().catch(e => is(k, false, 'stopped: ' + e.message.split('\n')[0]));
+await Promise.all(list.filter(k => !timed.includes(k)).map(go)); for (const k of list.filter(k => timed.includes(k))) await go(k);
 await B.close(); srv.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

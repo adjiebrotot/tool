@@ -1,5 +1,6 @@
 /* The 3D view: the farm on its ground in three steps, and the picture sheet of all three.
    The ground, contours and camera are farm-kit/view3d.js; here are the turbines, yards and houses that stand on it. */
+import { docNo } from './sheets.js';
 import { createScene, loft, box, rod, join } from '../../../farm-kit/view3d.js';
 import { num, short } from '../../../farm-kit/builder-shell.js';
 import { own, names, item } from './state.js';
@@ -140,7 +141,7 @@ export async function createThree(app, host) {
       });
     }
     let kx = mx; const ky = H - 72, L0 = S.L; [['cut', 'Cut'], ['fill', 'Fill'], ['in', 'Left as it is']].forEach(([k, t]) => { x.fillStyle = L0[k]; x.fillRect(kx, ky, 34, 24); say(t, kx + 46, ky + 21, 400, 23); kx += 80 + x.measureText(t).width; });
-    const o = app.d.sheet, no = 'WF-3D-001'; say('Colour is deepest at 0.5 m or more. On the left, pads are painted wider so they show. The heights are not a survey, so the volumes are not a quantity to build from.', mx, H - 16, 400, 20, soft); F(400, 20); x.textAlign = 'right'; x.fillStyle = soft; x.fillText([no, 'revision ' + o.rev, o.date].join(', '), W - mx, H - 51); return c;
+    const o = app.d.sheet, no = docNo(app.d, '3D'); say('Colour is deepest at 0.5 m or more. On the left, pads are painted wider. Heights are not a survey, so the volumes are not a quantity to build from.', mx, H - 16, 400, 20, soft); F(400, 20); x.textAlign = 'right'; x.fillStyle = soft; x.fillText([no, 'revision ' + o.rev, o.date].join(', '), W - mx, H - 51); return c;
   };
   V.save = () => S.picture(1920, 1080);
   void FH; void num; void short; return V;

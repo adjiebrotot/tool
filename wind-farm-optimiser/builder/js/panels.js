@@ -1,6 +1,6 @@
 /* The right panel: Design (the land, the goal, or the chosen part), Money, Checks and Sheets */
 import { esc, ico, num, short } from '../../../farm-kit/builder-shell.js';
-import { AREAS, item, names, own } from './state.js';
+import { AREAS, item, names, own, CAUSES, sureOf } from './state.js';
 import { partOf, svg as partSvg } from './parts/index.js';
 import { runChecks } from './checks.js';
 import { usd, day } from './words.js';
@@ -116,7 +116,8 @@ export function moneyPanel(app) {
   const rec = app.E.typeOf(null), cost = F.group('Unit costs', F.num('tech.price.' + rec.id.replace(/\./g, '~'), `Machine price, ${esc(rec.name)}`, { unit: 'US$', min: 0, blank: 'Scaled from below', tip: 'Rotor and nacelle together, without the tower.' }), F.note('Below: one 3.3 MW turbine, 148 m rotor, 100 m tower (NREL, 2024). Other sizes are scaled from it.'), F.row(F.num('money.rotor', 'Rotor', { unit: 'US$', min: 0 }), F.num('money.nacelle', 'Nacelle', { unit: 'US$', min: 0 })), F.row(F.num('money.tower', 'Tower', { unit: 'US$', min: 0 }), F.num('money.base', 'Foundation', { unit: 'US$', min: 0 })), F.row(F.num('money.erect', 'Putting it up', { unit: 'US$', min: 0 }), F.num('money.transport', 'Transport, finance', { unit: 'US$', min: 0 })), F.num('money.pad', 'Pad and transformer', { unit: 'US$', min: 0 }), F.row(F.num('money.road', 'Road', { unit: 'per m', min: 0 }), F.num('money.cable', 'Cable', { unit: 'per m', min: 0 })), F.num('money.grid', 'Grid connection', { unit: 'US$', min: 0, blank: 'Not counted' }));
   const batt = d.battery.mode !== 'none' || d.items.some(q => q.k === 'bat') ? F.group('Battery', F.row(F.num('battery.usd', 'Cost', { unit: 'US$/kWh', min: 0 }), F.num('battery.eff', 'Round trip', { unit: '%', min: 10, max: 100 })), F.row(F.num('battery.upkeep', 'Upkeep', { unit: '% a year', min: 0 }), F.num('battery.renewYear', 'Renewed every', { unit: 'years', min: 1, int: true })), F.num('battery.renew', 'Renewal, share of its cost', { unit: '%', min: 0, max: 100 })) : '';
   const l = 'loss.', loss = F.group('Losses besides wakes', F.row(F.num(l + 'run', 'Standing still', { unit: '%', min: 0, max: 60 }), F.num(l + 'elec', 'Electrical', { unit: '%', min: 0, max: 60 })), F.row(F.num(l + 'blade', 'Dirty blades', { unit: '%', min: 0, max: 60 }), F.num(l + 'curve', 'Below the curve', { unit: '%', min: 0, max: 60 })), F.row(F.num(l + 'stop', 'Told to stop', { unit: '%', min: 0, max: 60 }), F.num(l + 'past', 'Against the promise', { unit: '%', min: 0, max: 60, tip: 'How far real farms fall short of studies. 7 to 9% was measured in the US.' })), kvs(F.kv('Together', num(app.E.lossOf() * 100, 1) + '%')));
-  return top + revenue + build + run + cost + F.group('Cut and fill, US$', ratesFields(app)) + batt + loss;
+  const u = CAUSES.map(c => F.num('unc.' + c[0], c[1], { unit: '%', min: 0, max: 60, blank: d.unc[c[0]] == null && !CAUSES.some(q => d.unc[q[0]] > 0) ? '–' : 0 })), sure = mode === 'ok' ? F.group('How sure the energy is', F.row(u[0], u[1]), F.row(u[2], u[3]), F.row(u[4], u[5]), kvs(F.kv('Together, as squares', num(sureOf(d) * 100, 1) + '%')), CAUSES.some(q => d.unc[q[0]] > 0) ? '' : F.note('With nothing typed, 15% stands for all of them.')) : '';
+  return top + revenue + build + run + cost + F.group('Cut and fill, US$', ratesFields(app)) + batt + loss + sure;
 }
 
 /* What the build cost is made of */

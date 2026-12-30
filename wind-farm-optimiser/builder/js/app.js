@@ -116,7 +116,10 @@ app.show = v => {
   stage.hidden = !flat; $('wfSection').hidden = v !== 'section'; $('wfThree').hidden = v !== '3d'; if (!flat) app.edit.stop();
   $('wfCredit').hidden = v !== 'map'; if (flat) app.map.size(); refresh(); if (v === '3d') open3d(); else if (app.v3) app.v3.pause(); if (app.persist) app.persist.schedule();
 };
-async function open3d() { const box = $('wfThree'); if (!app.v3) { box.innerHTML = '<div class="fk-msg"><div class="fk-load"><span>Building the ground…</span><span class="fk-bar"><i style="transform:scaleX(.35)"></i></span></div></div>'; try { const m = await import('./view3.js'); app.v3 = await m.createThree(app, box); } catch (e) { console.warn('[Wind farm]', e); box.innerHTML = '<div class="fk-msg"><div>The 3D view needs WebGL and one download, and could not start.</div></div>'; return; } } if (app.view === '3d') { app.v3.resume(); app.v3.update(); cards(); viewbar(); status(); } }
+// The 3D view is made once, by its tab or by the first picture taken of it
+let making3 = null;
+app.three = () => making3 || (making3 = import('./view3.js').then(m => m.createThree(app, $('wfThree'))).then(v => (app.v3 = v), e => { making3 = null; throw e; }));
+async function open3d() { const box = $('wfThree'); if (!app.v3) { if (!making3) box.innerHTML = '<div class="fk-msg"><div class="fk-load"><span>Building the ground…</span><span class="fk-bar"><i style="transform:scaleX(.35)"></i></span></div></div>'; try { await app.three(); } catch (e) { console.warn('[Wind farm]', e); box.innerHTML = '<div class="fk-msg"><div>The 3D view needs WebGL and one download, and could not start.</div></div>'; return; } } if (app.view === '3d') { app.v3.resume(); app.v3.update(); cards(); viewbar(); status(); } }
 app.sectionLine = p => { app.sec.line = [p[0], p[p.length - 1]]; app.sec.kind = 'line'; app.sec.fit(); app.show('section'); };
 
 /* ── The bar of each view ── */
@@ -126,7 +129,7 @@ const seg = (f, v, list, label) => `<div class="seg-group" role="group" aria-lab
 let barHtml = '';
 function viewbar() {
   const u = app.ui, d = app.d, v = app.view, el = $('wfViewbar'); let h = '';
-  if (v === 'map') h = opt('Tool', seg('tool', app.edit.tool ? 'draw' : u.points ? 'points' : 'select', [['select', 'Select'], ['draw', 'Draw'], ['points', 'Edit points']], 'Tool')) + opt('Snap', sel('snapMap', u.snapMap, [['corners', 'Corners'], ['off', 'Off']], 'Snap')) + opt('Labels', sw('labels', u.labels, 'Labels'));
+  if (v === 'map') h = opt('Tool', seg('tool', app.edit.tool ? 'draw' : u.points ? 'points' : 'select', [['select', 'Select'], ['draw', 'Draw'], ['points', 'Corners']], 'Tool')) + opt('Snap', sel('snapMap', u.snapMap, [['corners', 'Corners'], ['off', 'Off']], 'Snap')) + opt('Labels', sw('labels', u.labels, 'Labels'));
   if (v === 'plan') { const k = d.near + '|' + d.along, L = [['3|0', '3 rotors'], ['3|5', '3, and 5 along the wind'], ['4|0', '4 rotors'], ['5|0', '5 rotors'], ['5|7', '5, and 7 along the wind'], ['7|0', '7 rotors']]; if (!L.some(q => q[0] === k)) L.push([k, short(d.near, 1) + (d.along > d.near ? `, and ${short(d.along, 1)} along the wind` : ' rotors')]); h = opt('Snap', sel('snap', u.snap, [['auto', 'Auto'], ['off', 'Off'], ['10', '10 m'], ['50', '50 m'], ['100', '100 m']], 'Snap')) + opt('Keep apart', sel('apart', k, L, 'Keep apart')) + opt('Colour by', sel('colour', u.colour, [['wake', 'Wake loss'], ['wind', 'Wind behind turbines'], ['energy', 'Yearly energy'], ['circuit', 'Circuit']], 'Colour by')) + (u.colour === 'wind' ? opt('From', sel('windDir', u.windDir == null ? '' : u.windDir, [['', 'Main wind'], ...DIRS.map((n, i) => [i * 30, n[0].toUpperCase() + n.slice(1)])], 'Wind from')) : ''); }
   if (v === 'earth') h = opt('Show', sel('earthShow', u.earthShow, [['depth', 'Cut and fill depth'], ['none', 'Levels only']], 'Show')) + opt('Contours', sel('contour', u.contour, [['', 'Auto'], ...[0.25, 0.5, 1, 2, 5].map(q => [String(q), q + ' m'])], 'Contours')) + opt('Roads', sw('roads', u.roads, 'Roads'));
   if (v === 'section') { const S = app.sec, L = S.list(); h = (L.length ? opt('Section', sel('secAt', S.now(), L, 'Section')) : '') + `<span class="fk-opt">${seg('secKind', S.kind, [['pad', 'Pad'], ['road', 'Road'], ['line', 'Line']], 'What to cut')}</span>` + opt('Ground before', sw('before', S.before, 'Ground before')); }
@@ -261,7 +264,7 @@ function status() {
   if ($('wfStatus').textContent !== t) $('wfStatus').textContent = t;
 }
 let due = 0;
-function refresh() { if (due) return; due = requestAnimationFrame(() => { due = 0; if (!app.ready) return; app.checks = runChecks(app); $('wfGo').classList.toggle('needs-run', !!stale()); const bad = app.checks.filter(c => c.kind === 'bad').length, warn = app.checks.filter(c => c.kind === 'warn').length, b = $('wfBadge'); b.hidden = !(bad + warn); b.textContent = bad + warn; b.className = 'fk-badge ' + (bad ? 'is-bad' : 'is-warn'); if (app.view === 'section') app.sec.draw(); viewbar(); panel(); cards(); hint(); status(); app.redraw(); }); }
+function refresh() { if (due) return; due = requestAnimationFrame(() => { due = 0; if (!app.ready) return; app.report.sync(); app.checks = runChecks(app); $('wfGo').classList.toggle('needs-run', !!stale()); const bad = app.checks.filter(c => c.kind === 'bad').length, warn = app.checks.filter(c => c.kind === 'warn').length, b = $('wfBadge'); b.hidden = !(bad + warn); b.textContent = bad + warn; b.className = 'fk-badge ' + (bad ? 'is-bad' : 'is-warn'); if (app.view === 'section') app.sec.draw(); viewbar(); panel(); cards(); hint(); status(); app.redraw(); }); }
 app.refresh = refresh;
 
 /* ── Files in ── */
@@ -296,11 +299,16 @@ addEventListener('drop', e => { stage.classList.remove('is-drop'); const f = e.d
 
 /* ── Files and links out ── */
 const exporter = () => import('./export.js').then(m => m.create(app));
-async function take4(what) { try { (await exporter()).take(what); } catch (e) { console.warn('[Wind farm]', e); toast('That file could not be made: ' + e.message, 'bad'); } }
+async function take4(what) { try { await (await exporter()).take(what); } catch (e) { console.warn('[Wind farm]', e); toast('That file could not be made: ' + e.message, 'bad'); } }
 app.take = take4;
 async function share() { const c = document.querySelector('[data-share="tool"]'); try { const l = await SharedShare.shareLink(c); await copy(l, 'Link copied.'); } catch (e) { toast('This link could not be made: ' + e.message, 'bad'); } }
 async function copy(t, say) { try { await navigator.clipboard.writeText(t); toast(say); } catch (e) { window.prompt('Copy this link:', t); } }
-app.sheetList = () => app.sheets ? app.sheets() : [];
+// The cards of the Sheets tab come with the module that makes the files, loaded when the tab first opens
+let deliver = null; app.sheetList = () => { if (deliver) return deliver.cards(app); import('./deliver.js').then(m => { deliver = m; app.refreshSheets(); }, e => console.warn('[Wind farm]', e)); return []; };
+app.refreshSheets = () => { if (side.now === 'sheets') panel(); };
+app.report = ToolReport.attach({ tool: 'wind-farm-optimiser/builder', report: 'energy-yield-report', button: $('wfRepYield'), files: ['report-eq.js', 'report-yield.js'], label: false, staleTitle: 'It needs turbines and wind first.',
+  state: () => (app.E.R && app.E.R.n && app.E.wind() ? 'ready' : 'stale'), data: () => ({}), prepare: input => import('./yield.js').then(m => { input.x = m.facts(app); input.checked = m.CHECKED; }) });
+$('wfRepYield').addEventListener('click', () => { $('wfMenu').hidden = true; $('wfExport').setAttribute('aria-expanded', 'false'); });
 
 /* ── Opening ── */
 app.empty = () => { app.data.clear(); app.d = fresh(); app.sel = null; app.found = app.base = null; app.look = null; app.compare(false); project(); app.hist.commit(); app.E.R = null; app.show('map'); app.fit(); refresh(); };

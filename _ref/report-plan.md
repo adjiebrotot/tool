@@ -107,6 +107,7 @@ full table stays in the tool's `⬇ CSV`.
 | Substation Designer: lightning | A concept check of the layout by a simplified model, not a substitute for a shielding study in a validated program or a qualified engineer. No shielding stops every stroke |
 | Substation Designer: fact sheet | A concept: sizes, heights and looks change with the equipment bought and the detailed design. Not a commitment to what will be built, a survey, a safety assessment or a planning application |
 | Substation Designer: schedule | For planning at the concept stage. Not a bill of quantities for a tender, an order or construction |
+| Wind Farm Site Optimiser: energy yield | A concept on open data. Not an energy yield assessment for a lender, a buyer of the energy or a permit, and not a substitute for wind measured on the site or a qualified engineer |
 | Cable Designer & Simulator | A simplified model of a cross-section, for study and comparison. Not a substitute for the cable's data sheet, a validated program or a qualified engineer |
 | Borrowing Capacity | An estimate, not a credit assessment, a pre-approval or an offer of finance. Only a lender can say what it will lend |
 | DCA Scenario Explorer, Portfolio | Past performance is not a reliable indicator of future performance. Prices come from Yahoo Finance, or Stooq as a fallback, and may be delayed, incomplete or wrong. A simulated asset is one random path |
@@ -543,6 +544,32 @@ Sources: IEC 60287-1-1 and 2-1 where their formulas are used, 60287-3-3 with a c
 a fault, 60364-5-52 with a solid tray or the supports compared, 60228 while a design keeps the resistance of that table, Morud and Simonsen and Cableizer for a cable at sea.
 A run may lack: the standard (a tunnel, a cable that lies on the seabed), an ampacity (loads given), any current at all (a
 circuit over its limit without a load), a metal screen, a magnetic field above the ground (in air).
+
+### 16. Wind Farm Site Optimiser (Energy Yield Report, built)
+
+It stands in the builder's Export menu and on the Sheets tab, and is off until there are turbines and wind. Every figure comes
+from `builder/js/yield.js`, which the CSV beside it reads too; `builder/report-yield.js` only writes. The sections are its own:
+
+1. **Summary.** "Collgar is a concept for a wind farm of 36 turbines at Merredin, Western Australia, 198 MW behind a grid
+   connection of 200 MW. … The middle estimate, P50, is about 840 GWh a year. … Between the free wind and the meter, 16% of the
+   energy is lost." P50, P75, P90 and the capacity factor as key figures, then a table that names the source behind each part.
+2. **Wind.** The record, its years and height · the typed average and what it does to the record · a rose and the hours at each
+   speed · a table by direction · how the wind rises with height · turbulence and the weight of the air.
+3. **Turbine and Layout.** Power and thrust curves · a map · the closest pair, the closest home, road, cable, cut and fill, as on
+   the drawings · the place of each turbine.
+4. **Losses Step by Step.** Bars that shorten loss by loss and multiply to the final energy · both wake methods · the formulas.
+5. **Energy of Each Turbine.** By direction, by turbine, and the battery where there is one.
+6. **How Sure It Is.** The bell curve, 15% or the reader's own list of doubts added as squares, and the farms the method was
+   held against (`builder/js/checked.js`, which `_audit/run.mjs` works out again).
+7. **What It Cannot Do.** Lenders, hills, single years, survey, noise and wildlife, neighbours, profit.
+
+Without a typed average speed there is a range of a third either way and no P50, P75 or P90, and the report says why. On hills or
+near the sea with the open record alone there is no energy at all, only shares. The IEA test case uses its own wake rule, so the
+formulas of the main method and the upper figure go.
+
+Sources: NASA POWER, Mapterhorn, OpenStreetMap and the NREL curves only while their own data are in use, IEC 61400-12-1 where the
+air is not standard, Bastankhah and Porté-Agel and TurbOPark while their formulas run, Lee and Fields with losses or a list of
+doubts, and the published output of each farm in the two tables of checks.
 
 ---
 

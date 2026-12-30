@@ -1,0 +1,16 @@
+{
+  "skip": [
+    {
+      "path": "builder/js/sheets.js",
+      "why": "notes printed on the drawings"
+    },
+    {
+      "path": "builder/report-yield.js",
+      "why": "the sentences of the downloaded report, a document read away from the tool"
+    },
+    {
+      "path": "builder/js/yield.js",
+      "why": "rows of the report and of its CSV"
+    }
+  ]
+}

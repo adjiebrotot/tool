@@ -17,9 +17,14 @@ const TYPE = { A0: { h: 5, b: 3.5, s: 2.5, l: 2, col: 180 }, A1: { h: 3.5, b: 2.
 const CAP = 0.7, INK = '#111111', f2 = v => (Math.round(v * 100) / 100).toString(), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const FONT = "'DM Sans', Arial, Helvetica, sans-serif";
 export const DASH = { hidden: [3, 1.2], centre: [9, 1.4, 1, 1.4], phantom: [11, 1.4, 1, 1.4, 1, 1.4], fine: [1.8, 1.1] };
-// The wider of the site's font and the one a sheet falls back to where it is not loaded
+// The wider of the site's font and the one a sheet falls back to. Measured at 14 px: DM Sans is drawn wider at
+// small sizes, and at 14 px it is as wide as the one the PDF carries. Where it is not loaded, Arial and 7.5%.
 let ruler = null; const widths = new Map();
-function wide(s, bold) { const k = (bold ? 'b' : 'n') + s; if (!widths.has(k)) { if (!ruler) ruler = document.createElement('canvas').getContext('2d'); widths.set(k, Math.max(...[FONT, 'Arial, Helvetica, sans-serif'].map(f => { ruler.font = (bold ? '700 ' : '400 ') + '100px ' + f; return ruler.measureText(s).width / 100; }))); } return widths.get(k); }
+function wide(s, bold) {
+  const k = (bold ? 'b' : 'n') + s; if (widths.has(k)) return widths.get(k); if (!ruler) ruler = document.createElement('canvas').getContext('2d');
+  const [own, spare] = [FONT, 'Arial, Helvetica, sans-serif'].map(f => { ruler.font = (bold ? '700 ' : '400 ') + '14px ' + f; return ruler.measureText(s).width / 14; });
+  if (Math.abs(own - spare) < 1e-6) return spare * 1.075; const w = Math.max(own, spare); widths.set(k, w); return w;
+}
 
 export class Sheet {
   constructor(size, o = {}) {
