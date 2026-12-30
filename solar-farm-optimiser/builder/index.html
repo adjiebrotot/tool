@@ -198,9 +198,10 @@
     <label class="fk-vb"><span>Ground before</span><span class="toggle-switch"><input type="checkbox" id="secBefore" data-no-persist checked aria-label="Ground before"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
   </div>
   <div class="fk-viewbar fk-card" id="bar3d" hidden data-no-persist>
+    <span class="fk-vb fk-wide">Look</span>
+    <div class="seg-group fk-wide" id="look3d" role="group" aria-label="Look" data-seg-fit="off"><button class="seg-btn active" type="button" data-look="iso">Iso</button><button class="seg-btn" type="button" data-look="top">Top</button><button class="seg-btn" type="button" data-look="s" title="From the south">S</button><button class="seg-btn" type="button" data-look="e" title="From the east">E</button><button class="seg-btn" type="button" data-look="n" title="From the north">N</button><button class="seg-btn" type="button" data-look="w" title="From the west">W</button></div>
+    <span class="fk-vb fk-wide">Step</span>
     <div class="seg-group" id="step3d" role="group" aria-label="Step" data-seg-fit="off"><button class="seg-btn" type="button" data-step="0">Raw land</button><button class="seg-btn" type="button" data-step="1">Cut and fill</button><button class="seg-btn active" type="button" data-step="2">Finished</button></div>
-    <label class="fk-wide"><span>Heights</span><select class="sel-sm" id="lift3d" aria-label="Heights drawn"><option value="1">As they are</option><option value="3" selected>3 times</option><option value="6">6 times</option></select></label>
-    <button type="button" class="btn-secondary fk-wide" id="png3d">⬇ PNG</button>
   </div>
 
   <div class="fk-drawbar fk-card" id="fkDrawbar" role="status" hidden data-no-persist><span id="fkDrawText"></span><button type="button" class="btn-primary" id="fkDrawDone">Done</button><button type="button" class="btn-secondary" id="fkDrawStop">Cancel</button></div>
@@ -242,6 +243,15 @@
     <div id="fkAgent" data-no-persist></div>
     <div class="ctrl-panel active" id="tab-design" role="tabpanel">
       <div id="inspect" hidden data-no-persist></div>
+      <div id="viewForm" hidden data-no-persist>
+        <div class="field-group">
+          <div class="group-title">View</div>
+          <div class="field-row"><label class="field-label" for="lift3d">Heights drawn</label><select id="lift3d"><option value="1">As they are</option><option value="3" selected>3 times</option><option value="6">6 times</option><option value="10">10 times</option></select></div>
+          <label class="toggle-row"><span>Names on stations</span><span class="toggle-switch"><input type="checkbox" id="names3d" aria-label="Names on stations"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+          <div class="fk-acts"><button type="button" class="btn-secondary" id="png3d">⬇ This picture</button><button type="button" class="btn-secondary" id="all3d" data-export="3d">⬇ All steps</button></div>
+        </div>
+        <div class="field-group"><div class="group-title">Steps</div><div id="steps3d"></div></div>
+      </div>
       <div id="siteForm">
       <div class="field-group">
         <div class="group-title">Find the place</div>
@@ -659,24 +669,34 @@
       <div class="field-group">
         <div class="group-title">Drawing style</div>
         <div class="field-cols">
-          <div class="field-row"><label class="field-label" for="standard">Standard</label><select id="standard"><option value="iso" selected>ISO</option><option value="as1100">AS 1100</option><option value="ansi">ANSI</option></select></div>
-          <div class="field-row"><label class="field-label" for="paper">Sheet</label><select id="paper"><option value="auto" selected>Auto</option></select></div>
+          <div class="field-row"><label class="field-label" for="standard">Standard</label><select id="standard"><option value="iso" selected>ISO</option><option value="as1100">AS 1100</option><option value="bs8888">BS 8888</option><option value="asme">ASME Y14</option><option value="sni">SNI</option></select></div>
+          <div class="field-row"><label class="field-label" for="paper">Sheet</label><select id="paper"><option value="auto" selected>Auto</option><option value="A1">A1</option><option value="A0">A0</option><option value="D">ASME D</option><option value="E">ASME E</option></select></div>
         </div>
         <div class="field-cols">
-          <div class="field-row"><label class="field-label" for="sheetScale">Scale</label><select id="sheetScale"><option value="auto" selected>Auto</option><option value="500">1:500</option><option value="1000">1:1000</option><option value="2000">1:2000</option><option value="2500">1:2500</option><option value="5000">1:5000</option><option value="10000">1:10000</option><option value="20000">1:20000</option></select></div>
+          <div class="field-row"><label class="field-label" for="sheetScale">Scale</label><select id="sheetScale"><option value="auto" selected>Auto</option><option value="500">1:500</option><option value="1000">1:1000</option><option value="2000">1:2000</option><option value="5000">1:5000</option><option value="10000">1:10000</option><option value="20000">1:20000</option></select></div>
           <div class="field-row"><label class="field-label" for="contourEvery">Contours every</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="contourEvery" value="1" min="0.1" max="20" step="any"><span class="suffix">m</span></div></div>
         </div>
       </div>
       <details class="fk-fold">
         <summary>Uncertainty of the energy</summary>
         <div class="field-stack">
+        <div class="field-row"><label class="field-label" for="uKind">Taken from</label><select id="uKind"><option value="whole" selected>Metered farms, as a whole</option><option value="list">A list of causes</option></select></div>
+        <div data-u="whole">
+          <div class="field-row"><label class="field-label" for="uAll">Whole uncertainty<i class="tip-icon" data-tip="One standard step. 1,926 metered US farms gave 13%, open sunlight included.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uAll" value="13" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div data-u="list" hidden>
         <div class="field-cols">
-          <div class="field-row"><label class="field-label" for="uSun">Sunlight</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uSun" value="5.5" min="0" max="30" step="any"><span class="suffix">%</span></div></div>
-          <div class="field-row"><label class="field-label" for="uYear">Year to year</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uYear" value="3" min="0" max="30" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uSun">Sunlight</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uSun" value="4" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uPlane">Light on the panel</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uPlane" value="2.5" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
         </div>
         <div class="field-cols">
-          <div class="field-row"><label class="field-label" for="uModel">Model</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uModel" value="5" min="0" max="30" step="any"><span class="suffix">%</span></div></div>
-          <div class="field-row"><label class="field-label" for="uLoss">Losses</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uLoss" value="4" min="0" max="30" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uShade">Shade</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uShade" value="3.64" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uPanel">Dirt, heat and panels</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uPanel" value="1.62" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="uPower">Inverters and cable</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uPower" value="1.94" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uYear">Year to year</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uYear" value="0" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+        </div>
         </div>
         <p class="fk-note" id="uNote"></p>
         </div>

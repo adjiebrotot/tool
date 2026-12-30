@@ -86,11 +86,14 @@ function sect() {
       (st && st.track ? card('Panels with the sun there', [['Turned to', st.side ? `${fmt(Math.abs(st.th))}° ${st.side > 0 ? 'east' : 'west'}` : 'flat'], ...(st.side ? [['Shaded by the next row', sh < 0.005 ? back > 1 ? `none, turned back ${back}°` : 'none' : `up to ${fmt(100 * sh)}%`]] : [])].map(stat).join('')) : '') + (p ? card('The table chosen', [['Posts', p.least ? `${fmt(p.least, 2)} to ${fmt(p.post, 2)} m` : fmt(p.post, 2) + ' m'], ['Tube level', fmt(p.z, 2) + ' m'], ['Climb', fmt(100 * p.a, 1) + '%']].map(stat).join('')) : ''); } };
 }
 
+/* What each step of the 3D view came to. */
+function stepRows() { const f = S.fig, s = f && f.soil, dig = S.job && (S.job.E.dig || S.doc.works.length); $('#steps3d').innerHTML = f && f.land ? [['Raw land', fmt(f.land.drawn) + ' ha'], ...(dig && s ? [['After cut and fill', fmt(s.cut) + ' m³ dug']] : []), ['Finished', fmt(f.tables) + ' tables']].map((r, i) => stat([`${i + 1}. ${r[0]}`, r[1]])).join('') : '<p class="fk-note">No layout yet.</p>'; }
+
 /* ── Drawing the panel ── */
 let was = '', cur = null;
 export function inspect(force) {
   const site = $('#siteForm'), design = $('#designForm'), n = S.sel.size, v = S.view; cur = n === 1 ? describe(only()) : n > 1 ? many() : null; if (n === 1 && !cur) { S.sel.clear(); live.vertex = null; }
-  const free = !cur && (v === 'earth' ? ground() : v === 'sec' ? sect() : null); site.hidden = !!cur || v !== 'map'; design.hidden = !!cur || v === 'map'; design.dataset.only = free ? v : ''; host.hidden = !cur && !free;
+  const free = !cur && (v === 'earth' ? ground() : v === 'sec' ? sect() : null); site.hidden = !!cur || v !== 'map'; design.hidden = !!cur || v === 'map'; design.dataset.only = free ? v : ''; host.hidden = !cur && !free; const look = $('#viewForm'); look.hidden = !!cur || v !== '3d'; if (!look.hidden) stepRows();
   if (free) { const h = free.html(); if (host.innerHTML !== h) host.innerHTML = h; was = 'free'; return; } if (!cur) { was = ''; host.innerHTML = ''; return; }
   if (cur.key !== was || force) {
     was = cur.key; const d = cur; host.innerHTML = `<div class="fk-crumb"><button type="button" data-act="none">${v === 'map' ? 'Land' : v === 'earth' ? 'Whole site' : 'Design'}</button>${d.trail ? `<span aria-hidden="true">›</span><button type="button" data-go="${esc(d.trail[1])}">${esc(d.trail[0])}</button>` : ''}</div><div class="fk-head" style="--cat:var(${d.c})"><span class="fk-glyph">${icon(d.icon)}</span><div><h2></h2><p></p></div></div>${d.acts.length ? `<div class="fk-acts">${d.acts.map(a => act(...a)).join('')}</div>` : ''}${d.body.map(b => card(b.title, b.html)).join('')}<div class="field-group" id="inFacts"></div>`;
