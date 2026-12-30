@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" class="fk-html">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wind Farm Site Optimiser | Adjie Brotools</title>
+<meta name="description" content="Draw your land and find the wind farm layout with the lowest net present cost, with turbine places, hub heights, roads, cable, earthworks and a 3D view.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/wind-farm-optimiser/builder/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wind Farm Site Optimiser">
+<meta property="og:description" content="Draw a piece of land and find the wind farm with the lowest net present cost: turbine places, hub height, roads, cable, cut and fill, a 3D view and an energy yield report.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/wind-farm-optimiser/builder/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wind Farm Site Optimiser, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wind Farm Site Optimiser">
+<meta name="twitter:description" content="Draw a piece of land and find the wind farm with the lowest net present cost: turbine places, hub height, roads, cable, cut and fill, a 3D view and an energy yield report.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Wind Farm Site Optimiser",
+  "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/builder/",
+  "description": "Draw a piece of land and find the wind farm with the lowest net present cost: turbine places, hub height, roads, cable, cut and fill, a 3D view and an energy yield report.",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-30",
+  "screenshot": "https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": ["Wind Farm Layout Optimiser", "Wind Farm Optimizer"],
+  "keywords": "wind farm layout optimisation, wind farm design tool, turbine micrositing, wake loss calculator, hub height optimisation, wind farm net present cost, cut and fill, crane pad, wind energy yield report",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Wind Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Wind Farm Site Optimiser", "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/" },
+    { "@type": "ListItem", "position": 3, "name": "Builder", "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/builder/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../report/button.css?v=20261228">
+<link rel="stylesheet" href="../../farm-kit/builder.css">
+<link rel="stylesheet" href="style.css">
+<!-- three.js for the 3D view, from its CDN. It loads only when the 3D view opens; without it every other view and file still works. -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="../../farm-kit/builder-shell.js">
+<link rel="modulepreload" href="../../farm-kit/site-map.js">
+</head>
+<body class="light fk-page">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+
+<!-- THE APP fills the screen: the drawing underneath, everything else floats over it (farm-kit/builder.css).
+     The design is one object, saved in the mini cache by js/app.js (Persist extra), so no field in here is
+     saved on its own (data-no-persist). -->
+<main class="fk-app" id="wfApp" data-no-persist>
+
+  <section class="fk-canvas" id="wfCanvas" aria-label="Drawing" data-no-abbr data-bmc-ignore>
+    <div class="fk-stage" id="wfStage" tabindex="0" aria-label="The site" data-share-chart></div>
+    <div class="wf-section" id="wfSection" hidden></div>
+    <div class="fk-three" id="wfThree" hidden></div>
+  </section>
+
+  <div class="fk-top">
+    <section class="fk-brand fk-card" aria-label="About this tool">
+      <h1 class="fk-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.5V21M9 21h6"/><path d="M12 8.6 12 2.5M12 8.6l5.3 3.1M12 8.6l-5.3 3.1"/><circle cx="12" cy="8.6" r="1.6"/></svg><span>Wind Farm Site Optimiser</span></h1>
+      <div class="fk-brand-sub"><a href="../">About</a></div>
+    </section>
+
+    <div class="fk-toolbar fk-card" role="toolbar" aria-label="Site">
+      <button class="btn-bare fk-tb" id="wfUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+      <button class="btn-bare fk-tb" id="wfRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+      <span class="fk-tb-sep" aria-hidden="true"></span>
+      <div class="seg-group fk-views" id="wfViews" role="group" aria-label="View" data-seg-fit="off">
+        <button class="seg-btn active" type="button" data-view="map" title="Map (1)">Map</button>
+        <button class="seg-btn" type="button" data-view="plan" title="Plan (2)">Plan</button>
+        <button class="seg-btn" type="button" data-view="earth" title="Earthworks (3)">Earthworks</button>
+        <button class="seg-btn" type="button" data-view="section" title="Section (4)">Section</button>
+        <button class="seg-btn" type="button" data-view="3d" title="3D (5)">3D</button>
+      </div>
+      <button class="btn-bare fk-tb is-wide" id="wfZoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+      <button class="btn-bare fk-tb is-wide" id="wfZoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+      <button class="btn-bare fk-tb is-wide" id="wfFit" type="button" title="Fit the site in view" aria-label="Fit the site in view">⟳</button>
+      <span class="fk-tb-sep" aria-hidden="true"></span>
+      <button class="btn-bare fk-tb fk-tb-text" id="wfQuick" type="button" title="Quick start" aria-label="Quick start"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick start</span></button>
+      <span class="fk-tb-sep" aria-hidden="true"></span>
+      <button class="btn-bare fk-tb is-wide" id="wfSave" type="button" data-icon="save" title="Save the design to a file" aria-label="Save the design to a file"></button>
+      <button class="btn-bare fk-tb is-wide" id="wfOpen" type="button" data-icon="open" title="Open a design, KML or GeoJSON" aria-label="Open a design, KML or GeoJSON"></button>
+      <button class="btn-bare fk-tb fk-tb-clear is-wide" id="wfClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
+      <button class="btn-primary fk-go" id="wfGo" type="button" aria-label="Optimise"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6.5L20.5 12 14 14.4 12 21l-2-6.6L3.5 12 10 9.5z"/></svg><span class="fk-word">Optimise</span></button>
+      <button class="btn-primary fk-go" id="wfExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="wfMenu" aria-label="Export">⬇ <span class="fk-word">Export</span></button>
+    </div>
+
+    <nav class="fk-nav header-nav" aria-label="Site">
+      <a class="btn-theme btn-back" href="https://tool.adjiebrotots.com/" title="Other tools"><span aria-hidden="true">←</span><span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+      <button class="btn-theme" id="themeToggle" type="button">☀️ Light</button>
+    </nav>
+  </div>
+
+  <div class="fk-menu fk-card" id="wfMenu" role="menu" hidden data-no-abbr>
+    <div class="fk-menu-head">The four deliverables</div>
+    <button type="button" role="menuitem" data-do="3d-png">⬇ 3D in three steps <span>PNG</span></button>
+    <button type="button" role="menuitem" data-do="plan-pdf">⬇ Plan drawing <span>PDF</span></button>
+    <button type="button" role="menuitem" data-do="plan-dxf">⬇ Plan drawing <span>DXF</span></button>
+    <button type="button" role="menuitem" data-do="earth-pdf">⬇ Cut and fill drawing <span>PDF</span></button>
+    <button type="button" role="menuitem" data-do="earth-dxf">⬇ Cut and fill drawing <span>DXF</span></button>
+    <button type="button" role="menuitem" data-do="yield-pdf">⬇ Energy yield report <span>PDF</span></button>
+    <button type="button" role="menuitem" data-do="yield-csv">⬇ Energy yield tables <span>CSV</span></button>
+    <div class="fk-menu-head">Take the data</div>
+    <button type="button" role="menuitem" data-do="kml">⬇ Layout <span>KML</span></button>
+    <button type="button" role="menuitem" data-do="geojson">⬇ Layout <span>GeoJSON</span></button>
+    <button type="button" role="menuitem" data-do="tables">⬇ Turbines, circuits and costs <span>CSV</span></button>
+    <button type="button" role="menuitem" data-do="cash">⬇ Yearly cash <span>CSV</span></button>
+    <div class="fk-menu-head">Share</div>
+    <button type="button" role="menuitem" data-do="share">Share link <span>opens this design</span></button>
+    <button type="button" role="menuitem" data-do="ai">AI link <span>a chatbot can edit it</span></button>
+  </div>
+
+  <!-- The bar of the view on show, written by js/app.js -->
+  <div class="fk-viewbar fk-card" id="wfViewbar" role="toolbar" aria-label="This view" hidden></div>
+  <div class="fk-hint fk-card" id="wfHint" role="status" hidden></div>
+  <div class="wf-loading fk-card" id="wfLoad" role="status" hidden></div>
+  <div class="wf-agent" id="wfAgent"></div>
+  <div class="btn-cluster" data-share="tool" hidden></div>
+
+  <!-- Left: Components, and what is drawn on the land by hand (Draw) -->
+  <aside class="fk-dock fk-pal" id="wfPal" aria-label="Components and drawing tools">
+    <div class="fk-dock-head">
+      <span class="fk-grip" aria-hidden="true">⠿</span>
+      <div class="ctrl-tabs fk-tabs" role="tablist">
+        <button class="ctrl-tab active" data-tab="parts" role="tab" aria-selected="true" aria-controls="pal-parts" type="button">Components</button>
+        <button class="ctrl-tab" data-tab="draw" role="tab" aria-selected="false" aria-controls="pal-draw" type="button">Draw</button>
+      </div>
+      <button type="button" class="btn-bare fk-fold" aria-expanded="true" aria-controls="wfPalBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
+    </div>
+    <div class="fk-dock-body" id="wfPalBody">
+      <div class="fk-pal-side" id="pal-parts" role="tabpanel">
+        <div class="fk-pal-head"><input class="txt-input" id="wfPalFind" type="search" placeholder="Search, e.g. hub height" aria-label="Search the components" autocomplete="off" spellcheck="false"></div>
+        <div class="fk-pal-list" id="wfPalList"></div>
+      </div>
+      <div class="fk-pal-side" id="pal-draw" role="tabpanel" hidden>
+        <div class="fk-pal-head"><input class="txt-input" id="wfDrawFind" type="search" placeholder="Search, e.g. drain" aria-label="Search the drawing tools" autocomplete="off" spellcheck="false"></div>
+        <div class="fk-pal-list" id="wfDrawList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right: Design, Money, Checks and Sheets -->
+  <aside class="fk-dock fk-side" id="wfSide" aria-label="Design, Money, Checks and Sheets">
+    <div class="fk-dock-head">
+      <span class="fk-grip" aria-hidden="true">⠿</span>
+      <div class="ctrl-tabs fk-tabs" role="tablist">
+        <button class="ctrl-tab is-phone" data-phone="parts" type="button">Parts</button>
+        <button class="ctrl-tab active" data-tab="design" role="tab" aria-selected="true" aria-controls="tab-design" type="button">Design</button>
+        <button class="ctrl-tab" data-tab="money" role="tab" aria-selected="false" aria-controls="tab-money" type="button">Money</button>
+        <button class="ctrl-tab" data-tab="checks" role="tab" aria-selected="false" aria-controls="tab-checks" type="button">Checks <span class="fk-badge" id="wfBadge" hidden></span></button>
+        <button class="ctrl-tab" data-tab="sheets" role="tab" aria-selected="false" aria-controls="tab-sheets" type="button">Sheets</button>
+      </div>
+      <button type="button" class="btn-bare fk-fold" aria-expanded="true" aria-controls="wfSideBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
+    </div>
+    <div class="fk-dock-body fk-panels" id="wfSideBody">
+      <div class="ctrl-panel active" id="tab-design" role="tabpanel"></div>
+      <div class="ctrl-panel" id="tab-money" role="tabpanel" hidden></div>
+      <div class="ctrl-panel" id="tab-checks" role="tabpanel" hidden></div>
+      <div class="ctrl-panel" id="tab-sheets" role="tabpanel" hidden></div>
+    </div>
+    <!-- Display ad: its own strip under the panel, outside what re-renders, so it loads once per
+         visit and never moves next to a field. Desktop only with room to spare. -->
+    <div class="fk-ad" id="wfAd">
+      <ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045"></ins>
+      <script>if(document.getElementById('wfAd').offsetWidth)(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+  </aside>
+
+  <!-- Cards over the drawing -->
+  <div class="fk-float is-topright" id="wfRose" data-no-abbr data-bmc-ignore></div>
+  <div class="fk-float is-left" id="wfLeft" data-no-abbr data-bmc-ignore></div>
+  <div class="fk-float is-right" id="wfRight" data-no-abbr data-bmc-ignore></div>
+  <div class="fk-status" id="wfStatus" aria-live="off" data-no-abbr data-bmc-ignore></div>
+
+  <footer class="fk-foot" id="wfFoot">
+    <button type="button" class="fk-foot-more" id="wfFootMore" aria-expanded="false" aria-controls="wfFoot" aria-label="Show the whole footer" title="About, contact and licence"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
+    <span class="fk-foot-item">Compares layouts on open data. Not for construction or investment.<span id="wfCredit"> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</span></span>
+    <span class="fk-foot-item fk-foot-rest footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
+    <span class="fk-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="../guides/">Guide</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></span>
+    <span class="fk-foot-item fk-foot-rest"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
+    <span class="fk-foot-item fk-foot-rest"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+  </footer>
+</main>
+
+<div class="fk-toasts" role="status" aria-live="polite" data-no-abbr data-no-persist></div>
+
+<script src="../../dropdown.js"></script>
+<script src="../../shared.js?v=20261225"></script>
+<script src="../abbr.js"></script>
+<script src="../../report/button.js?v=20261228"></script>
+<script src="../../re-weather.js"></script>
+<script src="../wf-core.js"></script>
+<script src="../../farm-kit/money.js"></script>
+<script src="../../farm-kit/battery.js"></script>
+<script src="../../farm-kit/land.js"></script>
+<script src="../../farm-kit/heights.js"></script>
+<script src="../../farm-kit/earthworks.js"></script>
+<script src="../../farm-kit/roads.js"></script>
+<script src="../../farm-kit/cable.js"></script>
+<script src="../wf-plan.js"></script>
+<script type="module" src="js/app.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer data-bmc-drag></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Laid out a wind farm here? A coffee keeps the turbines turning!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
