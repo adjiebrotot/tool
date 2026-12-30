@@ -357,30 +357,51 @@
       if(J.hubs.two && !stopped()){ var tw = await pool('two', { turbs: full[0].turbs, H: full[0].H }); if(tw) out.two = { H2: tw.H2, saves: Math.max(0, full[0].npc - tw.npc) }; if(tw && tw.H2) full.unshift(Object.assign({}, full[0], { turbs: tw.turbs, npc: tw.npc, two: tw.H2 })); }
     }
     S.step = 5; say();
-    var last = full.map(function(r){ return { D: { turbs: r.turbs }, o: { fine: true, both: true, stations: false }, r: r }; }), rest = tops.filter(function(r){ return r.k !== win.k; }).map(function(r){ return { D: { turbs: r.turbs }, o: { fine: true, both: true, stations: false }, r: r, other: true }; });
+    var last = full.map(function(r){ return { D: { turbs: r.turbs }, o: { fine: true, both: true, stations: false }, r: r }; }), rest = (out.most ? Object.keys(out.most.by).map(function(k){ return out.most.by[k]; }) : tops).filter(function(r){ return r.k !== win.k; }).map(function(r){ return { D: { turbs: r.turbs }, o: { fine: true, both: true, stations: false }, r: r, other: true }; });
     var made = await all('design', last.concat(rest).map(function(q){ return { D: q.D, o: q.o, tag: q }; }).map(function(q){ var t = q.tag; delete q.tag; q.i = last.indexOf(t); if(q.i < 0) q.i = last.length + rest.indexOf(t); return q; }), function(r, a){ r.i = a.i; }, true);
     S.step = 6; say();
     var L = last.concat(rest);
     made.forEach(function(r){ var q = L[r.i]; r.turbs = q.r.turbs; r.k = q.r.k; r.H = q.r.H; r.seed = q.r.seed; r.two = q.r.two; r.other = !!q.other; });
     if(!made.length){ out.note = 'early'; out.stopped = true; return out; }
     made.sort(function(a, b){ return a.npc - b.npc; });
+    if(out.most && out.most.pick && !stopped()) made = await edge(made);
     // A type that ends up cheaper once its roads and pads are counted takes the lead
-    var lead = made[0].k, mine = made.filter(function(r){ return r.k === lead; }), others = made.filter(function(r, i, a){ return r.k !== lead && a.findIndex(function(q){ return q.k === r.k; }) === i; });
+    var lead = out.most && out.most.pick ? win.k : made[0].k, mine = made.filter(function(r){ return r.k === lead; }), others = made.filter(function(r, i, a){ return r.k !== lead && a.findIndex(function(q){ return q.k === r.k; }) === i; });
     out.best = mine[0];
     // Every design the figures can't tell apart: within 1% of the best one's building and running cost
     out.tie = 0.01 * (mine[0].usd + mine[0].run);
     out.spread = mine.length > 1 ? mine[mine.length - 1].npc - mine[0].npc : 0;
     out.kept = mine.filter(function(r){ return r.npc <= mine[0].npc + out.tie; });
     out.starts = mine.length;
-    out.types = [mine[0]].concat(others).map(function(r){ return { k: r.k, id: J.types[r.k].id, n: r.n, mw: r.mw, H: r.H, wake: r.wake, sold: r.sold, usd: r.usd, npc: r.npc, kw: r.usd / r.mw / 1000, turbs: r.turbs }; }).sort(function(a, b){ return a.npc - b.npc; });
+    out.types = [mine[0]].concat(others).map(function(r){ return { k: r.k, id: J.types[r.k].id, n: r.n, mw: r.mw, H: r.H, wake: r.wake, sold: r.sold, usd: r.usd, npc: r.npc, kw: r.usd / r.mw / 1000, turbs: r.turbs }; }).sort(function(a, b){ return out.most && out.most.pick ? b.mw - a.mw : a.npc - b.npc; });
     look.types.forEach(function(t){ if(!t.H && J.choose.indexOf(t.k) >= 0) out.types.push({ k: t.k, id: t.id, tall: true }); });
     if(set && out.short == null) can.forEach(function(t){ if(t.short && t.k === out.best.k) out.short = t.n; });
     out.stopped = stopped(); out.ms = Date.now() - t0;
     say();
     return out;
 
+    // Most MW: the look at the sizes gave each one start. With many starts and real roads one more turbine may still pay, or one too many may not
+    async function edge(made){
+      var L = J.goal.limit || 0, k = win.k, cost = function(l){ return l.reduce(function(m, r){ return Math.min(m, r.npc); }, Infinity); };
+      var ours = made.filter(function(r){ return r.k === k && !r.other; }), others = made.filter(function(r){ return r.other; }), v = cost(ours), n = win.n, H = ours[0].H, good = v <= L ? { n: n, l: ours } : null, over = good ? null : n, seen = {};
+      var rows = out.most.rows.filter(function(q){ return q.k === k; }).sort(function(p, q){ return p.n - q.n; }), i = rows.findIndex(function(q){ return q.n === n; }), a = rows[Math.max(0, i - 1)], b = rows[Math.min(rows.length - 1, i + 1)], rise = b.n > a.n ? Math.max(1e5, (b.npc - a.npc) / (b.n - a.n)) : 1e6;
+      seen[n] = v;
+      for(var t = 0; t < 5 && !stopped() && (!good || !over || over - good.n > 1); t++){
+        var lo = good ? good.n + 1 : Math.max(1, heldMw.length), hi = over ? over - 1 : MOST; if(hi < lo) break;
+        n = Math.max(lo, Math.min(hi, n + (v <= L ? Math.max(1, Math.floor((L - v) / rise)) : -Math.max(1, Math.ceil((v - L) / rise)))));
+        var runs = (await all('explore', S.starts.map(function(q, i){ return { k: k, H: H, n: n, seed: 401 + i, each: 2000 }; }), null)).filter(function(r){ return r.full; });
+        if(!runs.length){ if(stopped()) break; over = n; v = L + rise; continue; }
+        var l = await all('design', runs.map(function(r, i){ return { D: { turbs: r.turbs }, o: { fine: true, both: true, stations: false }, i: i }; }), function(r, a){ r.i = a.i; }, true);
+        l.forEach(function(r){ var q = runs[r.i]; r.turbs = q.turbs; r.k = k; r.H = H; r.seed = q.seed; });
+        if(!l.length) break;
+        v = cost(l); seen[n] = v; if(v <= L) good = { n: n, l: l }; else over = n;
+      }
+      out.most.rows = out.most.rows.filter(function(q){ return q.k !== k || seen[q.n] == null; }).concat(Object.keys(seen).map(function(q){ return { k: k, n: +q, mw: +q * J.types[k].mw, npc: seen[q] }; }));
+      if(!good) return made;
+      return good.l.concat(others).sort(function(a, b){ return a.npc - b.npc; });
+    }
     async function sizes(list){
-      var L = J.goal.limit || 0, rows = [], pick = null, best = null;
+      var L = J.goal.limit || 0, rows = [], pick = null, best = null, by = {};
       // Two passes: a spread of sizes for the best two types, then the sizes in between
       for(var q = 0; q < Math.min(2, list.length); q++){
         var r = list[q], got = [], cap = MOST;
@@ -398,9 +419,9 @@
           (await all('explore', want.map(function(n){ return { k: r.k, H: r.H, n: n, seed: 1, each: 1200 }; }), null)).forEach(function(x){ if(x.full) got.push(x); else cap = Math.min(cap, Math.max(1, x.fits)); });
         }
         got.sort(function(a, b){ return a.n - b.n; });
-        got.forEach(function(x){ rows.push({ k: x.k, n: x.n, mw: x.mw, npc: x.npc, wake: x.wake }); if(x.npc <= L && (!pick || x.mw > pick.mw + 1e-6 || (Math.abs(x.mw - pick.mw) < 1e-6 && x.npc < pick.npc))) pick = x; if(!best || x.npc < best.npc) best = x; });
+        got.forEach(function(x){ var y = by[x.k], ok = x.npc <= L; if(!y || (ok && !(y.npc <= L)) || (ok && x.n > y.n) || (!ok && !(y.npc <= L) && x.npc < y.npc)) by[x.k] = x; rows.push({ k: x.k, n: x.n, mw: x.mw, npc: x.npc, wake: x.wake }); if(x.npc <= L && (!pick || x.mw > pick.mw + 1e-6 || (Math.abs(x.mw - pick.mw) < 1e-6 && x.npc < pick.npc))) pick = x; if(!best || x.npc < best.npc) best = x; });
       }
-      return { rows: rows, pick: pick, best: best };
+      return { rows: rows, pick: pick, best: best, by: by };
     }
   };
   return P;

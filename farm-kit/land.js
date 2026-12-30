@@ -252,23 +252,25 @@
   };
   // Both readers give [{ name, kind, c }]. Holes in an area are left out.
   L.readKml = function(text){
-    var out = [], marks = text.match(/<Placemark[\s\S]*?<\/Placemark>/gi) || [text];
+    var out = [], from = 0, marks = text.match(/<Placemark[\s\S]*?<\/Placemark>/gi) || [text];
     marks.forEach(function(m){
+      from = out.length;
       var nm = (m.match(/<name>([\s\S]*?)<\/name>/i) || [])[1], name = (nm || '').replace(/<!\[CDATA\[|\]\]>/g, '').trim();
       var read = function(s){ return s.trim().split(/\s+/).map(function(q){ var v = q.split(',').map(Number); return [v[1], v[0]]; }).filter(function(q){ return Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180; }); };
       (m.match(/<outerBoundaryIs>[\s\S]*?<\/outerBoundaryIs>/gi) || []).forEach(function(o){ var c = read((o.match(/<coordinates>([\s\S]*?)<\/coordinates>/i) || [])[1] || ''); if(c.length > 2){ var z = c[c.length - 1]; if(z[0] === c[0][0] && z[1] === c[0][1]) c.pop(); if(c.length > 2) out.push({ name: name, kind: 'area', c: c }); } });
       (m.match(/<LineString>[\s\S]*?<\/LineString>/gi) || []).forEach(function(o){ var c = read((o.match(/<coordinates>([\s\S]*?)<\/coordinates>/i) || [])[1] || ''); if(c.length > 1) out.push({ name: name, kind: 'line', c: c }); });
       (m.match(/<Point>[\s\S]*?<\/Point>/gi) || []).forEach(function(o){ var c = read((o.match(/<coordinates>([\s\S]*?)<\/coordinates>/i) || [])[1] || ''); if(c.length) out.push({ name: name, kind: 'point', c: [c[0]] }); });
+      var ly = (m.match(/<Data name="layer">\s*<value>([^<]*)</i) || [])[1]; if(ly) for(; from < out.length; from++) out[from].layer = ly;
     });
     return out;
   };
   L.readGeojson = function(text){
-    var j = JSON.parse(text), out = [], flip = function(l){ return l.map(function(q){ return [+q[1], +q[0]]; }); };
+    var j = typeof text === 'string' ? JSON.parse(text) : text, out = [], flip = function(l){ return l.map(function(q){ return [+q[1], +q[0]]; }); };
     function ring(r){ var c = flip(r), z = c[c.length - 1]; if(c.length > 3 && z[0] === c[0][0] && z[1] === c[0][1]) c.pop(); return c; }
     (function go(o, name){
       if(!o) return;
       if(o.type === 'FeatureCollection') (o.features || []).forEach(function(q){ go(q, ''); });
-      else if(o.type === 'Feature') go(o.geometry, String((o.properties || {}).name || (o.properties || {}).Name || ''));
+      else if(o.type === 'Feature'){ var pr = o.properties || {}, n0 = out.length; go(o.geometry, String(pr.name || pr.Name || '')); if(pr.layer) for(; n0 < out.length; n0++) out[n0].layer = String(pr.layer); }
       else if(o.type === 'GeometryCollection') (o.geometries || []).forEach(function(q){ go(q, name); });
       else if(o.type === 'Polygon') out.push({ name: name, kind: 'area', c: ring(o.coordinates[0]) });
       else if(o.type === 'MultiPolygon') o.coordinates.forEach(function(p){ out.push({ name: name, kind: 'area', c: ring(p[0]) }); });

@@ -11,6 +11,10 @@
     {
       "path": "builder/js/yield.js",
       "why": "rows of the report and of its CSV"
+    },
+    {
+      "path": "components/",
+      "why": "reference pages, prose read away from the tool"
     }
   ]
 }

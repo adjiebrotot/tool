@@ -91,11 +91,32 @@ const S = {
     // The Share link of 30 December 2026, as it was copied then: frozen, so a change to the tool has to go on reading it
     const old = JSON.parse(readFileSync(join(ROOT, '_ref/share-links.json'), 'utf8')).find(k => k.page === '/wind-farm-optimiser/builder/'), r2 = await page({ q: '', hash: '#open=wfShare&s=' + old.s }); await settle(r2); const o = await r2.evaluate(() => { const d = WindFarm.d, q = d.items.find(q => q.lock); return [d.src, d.items.filter(q => q.k === 'wt').length, d.money.price, d.battery.mode, q && q.H]; }); is('R5', JSON.stringify(o) === '["collgar",36,55,"set",150]', `the first Share link still opens on its design: ${o.join(', ')}`);
   },
+  async most() { // T-F: the most MW that pays: one turbine more would not
+    const p = await page(); await quick(p, 'collgar'); await p.evaluate(() => { const d = WindFarm.d; d.goal.kind = 'most'; d.goal.limit = 0; d.items = d.items.filter(q => q.k !== 'wt'); WindFarm.changed(); }); await p.waitForTimeout(500);
+    await p.click('.fk-tb .btn-primary:has-text("Optimise"), header .btn-primary:has-text("Optimise"), .btn-primary:has-text("Optimise")'); await p.waitForSelector('#resultDlg', { timeout: 170000 });
+    const r = await p.evaluate(() => { const f = WindFarm.found, n = f.kept[0].n, up = f.sizes.filter(q => q.n > n).sort((a, b) => a.n - b.n)[0]; return { n, npc: f.kept[0].npc, up }; }); is('F1', r.npc <= 0 && r.up.n === r.n + 1 && r.up.npc > 0 && !p.errs.length, `${r.n} turbines at US$${(r.npc / 1e6).toFixed(1)}M are the most that pay; ${r.up.n} come to US$${(r.up.npc / 1e6).toFixed(1)}M`);
+  },
+  async files() { // R4: the layout written as KML and as GeoJSON opens again as the same land, homes, grid connection and turbines
+    const p = await page(); await quick(p, 'collgar');
+    const put = () => p.evaluate(() => { const W = WindFarm, d = W.d, ll = q => W.proj.inv(q[0], q[1]).map(v => +v.toFixed(5)); return { rings: d.rings.map(r => r.map(ll)), hub: ll([d.hub.x, d.hub.y]), items: d.items.filter(q => /^(wt|home)$/.test(q.k)).map(q => [q.k, ...ll([q.x, q.y])]).sort() }; }), was = await put();
+    const near = (a, b) => { const A = JSON.stringify(a).match(/-?[\d.]+/g) || [], C = JSON.stringify(b).match(/-?[\d.]+/g) || []; return A.length === C.length && A.every((v, i) => Math.abs(v - C[i]) < 2.1e-5); };
+    for (const k of ['kml', 'geojson']) {
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(k => WindFarm.take(k), k)]), text = readFileSync(await dl.path());
+      const q = await page(), [fc] = await Promise.all([q.waitForEvent('filechooser'), q.evaluate(() => { WindFarm.act('import'); })]); await fc.setFiles({ name: 'layout.' + k, mimeType: 'text/plain', buffer: text }); await q.waitForFunction(() => WindFarm.d.rings.length);
+      const now = await q.evaluate(() => { const W = WindFarm, d = W.d, ll = q => W.proj.inv(q[0], q[1]).map(v => +v.toFixed(5)); return { rings: d.rings.map(r => r.map(ll)), hub: ll([d.hub.x, d.hub.y]), items: d.items.map(q => [q.k, ...(q.x == null ? [0, 0] : ll([q.x, q.y]))]).sort() }; });
+      is('R4', near(was, now) && !q.errs.length, `${k}, ${Math.round(text.length / 1000)} kB, opens as the same boundary, grid connection and ${now.items.length} homes and turbines` + (q.errs[0] ? ': ' + q.errs[0] : ''));
+    }
+  },
+  async compare() { // the kept layouts are looked at in turn on the plan, and the one kept stays
+    const p = await page(); await quick(p, 'collgar'); await p.evaluate(() => WindFarm.windows.results()); await p.click('#resultDlg [data-w="compare"]'); const n = await p.locator('#wfHint [data-lay]').count(), seen = [];
+    for (let i = 0; i < n; i++) { await p.click(`#wfHint [data-lay="${i}"]`); await settle(p); seen.push(await p.evaluate(i => { const k = WindFarm.found.kept[i]; return [Math.abs(WindFarm.E.R.sold / k.sold - 1), !!document.querySelector('.needs-run')]; }, i)); }
+    await p.click('#wfHint [data-h="kept"]'); is('F9', n > 1 && seen.every(q => q[0] < 0.002 && !q[1]) && !p.errs.length, `${n} layouts shown in turn, each with the energy its row says (${seen.map(q => (q[0] * 100).toFixed(2) + '%').join(', ')} off)`);
+  },
   async keys() { // every Quick Start opens on stored files, nothing asked from outside
     for (const k of ['collgar', 'warradarge', 'iea36']) { const p = await page(), out = []; p.on('request', r => { if (!r.url().startsWith(HOST) && !/^(data|blob):/.test(r.url()) && /power|overpass|mapterhorn|elevation/.test(r.url())) out.push(r.url()); }); const t = Date.now(); await quick(p, k); const f = await figures(p); is('R6', f.n > 30 && !out.length && !p.errs.length, `${k}: ${f.n} turbines in ${Date.now() - t} ms, nothing fetched from outside${p.errs.length ? ', but ' + p.errs[0] : ''}`); if (k !== 'warradarge') { const red = await p.evaluate(() => WindFarm.checks.filter(c => c.kind === 'bad').map(c => c.title + ': ' + c.text)); is('T-D7', !red.length, `${k}: what the search found breaks no limit${red.length ? ', but ' + red : ''}`); } await p.context().close(); }
   },
 };
 // The two that measure time run after the others, one by one, so that nothing else slows them
-const ask = process.argv.slice(2), list = Object.keys(S).filter(k => !ask.length || ask.includes(k)), timed = ['hand', 'speed'], go = k => S[k]().catch(e => is(k, false, 'stopped: ' + e.message.split('\n')[0]));
+const ask = process.argv.slice(2), list = Object.keys(S).filter(k => !ask.length || ask.includes(k)), timed = ['hand', 'speed', 'most'], go = k => S[k]().catch(e => is(k, false, 'stopped: ' + e.message.split('\n')[0]));
 await Promise.all(list.filter(k => !timed.includes(k)).map(go)); for (const k of list.filter(k => timed.includes(k))) await go(k);
 await B.close(); srv.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
