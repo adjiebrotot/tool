@@ -14,6 +14,26 @@
     {
       "path": "builder/js/scene.js",
       "why": "The words painted on the 3D picture and under it in the report"
+    },
+    {
+      "path": "components",
+      "why": "The part pages, prose held to the writing guide"
+    },
+    {
+      "path": "guides",
+      "why": "The guide, prose held to the writing guide"
+    },
+    {
+      "path": "ai",
+      "why": "The AI page and skill, written by _ref/agent-doc.mjs"
+    },
+    {
+      "path": "_build",
+      "why": "The words of the part pages before they are written"
+    },
+    {
+      "path": "index.html",
+      "why": "The main page, prose held to the writing guide"
     }
   ],
   "keep": [

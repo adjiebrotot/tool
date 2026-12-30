@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by solar-farm-optimiser/_build/pages.mjs: change the generator or its words, then run it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar farm grid connection: pad, limit and DXF</title>
+<meta name="description" content="Where the farm meets the network. Every circuit ends here, and its limit sets the size of the farm.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/solar-farm-optimiser/components/grid-connection/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Solar farm grid connection: pad, limit and DXF">
+<meta property="og:description" content="Where the farm meets the network. Every circuit ends here, and its limit sets the size of the farm.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/solar-farm-optimiser/components/grid-connection/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Solar Farm Site Optimiser: the rows of a solar farm on its land, drawn by the tool">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solar farm grid connection: pad, limit and DXF">
+<meta name="twitter:description" content="Where the farm meets the network. Every circuit ends here, and its limit sets the size of the farm.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/grid-connection/#part",
+  "name": "Grid connection in a solar farm",
+  "headline": "Solar farm grid connection: pad, limit and DXF",
+  "description": "Where the farm meets the network. Every circuit ends here, and its limit sets the size of the farm.",
+  "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/grid-connection/",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "datePublished": "2026-12-30",
+  "dateModified": "2026-12-30",
+  "image": "https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Solar Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Solar Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Parts",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Grid connection",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/grid-connection/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is the grid connection free in the example?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because its price depends on the network and the distance, from a few million dollars to more than the panels. The tool leaves it out until you type it, and the results say so. It is the same for every layout, so it does not change which one is best."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should the panels match the grid limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The best farm has more MW of panels than of grid, about 1.2 to 1 at Merredin, because panels seldom reach their label. The tool searches the ratio."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can the connection stand outside my land?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The tool runs the last piece of cable straight to it from the nearest way out. That stretch crosses somebody else’s land, so check the route."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../../substation-designer/components/components.css">
+<link rel="stylesheet" href="../parts.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd cmp sfp">
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← All parts</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Open Builder</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero cmp-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3.5 15.8 20.5 7.6"/><path stroke="var(--accent2)" d="M12 11.7V20"/></svg>Grid connection</h1>
+      <p class="gd-lead">Where the farm meets the network. Every circuit ends here, and its limit sets the size of the farm.</p>
+    </header>
+
+    <section class="card gd-sec" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">What it is</h2>
+      <div class="cmp-what">
+        <div class="cmp-prose">
+          <p>The grid connection is the substation at the edge of the site, or a point in an existing one. A transformer raises the farm’s 33 kV to the voltage of the line, and gantries carry the conductors out.</p>
+          <p>Place it inside the land, on the boundary or outside it. The tool starts the cable there, so its place decides the length: moving it from the north fence to the south at Merredin adds 1.9 km of cable.</p>
+          <p>Its limit in MW is the most the farm may send in any hour. The tool checks all 8,760 of them and counts what is held back.</p>
+        </div>
+        <aside class="cmp-sld" aria-label="On the plan">
+          <span class="cmp-l">On the plan</span>
+          <svg class="sfp-draw" viewBox="0 0 220 170" aria-hidden="true" focusable="false"><rect class="o-body" x="41.9" y="46.4" width="4.5" height="77.2"/><rect class="o-body" x="57.9" y="46.4" width="4.5" height="77.2"/><rect class="o-body" x="73.9" y="46.4" width="4.5" height="77.2"/><rect class="o-hi" x="93.1" y="47.4" width="112.9" height="75.3"/><rect class="o-hi" x="108.1" y="79.4" width="26.4" height="22.6"/><polyline class="o-hil" points="183.4,109.5 183.4,60.5"/><polyline class="o-hil" points="192.8,109.5 192.8,60.5"/><polyline class="o-hid" points="14,133.9 89.3,133.9 89.3,36.1 14,36.1"/></svg>
+          <p>A 60 × 40 m yard at the boundary</p>
+        </aside>
+      </div>
+      <figure class="cmp-place">
+        <div class="cmp-scroll" tabindex="0"><svg class="sfp-draw" viewBox="0 0 1100 185" role="img" aria-label="At the edge of the farm, looking north, with the line it feeds"><polyline class="o-ground" points="20,167.9 1080,167.9"/><polyline class="o-post" points="82.4,173.3 82.4,141.4"/><polygon class="o-panel" points="67.2,153.3 97.5,132 95.9,129.7 65.5,151"/><circle class="o-pin" cx="82.4" cy="140.6" r="2"/><polyline class="o-post" points="214.9,173.3 214.9,141.4"/><polygon class="o-panel" points="199.7,153.3 230,132 228.4,129.7 198,151"/><circle class="o-pin" cx="214.9" cy="140.6" r="2"/><polyline class="o-post" points="347.4,173.3 347.4,141.4"/><polygon class="o-panel" points="332.2,153.3 362.5,132 360.9,129.7 330.5,151"/><circle class="o-pin" cx="347.4" cy="140.6" r="2"/><rect class="o-hi" x="612.4" y="114.9" width="93.5" height="53"/><rect class="o-hi" x="744.9" y="111.8" width="62.4" height="56.1"/><polyline class="o-hil" points="877.4,167.9 877.4,43.2"/><polyline class="o-hil" points="857.1,54.1 897.6,54.1"/><polyline class="o-hil" points="955.3,167.9 955.3,12"/><polyline class="o-hil" points="935,22.9 975.6,22.9"/><polyline class="o-wire" points="776,107.1 877.4,55.6 955.3,24.5 1064.4,18.2"/><text class="o-t is-hi" x="674.7" y="96.2" text-anchor="middle">Grid connection</text></svg></div>
+        <figcaption>At the edge of the farm, looking north, with the line it feeds.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card cmp-get sfp-get" id="outline" aria-label="Its outline and the file">
+      <div class="sfp-out">
+        <h2>Its outline</h2>
+        <div class="cmp-scroll" id="partSheet" tabindex="0"><svg class="sfp-draw" viewBox="0 0 760 463" role="img" aria-label="Outline of the grid connection, 60 × 40 m"><g><text class="o-h" x="14" y="18">Plan</text><rect class="o-pad" x="58" y="34" width="289" height="192.7"/><rect class="o-box" x="98.5" y="130.3" width="69.4" height="57.8"/><rect class="o-dark" x="211.2" y="120.7" width="24.1" height="19.3"/><polyline class="o-dark" points="289.2,190.1 289.2,70.6"/><polyline class="o-dark" points="318.1,190.1 318.1,70.6"/><polyline class="o-wire" points="235.2,136.1 289.2,165 347,165"/><polyline class="o-wire" points="235.2,130.3 289.2,130.3 347,130.3"/><polyline class="o-wire" points="235.2,124.6 289.2,95.7 347,95.7"/><text class="o-t" x="133.1" y="122.6" text-anchor="middle">Control building</text><text class="o-t" x="222.7" y="88.4" text-anchor="middle">Transformer</text><text class="o-t" x="303.6" y="61" text-anchor="middle">Gantries</text><path class="o-d" d="M58 244L347 244M58 240v8M347 240v8"/><text class="o-n" x="202.5" y="261" text-anchor="middle">60 m</text><path class="o-d" d="M361.4 226.7L361.4 34M357.4 226.7h8M357.4 34h8"/><text class="o-n" x="369.4" y="134.8" text-anchor="start">40 m</text></g><g><text class="o-h" x="14" y="296">From the side</text><polyline class="o-ground" points="58,429.1 702,429.1"/><rect class="o-pad" x="87.3" y="427.1" width="585.5" height="2"/><rect class="o-box" x="175.1" y="392" width="128.8" height="35.1"/><rect class="o-box" x="397.6" y="386.2" width="48.8" height="41"/><polyline class="o-post" points="555.6,429.1 555.6,339.3"/><polyline class="o-dark" points="546.9,344.7 564.4,344.7"/><polyline class="o-thin" points="548.8,344.7 548.8,353.7"/><polyline class="o-thin" points="562.5,344.7 562.5,353.7"/><polyline class="o-post" points="614.2,429.1 614.2,312"/><polyline class="o-dark" points="605.4,319 623,319"/><polyline class="o-thin" points="607.4,319 607.4,330.7"/><polyline class="o-thin" points="621,319 621,330.7"/><polyline class="o-wire" points="422,380.3 555.6,354 614.2,330.5 702,325.7"/><path class="o-d" d="M655.2 429.1L655.2 312M651.2 429.1h8M651.2 312h8"/><text class="o-n" x="663.2" y="375.1" text-anchor="start">12 m</text></g></svg></div>
+      </div>
+      <div class="cmp-panel">
+        <h2>Take the drawing</h2>
+        <label class="cmp-field"><span class="cmp-l">Pad</span><select id="partPick"><option value="60" selected>60 × 40 m</option><option value="80">80 × 50 m</option><option value="100">100 × 70 m</option></select></label>
+        <p class="cmp-dims" id="partSize" aria-live="polite">60.00 × 40.00 × 12.00 m</p>
+        <div class="cmp-btns"><button class="btn-primary" type="button" id="partDxf">⬇ DXF drawing</button></div>
+        <p class="cmp-note">Plan and elevations in metres, to insert at 1:1. Dimensions are typical. Check them against the maker’s own drawing.</p>
+      </div>
+    </section>
+
+    <section class="card gd-sec" id="settings" aria-labelledby="set-h">
+      <h2 id="set-h">What you can set</h2>
+      <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><th scope="row">Limit</th><td data-l="Default">100 MW</td><td data-l="What it does">The most the farm may send, in any hour</td></tr>
+<tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td data-l="What it does">Printed on the drawings</td></tr>
+<tr><th scope="row">Pad</th><td data-l="Default">60 × 40 m</td><td data-l="What it does">Tables keep off it</td></tr>
+<tr><th scope="row">Level</th><td data-l="Default">So cut equals fill</td><td data-l="What it does">Type a level and the soil follows it</td></tr>
+<tr><th scope="row">Price</th><td data-l="Default">US$0</td><td data-l="What it does">The network’s own quote goes under Money, Build prices</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="card gd-sec cmp-faq" id="questions" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary>Why is the grid connection free in the example?</summary><p>Because its price depends on the network and the distance, from a few million dollars to more than the panels. The tool leaves it out until you type it, and the results say so. It is the same for every layout, so it does not change which one is best.</p></details>
+      <details><summary>Should the panels match the grid limit?</summary><p>No. The best farm has more MW of panels than of grid, about 1.2 to 1 at Merredin, because panels seldom reach their label. The tool searches the ratio.</p></details>
+      <details><summary>Can the connection stand outside my land?</summary><p>Yes. The tool runs the last piece of cable straight to it from the nearest way out. That stretch crosses somebody else’s land, so check the route.</p></details>
+    </section>
+
+    <section class="card gd-sec" aria-labelledby="more-h">
+      <h2 id="more-h">More parts</h2>
+      <ul class="sfp-tiles sfp-more">
+<li class="sfp-g-grid"><a href="../switching-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7.5 15.5 16 8.5"/></svg><span>Switching station</span></a></li>
+<li class="sfp-g-grid"><a href="../medium-voltage-cable/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17h5l7-10h6"/></svg><span>Medium voltage cable</span></a></li>
+<li class="sfp-g-site"><a href="../access-road/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 3.5 4.5 20.5M15.5 3.5l4 17M12 5v3M12 11v3M12 17v3"/></svg><span>Access road</span></a></li>
+<li class="sfp-g-site"><a href="../fence-and-gate/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4.5v15M12 4.5v15M18 4.5v15M3 9h18M3 15h18"/></svg><span>Fence and gate</span></a></li>
+<li class="sfp-g-site"><a href="../weather-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8v12.5M5 6.5h14"/><circle cx="5" cy="6.5" r="1.8"/><circle cx="19" cy="6.5" r="1.8"/></svg><span>Weather station</span></a></li>
+<li class="sfp-g-panel"><a href="../tracker-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 15.5 20 7.5M12 11.5V20"/></svg><span>Tracker table</span></a></li>
+      </ul>
+      <p class="cmp-all"><a href="../">All 15 parts</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../../../shared.js?v=20261225" defer></script>
+<script src="../../abbr.js" defer></script>
+<script src="../../../dropdown.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<script type="application/json" id="partData">{"kind":"grid","name":"Grid connection","slug":"grid-connection"}</script>
+<script type="module" src="../part.js"></script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Connected to the grid and to the kettle." data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

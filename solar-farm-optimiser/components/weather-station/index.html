@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by solar-farm-optimiser/_build/pages.mjs: change the generator or its words, then run it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar farm weather station: plot, sensors and DXF</title>
+<meta name="description" content="A mast and sensors that measure sunlight, wind and heat, so the farm’s output can be judged against its weather.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/solar-farm-optimiser/components/weather-station/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Solar farm weather station: plot, sensors and DXF">
+<meta property="og:description" content="A mast and sensors that measure sunlight, wind and heat, so the farm’s output can be judged against its weather.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/solar-farm-optimiser/components/weather-station/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Solar Farm Site Optimiser: the rows of a solar farm on its land, drawn by the tool">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solar farm weather station: plot, sensors and DXF">
+<meta name="twitter:description" content="A mast and sensors that measure sunlight, wind and heat, so the farm’s output can be judged against its weather.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/weather-station/#part",
+  "name": "Weather station in a solar farm",
+  "headline": "Solar farm weather station: plot, sensors and DXF",
+  "description": "A mast and sensors that measure sunlight, wind and heat, so the farm’s output can be judged against its weather.",
+  "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/weather-station/",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "datePublished": "2026-12-30",
+  "dateModified": "2026-12-30",
+  "image": "https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Solar Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Solar Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Parts",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Weather station",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/weather-station/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How many weather stations does a solar farm need?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "IEC 61724-1, the standard for monitoring solar farms, sets the number of sensors by the size of the farm. One of 100 MW needs several, spread over the site, because clouds do not cover it evenly."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does my own sunlight record change the energy?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, and it is the best thing you can add. The satellite square is about 100 km wide, fair for the total of a year and poor for a single day or hour."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which file can I load?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A CSV with a time and a sunlight column in W/m², at steps of 5 minutes to an hour. Say if the sensor lay flat or in the plane of the panels. Days that are missing are filled from the open record."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../../substation-designer/components/components.css">
+<link rel="stylesheet" href="../parts.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd cmp sfp">
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← All parts</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Open Builder</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero cmp-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3.5 15.8 20.5 7.6"/><path stroke="var(--accent2)" d="M12 11.7V20"/></svg>Weather station</h1>
+      <p class="gd-lead">A mast and sensors that measure sunlight, wind and heat, so the farm’s output can be judged against its weather.</p>
+    </header>
+
+    <section class="card gd-sec" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">What it is</h2>
+      <div class="cmp-what">
+        <div class="cmp-prose">
+          <p>A weather station tells a farm that makes too little from a year with too little sun. It measures sunlight on flat ground and in the plane of the panels, wind, air temperature and the heat of the panels themselves.</p>
+          <p>Place it where nothing shades it and where a car can reach it. The tables keep off its plot.</p>
+          <p>One that has stood on the site for a year is worth more than any satellite. Load its record as Your own sunlight, and the energy is worked out from it.</p>
+        </div>
+        <aside class="cmp-sld" aria-label="On the plan">
+          <span class="cmp-l">On the plan</span>
+          <svg class="sfp-draw" viewBox="0 0 220 170" aria-hidden="true" focusable="false"><rect class="o-body" x="78.3" y="88.5" width="4.2" height="71.5"/><rect class="o-body" x="78.3" y="10" width="4.2" height="71.5"/><rect class="o-body" x="93.1" y="88.5" width="4.2" height="71.5"/><rect class="o-body" x="107.9" y="88.5" width="4.2" height="71.5"/><rect class="o-body" x="122.8" y="88.5" width="4.2" height="71.5"/><rect class="o-body" x="137.6" y="88.5" width="4.2" height="71.5"/><rect class="o-body" x="137.6" y="10" width="4.2" height="71.5"/><rect class="o-hi" x="101.3" y="46.6" width="17.4" height="17.4"/><circle class="o-hi" cx="110" cy="55.3" r="1.6"/></svg>
+          <p>A 10 × 10 m plot among the rows</p>
+        </aside>
+      </div>
+      <figure class="cmp-place">
+        <div class="cmp-scroll" tabindex="0"><svg class="sfp-draw" viewBox="0 0 1100 186" role="img" aria-label="On its own plot, looking north, clear of the shadow of the rows"><polyline class="o-ground" points="20,168.7 1080,168.7"/><polyline class="o-post" points="97.9,174.1 97.9,142.2"/><polygon class="o-panel" points="82.7,154 113.1,132.8 111.5,130.5 81.1,151.8"/><circle class="o-pin" cx="97.9" cy="141.4" r="2"/><polyline class="o-post" points="230.4,174.1 230.4,142.2"/><polygon class="o-panel" points="215.2,154 245.6,132.8 244,130.5 213.6,151.8"/><circle class="o-pin" cx="230.4" cy="141.4" r="2"/><polyline class="o-post" points="362.9,174.1 362.9,142.2"/><polygon class="o-panel" points="347.7,154 378.1,132.8 376.5,130.5 346.1,151.8"/><circle class="o-pin" cx="362.9" cy="141.4" r="2"/><polyline class="o-hil" points="550,168.7 550,12.8"/><polyline class="o-hil" points="528.2,20.6 571.8,20.6"/><circle class="o-hi" cx="528.2" cy="15.9" r="3.9"/><polyline class="o-hil" points="487.6,168.7 487.6,142.2"/><polyline class="o-hil" points="476.7,142.2 498.6,142.2"/><text class="o-t is-hi" x="651.3" y="36.2" text-anchor="middle">Weather station</text><polyline class="o-post" points="737.1,174.1 737.1,142.2"/><polygon class="o-panel" points="721.9,154 752.3,132.8 750.6,130.5 720.3,151.8"/><circle class="o-pin" cx="737.1" cy="141.4" r="2"/><polyline class="o-post" points="869.6,174.1 869.6,142.2"/><polygon class="o-panel" points="854.4,154 884.8,132.8 883.1,130.5 852.8,151.8"/><circle class="o-pin" cx="869.6" cy="141.4" r="2"/><polyline class="o-post" points="1002.1,174.1 1002.1,142.2"/><polygon class="o-panel" points="986.9,154 1017.3,132.8 1015.6,130.5 985.3,151.8"/><circle class="o-pin" cx="1002.1" cy="141.4" r="2"/></svg></div>
+        <figcaption>On its own plot, looking north, clear of the shadow of the rows.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card cmp-get sfp-get" id="outline" aria-label="Its outline and the file">
+      <div class="sfp-out">
+        <h2>Its outline</h2>
+        <div class="cmp-scroll" id="partSheet" tabindex="0"><svg class="sfp-draw" viewBox="0 0 760 278" role="img" aria-label="Outline of the weather station, 10 m"><g><text class="o-h" x="14" y="18">From the side</text><polyline class="o-ground" points="58,232.1 295.7,232.1"/><polyline class="o-post" points="176.9,232.1 176.9,34"/><polyline class="o-hid" points="176.9,232.1 176.9,244"/><polyline class="o-dark" points="153.1,41.9 200.6,41.9"/><circle class="o-body" cx="153.1" cy="38" r="2.8"/><polyline class="o-dark" points="200.6,41.9 200.6,36 207.6,36"/><rect class="o-box" x="178.8" y="192.5" width="9.9" height="11.9"/><polyline class="o-post" points="117.4,232.1 117.4,200.4"/><polyline class="o-dark" points="107.5,200.4 127.3,200.4"/><circle class="o-body" cx="111.5" cy="198.4" r="2"/><circle class="o-body" cx="123.4" cy="198.4" r="2"/><text class="o-t" x="117.4" y="190.5" text-anchor="middle">sunlight</text><text class="o-t" x="210.5" y="39.9" text-anchor="start">wind</text><path class="o-d" d="M248.2 232.1L248.2 34M244.2 232.1h8M244.2 34h8"/><text class="o-n" x="256.2" y="137.6" text-anchor="start">10 m</text></g><g><text class="o-h" x="367.7" y="18">Plan</text><rect class="o-pad" x="411.7" y="34" width="192.7" height="192.7"/><circle class="o-dark" cx="508.1" cy="130.3" r="4.8"/><polyline class="o-dark" points="484.9,130.3 531.2,130.3"/><rect class="o-box" x="510" y="136.1" width="9.6" height="7.7"/><circle class="o-body" cx="450.3" cy="130.3" r="3.9"/><polyline class="o-dark" points="440.6,130.3 459.9,130.3"/><path class="o-d" d="M411.7 244L604.4 244M411.7 240v8M604.4 240v8"/><text class="o-n" x="508" y="261" text-anchor="middle">10 m</text><path class="o-d" d="M617.9 226.7L617.9 34M613.9 226.7h8M613.9 34h8"/><text class="o-n" x="625.9" y="134.8" text-anchor="start">10 m</text></g></svg></div>
+      </div>
+      <div class="cmp-panel">
+        <h2>Take the drawing</h2>
+        <label class="cmp-field"><span class="cmp-l">Mast</span><select id="partPick"><option value="10" selected>10 m</option><option value="3">3 m</option></select></label>
+        <p class="cmp-dims" id="partSize" aria-live="polite">10.00 × 10.00 × 10.00 m</p>
+        <div class="cmp-btns"><button class="btn-primary" type="button" id="partDxf">⬇ DXF drawing</button></div>
+        <p class="cmp-note">Plan and elevations in metres, to insert at 1:1. Dimensions are typical. Check them against the maker’s own drawing.</p>
+      </div>
+    </section>
+
+    <section class="card gd-sec" id="settings" aria-labelledby="set-h">
+      <h2 id="set-h">What you can set</h2>
+      <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><th scope="row">Width and length</th><td data-l="Default">10 × 10 m</td><td data-l="What it does">Tables keep off it</td></tr>
+<tr><th scope="row">Cost</th><td data-l="Default">US$0</td><td data-l="What it does">Goes into the build cost as you type it</td></tr>
+<tr><th scope="row">Your own sunlight</th><td data-l="Default">None</td><td data-l="What it does">A record of 5 minutes to an hour, under Weather and heights</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="card gd-sec cmp-faq" id="questions" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary>How many weather stations does a solar farm need?</summary><p>IEC 61724-1, the standard for monitoring solar farms, sets the number of sensors by the size of the farm. One of 100 MW needs several, spread over the site, because clouds do not cover it evenly.</p></details>
+      <details><summary>Does my own sunlight record change the energy?</summary><p>Yes, and it is the best thing you can add. The satellite square is about 100 km wide, fair for the total of a year and poor for a single day or hour.</p></details>
+      <details><summary>Which file can I load?</summary><p>A CSV with a time and a sunlight column in W/m², at steps of 5 minutes to an hour. Say if the sensor lay flat or in the plane of the panels. Days that are missing are filled from the open record.</p></details>
+    </section>
+
+    <section class="card gd-sec" aria-labelledby="more-h">
+      <h2 id="more-h">More parts</h2>
+      <ul class="sfp-tiles sfp-more">
+<li class="sfp-g-panel"><a href="../tracker-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 15.5 20 7.5M12 11.5V20"/></svg><span>Tracker table</span></a></li>
+<li class="sfp-g-panel"><a href="../fixed-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 15.5 20 6.5M9 12.8V20M16 8.8V20"/></svg><span>Fixed table</span></a></li>
+<li class="sfp-g-panel"><a href="../east-west-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 15 12 8l9 7M12 8v12"/></svg><span>East-west table</span></a></li>
+<li class="sfp-g-panel"><a href="../block-of-tables/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="3.6" height="16"/><rect x="10.2" y="4" width="3.6" height="16"/><rect x="16.4" y="4" width="3.6" height="16"/></svg><span>Block of tables</span></a></li>
+<li class="sfp-g-inv"><a href="../central-inverter-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7 12c1.2-3 2.8-3 4 0s2.8 3 5 0"/></svg><span>Central inverter station</span></a></li>
+<li class="sfp-g-inv"><a href="../string-inverter/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="3.5" width="10" height="17" rx="1.5"/><path d="M10 8.5h4M10 12h4"/></svg><span>String inverter</span></a></li>
+      </ul>
+      <p class="cmp-all"><a href="../">All 15 parts</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../../../shared.js?v=20261225" defer></script>
+<script src="../../abbr.js" defer></script>
+<script src="../../../dropdown.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<script type="application/json" id="partData">{"kind":"weather","name":"Weather station","slug":"weather-station"}</script>
+<script type="module" src="../part.js"></script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Forecast: sunny, with a chance of coffee." data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

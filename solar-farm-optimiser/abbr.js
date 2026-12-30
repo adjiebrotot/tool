@@ -8,5 +8,5 @@ SharedAbbr.glossary('solar-farm-optimiser', {
   OSM: ['OpenStreetMap', 'the free, open map of the world'],
   GHI: ['Global horizontal irradiance', 'all the sunlight that lands on flat ground'],
   LGC: ['Large-scale generation certificate', 'one for each MWh, in Australia'],
-  STC: ['Small-scale technology certificate', 'for systems up to 100 kW, in Australia']
+  STC: ['Small-scale technology certificate', 'for systems up to 1 MW, in Australia']
 });

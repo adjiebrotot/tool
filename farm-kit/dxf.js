@@ -43,6 +43,7 @@ export function layoutDxf(m, kind) {
     }
   }
   if (!cutting || f.T.n < 20000) { const by = new Map(), t = f.T; for (let j = 0; j < t.n; j++) { const s = m.size(j), k = s.map(v => v.toFixed(2)).join('x'); if (!by.has(k)) { const nm = 'TABLE-' + (by.size + 1); d.block(nm, [{ shut: true, pts: rect(0, 0, ...s) }]); by.set(k, nm); } d.put(rows, by.get(k), t.x[j], t.y[j], -(t.turn[j] || 0)); } }
+  if (f.strings) { const lay = L('STRING-INVERTERS', 6); d.block('STRING-INVERTER', [{ shut: true, pts: rect(0, 0, 1, 0.36) }]); for (const t of f.strings.list) d.put(lay, 'STRING-INVERTER', t.x, t.y); }
   const pads = cutting ? L('PADS', 2) : null; f.stations.forEach(s => { d.poly(st, rect(s.x, s.y, s.padW, s.padL, s.turn || 0), true); d.poly(st, rect(s.x, s.y, 2.5, 12.2, s.turn || 0), true); d.text(T, s.made == null || !cutting ? s.name : `${s.name} ${s.made.toFixed(2)}`, s.x + s.padW / 2 + 1, s.y + s.padL / 2, 4); }); if (pads) (f.pads || []).forEach(p => p.r && d.poly(pads, p.r, true, p.level || 0));
   f.circuits.forEach((c, i) => { c.segs.forEach(s => s.pts && d.poly(cab[i], s.pts)); const s = c.segs[0]; if (s && s.pts) d.text(T, c.id, s.pts[0][0] + 2, s.pts[0][1] + 2, 6); });
   if (m.grid) { d.poly(grid, rect(m.grid.x, m.grid.y, m.grid.w, m.grid.l), true); d.text(T, 'Grid connection', m.grid.x - m.grid.w / 2, m.grid.y - m.grid.l / 2 - 8, 6); } m.extras.forEach(e => { d.poly(other, e.ring || e.line, !!e.ring); if (e.name) d.text(T, e.name, e.at[0], e.at[1] + 2, 4); });

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by solar-farm-optimiser/_build/pages.mjs: change the generator or its words, then run it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar tracker table: size, row spacing and DXF</title>
+<meta name="description" content="One table of panels that turns east to west to follow the sun, drawn from the figures you set. Drop it into a farm, or let the optimiser fill the land with it.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/solar-farm-optimiser/components/tracker-table/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Solar tracker table: size, row spacing and DXF">
+<meta property="og:description" content="One table of panels that turns east to west to follow the sun, drawn from the figures you set. Drop it into a farm, or let the optimiser fill the land with it.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/solar-farm-optimiser/components/tracker-table/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Solar Farm Site Optimiser: the rows of a solar farm on its land, drawn by the tool">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solar tracker table: size, row spacing and DXF">
+<meta name="twitter:description" content="One table of panels that turns east to west to follow the sun, drawn from the figures you set. Drop it into a farm, or let the optimiser fill the land with it.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/tracker-table/#part",
+  "name": "Tracker table in a solar farm",
+  "headline": "Solar tracker table: size, row spacing and DXF",
+  "description": "One table of panels that turns east to west to follow the sun, drawn from the figures you set. Drop it into a farm, or let the optimiser fill the land with it.",
+  "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/tracker-table/",
+  "inLanguage": "en",
+  "isAccessibleForFree": true,
+  "datePublished": "2026-12-30",
+  "dateModified": "2026-12-30",
+  "image": "https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Solar Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Solar Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Parts",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Tracker table",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/tracker-table/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How far apart should tracker rows be?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For the example farm at Merredin, about 8.5 m, where panels cover 28% of the ground. Every spacing from 7.4 to 9.2 m comes within 1% of the best cost there, so pick the one that suits your trucks and your land. Dear land or a tight site pushes rows together, and sunlight that comes from low in the sky pushes them apart."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do trackers pay for themselves against fixed tables?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "At Merredin they do: the frames cost US$0.04 more a watt and each MW of panels makes 24% more energy, which lowers the net present cost of a 100 MW farm by US$26 million. Under a cloudy sky the gain is smaller, because diffuse light comes from everywhere. Set Mounting to Try all and the tool compares them on your own land."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens to a table on a slope?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Along its length a table follows the ground, up to the climb you allow, and its posts take up what is left. Across the slope, one row stands higher than the next and shades it earlier in the day. The tool counts that loss for every table and shows it when you select one."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../../substation-designer/components/components.css">
+<link rel="stylesheet" href="../parts.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd cmp sfp">
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← All parts</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Open Builder</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero cmp-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3.5 15.8 20.5 7.6"/><path stroke="var(--accent2)" d="M12 11.7V20"/></svg>Tracker table</h1>
+      <p class="gd-lead">One table of panels that turns east to west to follow the sun, drawn from the figures you set. Drop it into a farm, or let the optimiser fill the land with it.</p>
+    </header>
+
+    <section class="card gd-sec" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">What it is</h2>
+      <div class="cmp-what">
+        <div class="cmp-prose">
+          <p>A tracker table is one long row of panels on a steel tube that runs north to south. A motor turns the tube through the day, so the panels face the sun in the east in the morning and the west in the evening. At Merredin in Western Australia it makes about a quarter more energy than a fixed table with the same panels.</p>
+          <p>When the sun is low, one row would shade the next. The tracker then turns back towards flat, far enough to stay clear. Wider rows need less of this, but use more land and cable. That is the trade the optimiser works out.</p>
+          <p>Each table stands at its own height and climb. Its posts take up small bumps in the ground, so most tables need no digging.</p>
+        </div>
+        <aside class="cmp-sld" aria-label="On the plan">
+          <span class="cmp-l">On the plan</span>
+          <svg class="sfp-draw" viewBox="0 0 220 170" aria-hidden="true" focusable="false"><rect class="o-body" x="43.5" y="10" width="8.7" height="150"/><rect class="o-body" x="74.5" y="10" width="8.7" height="150"/><rect class="o-body" x="136.7" y="10" width="8.7" height="150"/><rect class="o-body" x="167.8" y="10" width="8.7" height="150"/><rect class="o-hi" x="105.6" y="10" width="8.7" height="150"/></svg>
+          <p>Tables to scale, 8.50 m apart</p>
+        </aside>
+      </div>
+      <figure class="cmp-place">
+        <div class="cmp-scroll" tabindex="0"><svg class="sfp-draw" viewBox="0 0 1100 102" role="img" aria-label="Rows 8.50 m apart, looking north, with the inverter station they feed"><polyline class="o-ground" points="20,84.3 1080,84.3"/><polyline class="o-post" points="124.4,89.9 124.4,57"/><polygon class="o-panel" points="108.7,69.2 140,47.3 138.4,44.9 107.1,66.8"/><circle class="o-pin" cx="124.4" cy="56.2" r="2.1"/><polyline class="o-post" points="260.9,89.9 260.9,57"/><polygon class="o-panel" points="245.3,69.2 276.6,47.3 274.9,44.9 243.6,66.8"/><circle class="o-pin" cx="260.9" cy="56.2" r="2.1"/><polyline class="o-post" points="397.4,89.9 397.4,57"/><polygon class="o-hi" points="381.8,69.2 413.1,47.3 411.4,44.9 380.1,66.8"/><circle class="o-pin" cx="397.4" cy="56.2" r="2.1"/><polyline class="o-post" points="533.9,89.9 533.9,57"/><polygon class="o-panel" points="518.3,69.2 549.6,47.3 547.9,44.9 516.6,66.8"/><circle class="o-pin" cx="533.9" cy="56.2" r="2.1"/><polyline class="o-post" points="670.5,89.9 670.5,57"/><polygon class="o-panel" points="654.8,69.2 686.1,47.3 684.5,44.9 653.1,66.8"/><circle class="o-pin" cx="670.5" cy="56.2" r="2.1"/><rect class="o-box" x="781.3" y="40.9" width="51.4" height="43.4"/><polyline class="o-dark" points="798.9,84.3 798.9,40.9"/><polyline class="o-dark" points="816.6,84.3 816.6,40.9"/><polyline class="o-post" points="943.5,89.9 943.5,57"/><polygon class="o-panel" points="927.8,69.2 959.1,47.3 957.5,44.9 926.2,66.8"/><circle class="o-pin" cx="943.5" cy="56.2" r="2.1"/><text class="o-t is-hi" x="397.4" y="21.6" text-anchor="middle">Tracker table</text><text class="o-t" x="807" y="28.1" text-anchor="middle">Inverter station</text></svg></div>
+        <figcaption>Rows 8.50 m apart, looking north, with the inverter station they feed.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card cmp-get sfp-get" id="outline" aria-label="Its outline and the file">
+      <div class="sfp-out">
+        <h2>Its outline</h2>
+        <div class="cmp-scroll" id="partSheet" tabindex="0"><svg class="sfp-draw" viewBox="0 0 760 541" role="img" aria-label="Outline of the tracker table, 36 one-sided panels, 21 kW"><g><text class="o-h" x="14" y="18">Plan</text><rect class="o-body" x="64" y="34" width="619.8" height="36"/><polyline class="o-thin" points="81.3,70 81.3,34"/><polyline class="o-thin" points="98.5,70 98.5,34"/><polyline class="o-thin" points="115.7,70 115.7,34"/><polyline class="o-thin" points="132.9,70 132.9,34"/><polyline class="o-thin" points="150.1,70 150.1,34"/><polyline class="o-thin" points="167.3,70 167.3,34"/><polyline class="o-thin" points="184.6,70 184.6,34"/><polyline class="o-thin" points="201.8,70 201.8,34"/><polyline class="o-thin" points="219,70 219,34"/><polyline class="o-thin" points="236.2,70 236.2,34"/><polyline class="o-thin" points="253.4,70 253.4,34"/><polyline class="o-thin" points="270.7,70 270.7,34"/><polyline class="o-thin" points="287.9,70 287.9,34"/><polyline class="o-thin" points="305.1,70 305.1,34"/><polyline class="o-thin" points="322.3,70 322.3,34"/><polyline class="o-thin" points="339.5,70 339.5,34"/><polyline class="o-thin" points="356.7,70 356.7,34"/><polyline class="o-thin" points="374,70 374,34"/><polyline class="o-thin" points="391.2,70 391.2,34"/><polyline class="o-thin" points="408.4,70 408.4,34"/><polyline class="o-thin" points="425.6,70 425.6,34"/><polyline class="o-thin" points="442.8,70 442.8,34"/><polyline class="o-thin" points="460,70 460,34"/><polyline class="o-thin" points="477.3,70 477.3,34"/><polyline class="o-thin" points="494.5,70 494.5,34"/><polyline class="o-thin" points="511.7,70 511.7,34"/><polyline class="o-thin" points="528.9,70 528.9,34"/><polyline class="o-thin" points="546.1,70 546.1,34"/><polyline class="o-thin" points="563.3,70 563.3,34"/><polyline class="o-thin" points="580.6,70 580.6,34"/><polyline class="o-thin" points="597.8,70 597.8,34"/><polyline class="o-thin" points="615,70 615,34"/><polyline class="o-thin" points="632.2,70 632.2,34"/><polyline class="o-thin" points="649.4,70 649.4,34"/><polyline class="o-thin" points="666.6,70 666.6,34"/><polyline class="o-dark" points="58,52 689.9,52"/><path class="o-d" d="M64 94.2L683.9 94.2M64 90.2v8M683.9 90.2v8"/><text class="o-n" x="373.9" y="111.2" text-anchor="middle">41.00 m</text><path class="o-d" d="M702 70L702 34M698 70h8M698 34h8"/><text class="o-n" x="710" y="56.5" text-anchor="start">2.38</text></g><g><text class="o-h" x="14" y="146.2">From the side</text><polyline class="o-ground" points="58,190 702,190"/><rect class="o-body" x="73" y="162.2" width="614" height="2.4"/><polyline class="o-post" points="110.4,190 110.4,164.6"/><polyline class="o-hid" points="110.4,190 110.4,211"/><polyline class="o-post" points="245.2,190 245.2,164.6"/><polyline class="o-hid" points="245.2,190 245.2,211"/><polyline class="o-post" points="380,190 380,164.6"/><polyline class="o-hid" points="380,190 380,211"/><polyline class="o-post" points="514.8,190 514.8,164.6"/><polyline class="o-hid" points="514.8,190 514.8,211"/><polyline class="o-post" points="649.6,190 649.6,164.6"/><polyline class="o-hid" points="649.6,190 649.6,211"/><path class="o-d" d="M110.4 229L245.2 229M110.4 225v8M245.2 225v8"/><text class="o-n" x="177.8" y="246" text-anchor="middle">9.00 m</text></g><g><text class="o-h" x="14" y="281">From the end</text><polyline class="o-ground" points="58,436.3 320.5,436.3"/><polyline class="o-post" points="189.2,436.3 189.2,350.5"/><polyline class="o-hid" points="189.2,436.3 189.2,507"/><polygon class="o-hid" points="159.2,402.5 219.3,298.5 216.6,297 156.6,401"/><polygon class="o-hid" points="159.2,298.5 219.3,402.5 221.9,401 161.8,297"/><polygon class="o-body" points="129.2,350.5 249.3,350.5 249.3,346 129.2,346"/><circle class="o-dark" cx="189.2" cy="350.5" r="4.5"/><path class="o-d" d="M70.6 436.3L70.6 350.5M66.6 436.3h8M66.6 350.5h8"/><text class="o-n" x="62.6" y="397.9" text-anchor="end">1.70 m</text><text class="o-t" x="264.9" y="312.6" text-anchor="start">turns 60° each way</text><text class="o-t" x="264.9" y="332.8" text-anchor="start">posts show 1.40 to 2.00 m</text></g></svg></div>
+      </div>
+      <div class="cmp-panel">
+        <h2>Take the drawing</h2>
+        <label class="cmp-field"><span class="cmp-l">Panels on a table</span><select id="partPick"><option value="36" selected>36 one-sided panels, 21 kW</option><option value="18">18 one-sided panels, 10.5 kW</option><option value="54">54 one-sided panels, 31.5 kW</option><option value="72">72 one-sided panels, 42 kW</option></select></label>
+        <p class="cmp-dims" id="partSize" aria-live="polite">41.00 × 2.38 × 2.73 m</p>
+        <div class="cmp-btns"><button class="btn-primary" type="button" id="partDxf">⬇ DXF drawing</button></div>
+        <p class="cmp-note">Plan and elevations in metres, to insert at 1:1. Dimensions are typical. Check them against the maker’s own drawing.</p>
+      </div>
+    </section>
+
+    <section class="card gd-sec" id="settings" aria-labelledby="set-h">
+      <h2 id="set-h">What you can set</h2>
+      <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><th scope="row">Panel</th><td data-l="Default">One-sided</td><td data-l="What it does">Sets power, heat loss, light on the back and price</td></tr>
+<tr><th scope="row">Length</th><td data-l="Default">41.0 m</td><td data-l="What it does">With 36 panels side by side, 21 kW</td></tr>
+<tr><th scope="row">Turns up to</th><td data-l="Default">60° each way</td><td data-l="What it does">Less turn catches less low sun, and suits windy sites</td></tr>
+<tr><th scope="row">Posts</th><td data-l="Default">1.40 to 2.00 m</td><td data-l="What it does">How much ground shape they take up without digging</td></tr>
+<tr><th scope="row">Climb along a table</th><td data-l="Default">15%</td><td data-l="What it does">Steeper ground is left out, or graded</td></tr>
+<tr><th scope="row">Trackers turn</th><td data-l="Default">As if flat</td><td data-l="What it does">Allowing for slope wins back energy where one row stands above the next</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section class="card gd-sec cmp-faq" id="questions" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary>How far apart should tracker rows be?</summary><p>For the example farm at Merredin, about 8.5 m, where panels cover 28% of the ground. Every spacing from 7.4 to 9.2 m comes within 1% of the best cost there, so pick the one that suits your trucks and your land. Dear land or a tight site pushes rows together, and sunlight that comes from low in the sky pushes them apart.</p></details>
+      <details><summary>Do trackers pay for themselves against fixed tables?</summary><p>At Merredin they do: the frames cost US$0.04 more a watt and each MW of panels makes 24% more energy, which lowers the net present cost of a 100 MW farm by US$26 million. Under a cloudy sky the gain is smaller, because diffuse light comes from everywhere. Set Mounting to Try all and the tool compares them on your own land.</p></details>
+      <details><summary>What happens to a table on a slope?</summary><p>Along its length a table follows the ground, up to the climb you allow, and its posts take up what is left. Across the slope, one row stands higher than the next and shades it earlier in the day. The tool counts that loss for every table and shows it when you select one.</p></details>
+    </section>
+
+    <section class="card gd-sec" aria-labelledby="more-h">
+      <h2 id="more-h">More parts</h2>
+      <ul class="sfp-tiles sfp-more">
+<li class="sfp-g-panel"><a href="../fixed-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 15.5 20 6.5M9 12.8V20M16 8.8V20"/></svg><span>Fixed table</span></a></li>
+<li class="sfp-g-panel"><a href="../east-west-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 15 12 8l9 7M12 8v12"/></svg><span>East-west table</span></a></li>
+<li class="sfp-g-panel"><a href="../block-of-tables/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="3.6" height="16"/><rect x="10.2" y="4" width="3.6" height="16"/><rect x="16.4" y="4" width="3.6" height="16"/></svg><span>Block of tables</span></a></li>
+<li class="sfp-g-inv"><a href="../central-inverter-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7 12c1.2-3 2.8-3 4 0s2.8 3 5 0"/></svg><span>Central inverter station</span></a></li>
+<li class="sfp-g-inv"><a href="../string-inverter/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="3.5" width="10" height="17" rx="1.5"/><path d="M10 8.5h4M10 12h4"/></svg><span>String inverter</span></a></li>
+<li class="sfp-g-inv"><a href="../transformer-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8.4" r="4.4"/><circle cx="12" cy="15.6" r="4.4"/></svg><span>Transformer station</span></a></li>
+      </ul>
+      <p class="cmp-all"><a href="../">All 15 parts</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../../../shared.js?v=20261225" defer></script>
+<script src="../../abbr.js" defer></script>
+<script src="../../../dropdown.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<script type="application/json" id="partData">{"kind":"track","name":"Tracker table","slug":"tracker-table"}</script>
+<script type="module" src="../part.js"></script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="This page follows the sun. I follow the coffee." data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "skip": [
+    { "path": "sheet.js", "why": "Words printed on the drawings' own frame and title block" },
+    { "path": "drawings.js", "why": "Words printed on the drawings" }
+  ]
+}
