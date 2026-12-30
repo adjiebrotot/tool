@@ -26,6 +26,14 @@ export function landPanel(app) {
 }
 
 /* ── Design: the goal, technology, hub height, wind and ground ── */
+/* ── 3D ── */
+export function view3Panel(app) {
+  const F = app.viewFields, R = app.E.R, d = app.d, T = own(d), N = names(d), homes = app.plan.homes().length;
+  return F.group('View', F.pick('u3.up3', 'Heights drawn', [[1, 'As they are'], [2, '2 times'], [3, '3 times'], [5, '5 times']], { t: 'num' }), F.on('u3.names3', 'Names on turbines'), F.on('u3.turning', 'Turning blades'),
+    F.pick('u3.stand', 'Stand at', [['', 'In the air'], ...(homes && T.length ? [['home', 'The nearest home']] : []), ...(d.hub && T.length ? [['hub', 'The grid connection']] : []), ...T.map(q => ['t' + q.id, 'Close to ' + N.get(q.id)])]),
+    `<div class="fk-acts">${F.btn('picture', 'Save this picture', { icon: 'save', off: !app.data.S.G })}${F.btn('take', 'Save all three', { icon: 'save', arg: '3d-png', off: !T.length })}</div>`)
+    + (R && R.earth ? F.group('Steps', kvs(F.kv('1. Raw land', num(d.rings.reduce((a, r) => a + Math.abs(FL.area(r)), 0) / 1e6, 1) + ' km²'), F.kv('2. Cut and fill', num(R.earth.cut) + ' m³ dug'), F.kv('3. Finished', R.n + ' turbine' + (R.n > 1 ? 's' : '')))) : '');
+}
 export function designPanel(app) {
   const F = app.fields, d = app.d, E = app.E, T = E.types(), rec = E.typeOf(null), n = own(d).length, R = E.R, found = app.found, range = E.hubRange(rec), set = d.goal.kind !== 'most', W = E.wind(), S = app.data.S;
   const mw = d.goal.mw || d.grid.mw, fit = mw ? Math.floor(mw / rec.mw + 1e-6) : null, b = d.battery;

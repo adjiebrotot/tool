@@ -199,6 +199,8 @@
       var B = FE.build(at, works, Object.assign({ cell: o.cell || 2 }, c.E)), nr = roads.length + hand.length, add = function(a, b, k){ var s = 0; for(var i = a; i < b; i++) s += B.each[i][k]; return s; };
       out.earth = { cut: B.cut, fill: B.fill, kept: B.kept, bring: B.bring, take: B.take, area: B.area, cost: B.cost, deepCut: B.deepCut, deepFill: B.deepFill, roads: { cut: add(0, nr, 'cut'), fill: add(0, nr, 'fill') }, pads: { cut: add(nr, nr + pads.length, 'cut'), fill: add(nr, nr + pads.length, 'fill') }, hand: { cut: add(nr + pads.length, works.length, 'cut'), fill: add(nr + pads.length, works.length, 'fill') },
                     each: B.each.slice(nr + pads.length).map(function(e, i){ var w = works[nr + pads.length + i]; return { cut: e.cut, fill: e.fill, area: e.area, level: w.level == null ? w.plane ? w.plane.z : null : w.level }; }), flat: pads.reduce(function(s, p){ return s + (p.flat || 0); }, 0), alone: pads.reduce(function(s, p){ return s + p.cut; }, 0), pits: own.length * FE.pit(c.E) };
+      // Each pad's soil as the whole site counts it, so every list of pads adds up to the site's
+      pads.forEach(function(p, i){ var e = B.each[nr + i]; p.cut = e.cut; p.fill = e.fill; p.cost = FE.padCost(p, c.E); });
     }
     if(o.stations === false) roads.forEach(function(r){ r.st = null; }); else out.works = works;
     out.pads = pads; out.roads = roads; out.hand = hand; out.steepest = steepest; out.tight = tight; out.cutOff = cutOff;

@@ -8,7 +8,7 @@ import { createEngine } from './engine.js';
 import { CUT, DEPTHS, DIRS, FILL, RAMP, createPlan } from './plan.js';
 import { add, fresh, isEmpty, item, names, normalise, own, pack, turbs, unpack } from './state.js';
 import { CATS, DRAW, byId, partOf, svg as partSvg } from './parts/index.js';
-import { checksPanel, costs, designPanel, earthPanel, landPanel, moneyPanel, partPanel, runChecks, sheetsPanel } from './panels.js';
+import { checksPanel, costs, designPanel, earthPanel, landPanel, moneyPanel, partPanel, runChecks, sheetsPanel, view3Panel } from './panels.js';
 import { createSection } from './section.js';
 import { createWindows } from './windows.js';
 import { windRose } from './charts.js';
@@ -17,7 +17,7 @@ const FL = window.FarmLand, WF = window.WF;
 
 const app = window.WindFarm = {
   d: fresh(), proj: null, view: 'map', sel: null, row: null, found: null, base: null, checks: [], catalogue: [], ready: false,
-  ui: { colour: 'wake', snap: 'auto', snapMap: 'corners', labels: true, points: false, windDir: null, earthShow: 'depth', contour: '', roads: true, step: 2 },
+  ui: { colour: 'wake', snap: 'auto', snapMap: 'corners', labels: true, points: false, windDir: null, earthShow: 'depth', contour: '', roads: true, step: 2, up3: 2, cam3: 'iso', stand: '', names3: false, turning: true },
   F: { num, short }, pointerIn: false,
 };
 const FALLBACK = [-31.55, 118.45];
@@ -83,7 +83,7 @@ const stale = () => !app.windows.live && !app.windows.needs().length && (app.fou
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); };
 app.asked = () => hash(askedFor());
 app.onRun = on => { $('wfGo').disabled = on; if (!on) $('wfGo').focus({ preventScroll: true }); };
-app.onSel = () => { if (app.sel) app.row = null; if (app.sel && side.now !== 'design') side.pick('design', true); panel(); palette.mark(); app.redraw(); const p = $('wfSideBody'); if (p && app.sel) p.scrollTop = 0; };
+app.onSel = () => { if (app.sel) app.row = null; if (app.sel && side.now !== 'design') side.pick('design', true); panel(); palette.mark(); app.redraw(); if (app.v3) app.v3.names(); const p = $('wfSideBody'); if (p && app.sel) p.scrollTop = 0; };
 app.onTool = () => { hint(); palette.mark(); viewbar(); stage.classList.toggle('is-drawing', !!app.edit.tool); if (innerWidth < 768 && app.edit.tool) { pal.fold(true); sideDock.fold(true); } };
 app.onHover = id => { void id; };
 app.onPointer = w => { app.at = w; status(); };
@@ -116,7 +116,7 @@ app.show = v => {
   stage.hidden = !flat; $('wfSection').hidden = v !== 'section'; $('wfThree').hidden = v !== '3d'; if (!flat) app.edit.stop();
   $('wfCredit').hidden = v !== 'map'; if (flat) app.map.size(); refresh(); if (v === '3d') open3d(); else if (app.v3) app.v3.pause(); if (app.persist) app.persist.schedule();
 };
-async function open3d() { const box = $('wfThree'); if (!app.v3) { box.innerHTML = '<div class="fk-msg"><div class="fk-load"><span>Building the ground…</span><span class="fk-bar"><i style="transform:scaleX(.35)"></i></span></div></div>'; try { const m = await import('./view3.js'); app.v3 = await m.createThree(app, box); } catch (e) { console.warn('[Wind farm]', e); box.innerHTML = '<div class="fk-msg"><div>The 3D view needs WebGL and one download, and could not start.</div></div>'; return; } } if (app.view === '3d') { app.v3.resume(); app.v3.update(); cards(); viewbar(); } }
+async function open3d() { const box = $('wfThree'); if (!app.v3) { box.innerHTML = '<div class="fk-msg"><div class="fk-load"><span>Building the ground…</span><span class="fk-bar"><i style="transform:scaleX(.35)"></i></span></div></div>'; try { const m = await import('./view3.js'); app.v3 = await m.createThree(app, box); } catch (e) { console.warn('[Wind farm]', e); box.innerHTML = '<div class="fk-msg"><div>The 3D view needs WebGL and one download, and could not start.</div></div>'; return; } } if (app.view === '3d') { app.v3.resume(); app.v3.update(); cards(); viewbar(); status(); } }
 app.sectionLine = p => { app.sec.line = [p[0], p[p.length - 1]]; app.sec.kind = 'line'; app.sec.fit(); app.show('section'); };
 
 /* ── The bar of each view ── */
@@ -130,7 +130,7 @@ function viewbar() {
   if (v === 'plan') { const k = d.near + '|' + d.along, L = [['3|0', '3 rotors'], ['3|5', '3, and 5 along the wind'], ['4|0', '4 rotors'], ['5|0', '5 rotors'], ['5|7', '5, and 7 along the wind'], ['7|0', '7 rotors']]; if (!L.some(q => q[0] === k)) L.push([k, short(d.near, 1) + (d.along > d.near ? `, and ${short(d.along, 1)} along the wind` : ' rotors')]); h = opt('Snap', sel('snap', u.snap, [['auto', 'Auto'], ['off', 'Off'], ['10', '10 m'], ['50', '50 m'], ['100', '100 m']], 'Snap')) + opt('Keep apart', sel('apart', k, L, 'Keep apart')) + opt('Colour by', sel('colour', u.colour, [['wake', 'Wake loss'], ['wind', 'Wind behind turbines'], ['energy', 'Yearly energy'], ['circuit', 'Circuit']], 'Colour by')) + (u.colour === 'wind' ? opt('From', sel('windDir', u.windDir == null ? '' : u.windDir, [['', 'Main wind'], ...DIRS.map((n, i) => [i * 30, n[0].toUpperCase() + n.slice(1)])], 'Wind from')) : ''); }
   if (v === 'earth') h = opt('Show', sel('earthShow', u.earthShow, [['depth', 'Cut and fill depth'], ['none', 'Levels only']], 'Show')) + opt('Contours', sel('contour', u.contour, [['', 'Auto'], ...[0.25, 0.5, 1, 2, 5].map(q => [String(q), q + ' m'])], 'Contours')) + opt('Roads', sw('roads', u.roads, 'Roads'));
   if (v === 'section') { const S = app.sec, L = S.list(); h = (L.length ? opt('Section', sel('secAt', S.now(), L, 'Section')) : '') + `<span class="fk-opt">${seg('secKind', S.kind, [['pad', 'Pad'], ['road', 'Road'], ['line', 'Line']], 'What to cut')}</span>` + opt('Ground before', sw('before', S.before, 'Ground before')); }
-  if (v === '3d') h = `<span class="fk-opt">${seg('step', u.step, [[0, 'Raw land'], [1, 'Cut and fill'], [2, 'Finished']], 'Step')}</span><span class="fk-opt">${seg('cam', '', [['iso', 'Iso'], ['top', 'Top'], ['near', 'Close up']], 'Camera')}</span>` + opt('Heights', sel('up3', u.up3 || 2, [[1, 'True'], [2, '2 times'], [3, '3 times'], [5, '5 times']], 'Heights drawn'));
+  if (v === '3d') h = `<span class="fk-opt"><span>Step</span>${seg('step', u.step, [[0, 'Raw land'], [1, 'Cut and fill'], [2, 'Finished']], 'Step')}</span><span class="fk-opt"><span>Look</span>${seg('cam', u.cam3, [['iso', 'Iso'], ['top', 'Top'], ['s', 'S'], ['e', 'E'], ['n', 'N'], ['w', 'W']], 'Look from')}</span>`;
   el.hidden = !h; if (h !== barHtml) { barHtml = h; el.innerHTML = h; }
 }
 $('wfViewbar').addEventListener('change', e => { const t = e.target; if (t.dataset.u) take(t.dataset.u, t.type === 'checkbox' ? t.checked : t.value); });
@@ -140,7 +140,7 @@ function take(k, v) {
   if (k === 'tool') { if (v === 'draw') app.edit.start(byId(app.d.rings.length ? 'keep' : 'boundary')); else { app.edit.stop(); u.points = v === 'points'; } }
   else if (k === 'apart') { const [a, b] = v.split('|').map(Number); app.d.near = a; app.d.along = b; app.changed(); return; }
   else if (k === 'secKind') { app.sec.kind = v; app.sec.fit(); } else if (k === 'secAt') { app.sec.set(v); if (app.sec.kind === 'pad') app.sel = { id: +v, sub: 'pad' }; } else if (k === 'before') app.sec.before = v;
-  else if (k === 'step') { u.step = +v; app.v3 && app.v3.update(); } else if (k === 'cam') { app.v3 && app.v3.cam(v); return; } else if (k === 'up3') { u.up3 = +v; app.v3 && app.v3.update(true); }
+  else if (k === 'step') { u.step = +v; app.v3 && app.v3.update(); } else if (k === 'cam') { u.cam3 = v; u.stand = ''; app.v3 && app.v3.cam(v); }
   else if (k === 'windDir') u.windDir = v === '' ? null : +v; else u[k] = v;
   if (app.persist) app.persist.schedule(); refresh();
 }
@@ -149,6 +149,7 @@ function take(k, v) {
 app.fields = fields(() => app.d);
 const partView = () => { const s = app.sel, d = app.d; if (!s) return d; const q = s.id ? item(d, s.id) : null, r = s.ring != null && s.pt != null && d.rings[s.ring] ? d.rings[s.ring][s.pt] : q && q.p && s.pt != null ? q.p[s.pt] : null; return { ...(q || {}), t: q && q.t || '', ownH: !!(q && q.H), free: !(q && q.lock), of: q && q.of != null ? q.of : '', grid: d.grid, hub: d.hub, money: d.money, row: app.row, px: r && r[0], py: r && r[1] }; };
 app.partFields = fields(partView);
+app.viewFields = fields(() => ({ u3: app.ui }));
 app.secFields = fields(() => ({ up: app.sec.up }));
 const side = tabs($('wfSide'), 'tab-', () => { panel(); if (innerWidth < 768) { sideDock.fold(false); pal.fold(true); } });
 function panel() {
@@ -157,10 +158,11 @@ function panel() {
   paint($('tab-' + t), `<div class="fk-form">${h}</div>`);
   const f = $('findPlace'); if (f && window.REW) REW.placeField(f, $('findList'), p => { f.value = p.name || short(p.lat, 5) + ', ' + short(p.lon, 5); app.setPlace(p); }, () => (app.d.at ? { lat: app.d.at[0], lon: app.d.at[1] } : null));
 }
-const designs = () => (app.view === 'map' ? landPanel(app) + (app.d.rings.length ? '' : '') : app.view === 'earth' ? earthPanel(app) : app.view === 'section' ? app.sec.panel() : designPanel(app));
+const designs = () => (app.view === 'map' ? landPanel(app) + (app.d.rings.length ? '' : '') : app.view === 'earth' ? earthPanel(app) : app.view === 'section' ? app.sec.panel() : (app.view === '3d' ? view3Panel(app) : '') + designPanel(app));
 function onSet(f, v, el) {
   const d = app.d, s = app.sel, mine = side.now === 'design' && s && el.closest('#tab-design') && !/^(grid|money|earth|base|pad|land|goal|tech|hubs|wind|road|cable|battery|tip$|clear$|near$|along$|rows$)/.test(f.replace(/^(pad|base)\./, m => (s && s.id ? 'x.' : m)));
   if (app.view === 'section' && f === 'up') { app.sec.up = v; refresh(); return; }
+  if (f.startsWith('u3.')) { const k = f.slice(3); app.ui[k] = v; if (app.v3) { if (k === 'up3') app.v3.update(true); else if (k === 'stand') { if (!v) app.ui.cam3 = 'iso'; app.v3.stand(v); } else if (k === 'turning') app.v3.turning(); else app.v3.names(); } refresh(); return; }
   if (s && s.row && f.startsWith('row.')) { app.row[f.slice(4)] = v; panel(); app.map.draw(); return; }
   if (s && s.hub && f.startsWith('hub.')) { if (v != null) d.hub[f.slice(4)] = v; app.changed(f); return; }
   if (mine && s && (s.id || s.ring != null)) {
@@ -188,12 +190,12 @@ app.act = (name, arg) => {
     line: () => { app.ui.openLine = app.ui.openLine === arg ? '' : arg; panel(); }, addline: () => { d.money.lines.push({ name: 'Capacity credit', type: 'mwyr', amt: 0, from: 1, to: null, change: 0, on: true, of: 'grid' }); app.ui.openLine = String(d.money.lines.length - 1); app.changed(); }, dropline: () => { d.money.lines.splice(+arg, 1); app.ui.openLine = ''; app.changed(); }, addpart: () => { d.money.parts.push({ year: Math.round(d.money.life / 2), usd: 0 }); app.changed(); }, droppart: () => { d.money.parts.pop(); app.changed(); },
     schemes: () => app.windows.schemes(), turbines: () => app.windows.turbines(arg), newturbine: () => app.windows.newTurbine(), windtable: () => app.windows.windTable(), windfile: () => importWind(), windopen: () => { d.wind.table = null; d.wind.own = null; app.data.S.own = null; app.changed(); app.data.need(); }, survey: () => importSurvey(), nosurvey: () => { app.data.S.survey = null; app.onData(); },
     putback: () => { d.land.off = []; app.plan.forget(); app.changed(); }, retry: () => app.data.need(arg), go: () => { const [a, b] = String(arg).split('|'); app.act(a, b); }, act: () => app.act(arg), tab: () => side.pick(arg), field: () => app.goTo(arg), show: () => { app.show('map'); app.fit(); },
-    open: () => openFile(), share: () => share(), take: () => take4(arg), takeall: () => take4('all'), results: () => app.windows.results(), sectionline: () => { app.show('plan'); app.edit.start({ id: 'secline', name: 'Section line', tool: 'section', place: 'line', cat: 'earth', icon: '<path d="M4 20 20 4"/>' }, false); },
+    open: () => openFile(), share: () => share(), take: () => take4(arg), takeall: () => take4('all'), results: () => app.windows.results(), picture: async () => { if (!app.v3) return; const b = await new Promise(ok => app.v3.save().toBlob(ok, 'image/png')); save(b, slug(app.title()) + '-3d.png'); }, sectionline: () => { app.show('plan'); app.edit.start({ id: 'secline', name: 'Section line', tool: 'section', place: 'line', cat: 'earth', icon: '<path d="M4 20 20 4"/>' }, false); },
   };
   if (A[name]) A[name]();
 };
 app.goTo = f => { const tab = /^money|^loss/.test(f) ? 'money' : 'design', land = /^land\./.test(f); app.sel = null; if (tab === 'design') { if (land && app.view !== 'map') app.show('map'); else if (!land && app.view !== 'plan') app.show('plan'); } if (f === 'money.price' || f === 'money.eve') app.ui.openLine = 'energy'; side.pick(tab); requestAnimationFrame(() => { const e = $('wfSideBody').querySelector(`[data-f="${f}"]`); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); } }); };
-bind($('wfSideBody'), () => (app.sel ? { ...app.d, ...partView() } : app.view === 'section' ? { ...app.d, up: app.sec.up } : app.d), onSet, (a, b) => app.act(a, b));
+bind($('wfSideBody'), () => (app.sel ? { ...app.d, ...partView() } : app.view === 'section' ? { ...app.d, up: app.sec.up } : app.view === '3d' ? { ...app.d, u3: app.ui } : app.d), onSet, (a, b) => app.act(a, b));
 
 /* ── The palette ── */
 const palette = (() => {
@@ -223,6 +225,7 @@ function legend() {
   if (v === 'plan' && R && R.n) { out.push(sw_(`<circle cx="11" cy="7" r="6.4" fill="none" stroke="${L.accent}" opacity=".6"/><circle cx="11" cy="7" r="3.4" fill="${L.accent}" stroke="${L.ink}"/>`, 'Turbine and its rotor, to scale')); if (R.circuits.length) out.push(sw_(`<path d="M0 7h22" stroke="${L.road}" stroke-width="7"/><path d="M0 7h22" stroke="${app.plan.circuit(4)}" stroke-width="2.4"/>`, `Road and cable, circuits C1${R.circuits.length > 1 ? ' to C' + R.circuits.length : ''}`)); out.push(sw_(`<rect x="1" y="1" width="20" height="12" rx="2" fill="none" stroke="${L.hatch}"/><path d="M5 13 15 1M11 13 19 3" stroke="${L.hatch}"/>`, 'Kept clear')); }
   if (v === 'earth' && R && R.earth) out.push(sw_(`<path d="M1 7h20" stroke="${L.soft}" stroke-dasharray="4 3"/>`, 'Ground before'), sw_(`<path d="M1 7h20" stroke="${L.ink}" stroke-width="1.8"/>`, 'Ground after'));
   if (v === 'section') out.push(sw_(`<path d="M1 7h20" stroke="#8A7A4E" stroke-dasharray="4 3" stroke-width="1.6"/>`, 'Ground before'), sw_(`<path d="M1 7h20" stroke="${L.ink}" stroke-width="2.2"/>`, 'Ground after'), sw_(`<rect x="2" y="1" width="18" height="12" rx="3" fill="${CUT[L.mode][2]}"/>`, 'Cut'), sw_(`<rect x="2" y="1" width="18" height="12" rx="3" fill="${FILL[L.mode][2]}"/>`, 'Fill'));
+  if (v === '3d' && app.v3) { const D = app.v3.S.L, box_ = c => `<rect x="2" y="1" width="18" height="12" rx="3" fill="${c}" stroke="${L.soft}" stroke-width=".8"/>`; if (app.ui.step === 2 && R && R.n) out.push(sw_(`<path d="M11 14V6M11 6V0M11 6l5 3M11 6L6 9" stroke="${L.ink}" stroke-width="1.6"/>`, app.v3.S.big > 1 ? 'Turbines, drawn 2.4 times' : 'Turbines, to scale'), sw_(box_(D.stone), 'Crane pad')); if (app.ui.step === 1) out.push(sw_(box_(D.cut), 'Cut'), sw_(box_(D.fill), 'Fill')); if (app.ui.step && R && R.roads.length) out.push(sw_(`<path d="M0 7h22" stroke="${D.road}" stroke-width="5"/>`, 'Access road')); if (app.v3.S.step) out.push(sw_(`<path d="M0 7h22" stroke="${D.line}" stroke-width="1.4"/>`, `Contours, every ${app.v3.S.step} m`)); }
   return out.length ? `<div class="fk-tile fk-card"><div class="fk-legend">${out.join('')}</div></div>` : '';
 }
 const bar = c => c.map(q => `<i style="background:${q}"></i>`).join('');
@@ -242,6 +245,7 @@ function cards() {
   if ((app.d.rings.length || app.d.items.length) && !R && v === 'plan') left = left || '';
   const setIn = (id, h) => { const e = $(id); if (e.innerHTML_ !== h) { e.innerHTML_ = h; e.innerHTML = h; } }; setIn('wfLeft', left); setIn('wfRight', legend()); setIn('wfRose', rose);
 }
+app.legend = () => cards();
 function load() { const b = app.data.loading, n = { map: 'homes and roads', heights: 'heights', wide: 'heights around', wind: 'eleven years of wind' }, L = b.map(k => n[k]).filter((q, i, a) => a.indexOf(q) === i); $('wfLoad').hidden = !L.length; $('wfLoad').textContent = L.length ? 'Reading ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]) + '…' : ''; }
 function hint() {
   const h = app.edit.hint(), el = $('wfHint'); if (h) { el.hidden = false; el.innerHTML = `<b>${esc(h.name)}</b>${h.note ? `<span>${esc(h.note)}</span>` : ''}${h.finish ? '<button type="button" class="btn-primary" data-h="finish" title="Enter">Finish</button>' : ''}<button type="button" class="btn-secondary" data-h="stop" title="Esc">${app.edit.tool.pts.length ? 'Cancel' : 'Done'}</button>`; return; }
@@ -252,7 +256,8 @@ $('wfHint').addEventListener('click', e => { const b = e.target.closest('button'
 function status() {
   const v = app.view, V = app.map.V; let t = '';
   if (v === 'section') { const i = app.sec.info; t = i ? `1:${num(Math.round(i.scale / 10) * 10)} along, 1:${num(Math.round(i.scale / i.up / 10) * 10)} up` : ''; }
-  else if (v !== '3d') { const s = app.map.scale, r = 10 ** Math.max(0, Math.floor(Math.log10(s)) - 1), w = app.at || [V.x, V.y], g = n => Math.round(n).toLocaleString('en').replace(/,/g, ' '); t = `1:${num(Math.round(s / r) * r)}`; if (app.proj) { if (v === 'map') { const p = app.proj.inv(w[0], w[1]); if (Math.abs(p[0]) <= 90) t += `  ${Math.abs(p[0]).toFixed(4)}° ${p[0] < 0 ? 'S' : 'N'}, ${Math.abs(p[1]).toFixed(4)}° ${p[1] < 0 ? 'W' : 'E'}`; } else { t += `  ${g(w[0])} E, ${g(w[1])} N`; const G = app.data.ground(); if (G && v === 'earth') { const z = window.FarmHeights.at(G, w[0], w[1]); if (z === z) t += `  ${num(z, 1)} m`; } } } }
+  else if (v === '3d') t = app.v3 ? (app.ui.stand && app.ui.stand[0] !== 't' ? '3D, eyes at 1.7 m, heights as they are' : app.ui.up3 > 1 && !app.ui.stand ? `3D, heights drawn ${app.ui.up3} times` : '3D, heights as they are') : '';
+  else { const s = app.map.scale, r = 10 ** Math.max(0, Math.floor(Math.log10(s)) - 1), w = app.at || [V.x, V.y], g = n => Math.round(n).toLocaleString('en').replace(/,/g, ' '); t = `1:${num(Math.round(s / r) * r)}`; if (app.proj) { if (v === 'map') { const p = app.proj.inv(w[0], w[1]); if (Math.abs(p[0]) <= 90) t += `  ${Math.abs(p[0]).toFixed(4)}° ${p[0] < 0 ? 'S' : 'N'}, ${Math.abs(p[1]).toFixed(4)}° ${p[1] < 0 ? 'W' : 'E'}`; } else { t += `  ${g(w[0])} E, ${g(w[1])} N`; const G = app.data.ground(); if (G && v === 'earth') { const z = window.FarmHeights.at(G, w[0], w[1]); if (z === z) t += `  ${num(z, 1)} m`; } } } }
   if ($('wfStatus').textContent !== t) $('wfStatus').textContent = t;
 }
 let due = 0;
