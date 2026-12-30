@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wind Farm Site Optimiser: Turbine Layout, Hub Height and Energy Yield</title>
+<meta name="description" content="Draw your land, choose the grid connection, and find the turbine places and hub height with the lowest net present cost. Roads, cable, cut and fill, 3D, drawings and an energy yield report. Free.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/wind-farm-optimiser/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wind Farm Site Optimiser">
+<meta property="og:description" content="Draw your land and choose the grid connection. The tool finds where the turbines go and how high, with roads, cable, crane pads and an energy yield report.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/wind-farm-optimiser/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wind Farm Site Optimiser, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wind Farm Site Optimiser">
+<meta name="twitter:description" content="Draw your land and choose the grid connection. The tool finds where the turbines go and how high, with roads, cable, crane pads and an energy yield report.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Wind Farm Site Optimiser",
+  "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/",
+  "description": "Lay out a wind farm on real land for concept design. Trace the boundary, place the grid connection and mark homes and ground to keep clear, and the tool places the turbines, picks the hub height, lays the access roads and the medium voltage cable, turns and levels every crane pad, and sizes a battery, for the lowest net present cost. It works out the yearly energy after wakes and other losses, with its P50, P75 and P90, and gives a map, a plan, a 3D view in three steps, a cut and fill drawing, DXF files and an energy yield report.",
+  "applicationCategory": "DesignApplication",
+  "applicationSubCategory": "Wind farm layout and energy yield",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-30",
+  "screenshot": "https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "inLanguage": "en",
+  "alternateName": [
+    "Wind Farm Layout Optimiser",
+    "Wind Farm Layout Optimizer",
+    "Wind Turbine Layout Tool",
+    "Wind Farm Design Tool"
+  ],
+  "keywords": "wind farm layout, wind farm layout optimisation, turbine spacing, hub height optimisation, wake loss, energy yield assessment, P50 P90, net present cost, crane pad, cut and fill, wind farm access road, collector cable, wind farm battery",
+  "featureList": [
+    "Land drawn on the map, traced from OpenStreetMap, or loaded from KML or GeoJSON, with ground heights read from an open height map or your own survey",
+    "Turbine places, hub height and turbine type searched together for the lowest net present cost, or for the most MW under a cost you set",
+    "Wakes by two methods, so the loss shows as a range",
+    "Yearly energy as P50, P75 and P90, with every loss shown on its own",
+    "Wind from an open hourly record, scaled to your measured average speed, or from your own hourly file or a table by direction",
+    "Access roads and medium voltage circuits joined at the least cost, inside your limits for slope, bends and load",
+    "Crane pads turned and levelled so the cut fills the low side, with the volumes of every pad and road",
+    "A battery sized for the grid limit and the evening price, or none when none pays",
+    "Fourteen parts to place and move by hand, with checks for homes, roads, lines, tip height, spacing, slopes, circuits and the grid limit",
+    "The farm in 3D in three steps: raw land, cut and fill, finished",
+    "A plan and a cut and fill drawing on A0 to A3 sheets, as PDF and DXF, and tables as CSV",
+    "An energy yield report as PDF"
+  ],
+  "hasPart": [
+    {
+      "@type": "WebApplication",
+      "name": "Wind Farm Site Optimiser builder",
+      "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/builder/"
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to lay out a wind farm",
+      "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/guides/"
+    },
+    {
+      "@type": "CollectionPage",
+      "name": "The parts of a wind farm",
+      "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/components/"
+    }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Wind Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why does it ask for a measured wind speed?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because energy moves much more than the wind speed does. Without a speed of your own, the tool uses NASA POWER, an open record with one value for about 50 km of land. At one French farm we checked, that record alone gave 65 to 75% too much energy. So the yearly energy shows as a rough range, a third either way.\n\nType an average speed from a mast or a national wind map, with the height it was measured at, and the range narrows to about 15%. Which layout is better changes little, because every layout stands in the same wind."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use the drawings for construction?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. They are for concept work: a land search, a first budget, a talk with the network company or the council. The ground heights come from an open map with 30 m detail, not a survey, and the turbines are open reference machines, not a maker's. A real project needs a survey, ground tests, the maker's data and engineers who sign for them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it work on hills or by the sea?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The layout, the roads and the earthworks do. The energy needs your own wind there. Wind speeds up over a ridge and changes quickly near a coast, and the open record sees neither, so the tool shows no energy until you load an hourly record or type a table by direction.\n\nIt is made for farms on land. A farm at sea has no pads or roads, and its foundations and cables cost far more than the prices here."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How far from homes should turbines be?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Your state or council decides, and the rules differ widely. Victoria asks for the consent of owners within 1 km, for example, and Bavaria long asked for ten times the tip height. So the field starts empty. Type a distance in metres or in tip heights, mark the homes, and no turbine is placed closer.\n\nNoise and moving shadows are not worked out. Both need a study of their own before anyone promises a neighbour anything."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does net present cost mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Everything the farm costs over its life less everything it earns, in today's money. It adds the building, the yearly running and new battery cells, then takes off what the energy sells for. Money that moves later counts for less, by the discount rate you set.\n\nBelow zero, the farm earns more than it costs. The lowest figure is not always the most energy: the last 20 m of tower can cost more than it brings in."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/hero-3d.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<link rel="stylesheet" href="../shared.css?v=20261227">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container wfl">
+  <nav class="wfl-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="https://tool.adjiebrotots.com/">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+  </nav>
+
+  <main>
+    <section class="wfl-hero" aria-labelledby="wflTitle">
+      <div class="wfl-copy">
+        <h1 id="wflTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent2)" d="M8.5 21h7M12 11.2V21"/><path stroke="var(--accent)" d="M12 7.6V2M10.6 10.2l-4.9 2.9M13.4 10.2l4.9 2.9"/><circle stroke="var(--accent)" cx="12" cy="9.4" r="1.7"/></svg>Wind Farm Site Optimiser</h1>
+        <p class="wfl-lead">Draw your land, choose the grid connection, and find the turbine places and hub height with the lowest net present cost.</p>
+        <a class="btn-primary wfl-cta" href="builder/">Open Builder</a>
+        <p class="wfl-alt">or read <a href="guides/">the guide</a></p>
+      </div>
+      <!-- Pictures the tool drew of its Collgar Quick Start: _build/pictures.mjs -->
+      <figure class="wfl-stage">
+        <div class="wfl-shot wfl-3d"><img src="img/hero-3d.webp" width="1400" height="858" alt="The finished farm in 3D: turbines, their crane pads, the access road and the ground with its contours" fetchpriority="high"><span class="wfl-chip">3D in steps</span></div>
+        <div class="wfl-shot wfl-plan"><img src="img/hero-plan.webp" width="640" height="800" alt="Part of the plan: turbines and their circuits running to the grid connection, with homes, contours and the boundary" loading="lazy"><span class="wfl-chip">Plan</span></div>
+        <div class="wfl-shot wfl-earth"><img src="img/hero-earth.webp" width="760" height="514" alt="One crane pad on the cut and fill drawing, red where the ground is cut and blue where it is filled" loading="lazy"><span class="wfl-chip">Cut and fill</span></div>
+        <div class="wfl-shot wfl-report"><img src="img/hero-report.webp" width="700" height="529" alt="A page of the energy yield report: the energy left after each loss" loading="lazy"><span class="wfl-chip">Energy yield report</span></div>
+      </figure>
+    </section>
+
+    <ol class="wfl-steps" aria-label="How it works">
+      <li><span class="wfl-n" aria-hidden="true">1</span><div><h2>Draw the land</h2><p>Trace it on the map, place the grid connection, and check the homes and <span class="wfl-nb">no-go</span> ground.</p></div></li>
+      <li><span class="wfl-n" aria-hidden="true">2</span><div><h2>Pick and place</h2><p>Choose a turbine, a hub height and a battery, or let it try them all. Move any part by hand.</p></div></li>
+      <li><span class="wfl-n" aria-hidden="true">3</span><div><h2>Take the drawings</h2><p>The farm in 3D in three steps, a plan, a cut and fill drawing and an energy yield report.</p></div></li>
+    </ol>
+
+    <section class="card wfl-sec" aria-labelledby="wflParts">
+      <div class="wfl-head">
+        <h2 id="wflParts">What you can place</h2>
+        <!-- The count and the tiles are written by _build/pages.mjs from builder/js/parts/ -->
+        <a href="components/">All 14 parts →</a>
+      </div>
+      <!-- parts:start -->
+      <ul class="wfl-parts">
+        <li><a class="is-turb" href="components/wind-turbine/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="1.5"/><path d="M12 7V2M13.3 9.3l4.2 2.6M10.7 9.3 6.5 11.9M12 10v11M9 21h6"/></svg></span><b>Wind turbine</b></a></li>
+        <li><a class="is-turb" href="components/row-of-turbines/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 8v12M12 8v12M19 8v12"/></svg></span><b>Row of turbines</b></a></li>
+        <li><a class="is-turb" href="components/turbine-own-hub-height/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="10" r="2"/><circle cx="17" cy="5" r="2"/><path d="M7 12v9M17 7v14"/></svg></span><b>Turbine, own hub height</b></a></li>
+        <li><a class="is-grid" href="components/turbine-transformer/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="4.6"/><circle cx="12" cy="15" r="4.6"/><path d="M12 4.4V1.8M12 19.6v2.6"/></svg></span><b>Turbine transformer</b></a></li>
+        <li><a class="is-grid" href="components/switching-station/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M8 15.5l8-7"/></svg></span><b>Switching station</b></a></li>
+        <li><a class="is-grid" href="components/grid-connection/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 6.5 21M12 2.5 17.5 21M8.2 15.5h7.6M9.9 9.5h4.2M4.5 9.5h15M9.9 9.5l5.9 6M14.1 9.5l-5.9 6"/></svg></span><b>Grid connection</b></a></li>
+        <li><a class="is-batt" href="components/battery-yard/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="8" height="6.4" rx="1"/><rect x="13" y="4.5" width="8" height="6.4" rx="1"/><rect x="3" y="13.1" width="8" height="6.4" rx="1"/><rect x="13" y="13.1" width="8" height="6.4" rx="1"/></svg></span><b>Battery yard</b></a></li>
+        <li><a class="is-batt" href="components/battery-inverter/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7.5 12c1.5-3.6 3-3.6 4.5 0s3 3.6 4.5 0"/></svg></span><b>Battery inverter</b></a></li>
+        <li><a class="is-earth" href="components/crane-pad/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h13l-4 10h-13z"/></svg></span><b>Crane pad</b></a></li>
+        <li><a class="is-earth" href="components/foundation/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v7M14 4v7M7 14l3-3h4l3 3M4 18.5h16l-3-4.5H7z"/></svg></span><b>Foundation</b></a></li>
+        <li><a class="is-earth" href="components/access-road/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4.5 21M16 3l3.5 18M12 4v3M12 10.5v3M12 17v3"/></svg></span><b>Access road</b></a></li>
+        <li><a class="is-site" href="components/medium-voltage-cable/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h5l7-11h6"/></svg></span><b>Medium voltage cable</b></a></li>
+        <li><a class="is-site" href="components/wind-mast/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v15M5 6h14M8.5 21h7"/><circle cx="5" cy="5" r="1.7"/><circle cx="19" cy="5" r="1.7"/></svg></span><b>Wind mast</b></a></li>
+        <li><a class="is-site" href="components/fence-and-gate/"><span class="wfl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18M3 15h18M6 5v14M12 5v14M18 5v14"/></svg></span><b>Fence and gate</b></a></li>
+      </ul>
+      <!-- parts:end -->
+    </section>
+
+    <section class="card wfl-sec" aria-labelledby="wflHow">
+      <div class="wfl-head">
+        <h2 id="wflHow">The guide, step by step</h2>
+        <a href="guides/">The whole guide →</a>
+      </div>
+      <ul class="wfl-how">
+        <li><a href="guides/#land"><b>Draw the land</b><span>Boundary, homes, and ground to keep clear</span></a></li>
+        <li><a href="guides/#wind"><b>Give it your wind</b><span>Why a measured average speed matters most</span></a></li>
+        <li><a href="guides/#hub-height"><b>Choose the hub height</b><span>When a taller tower pays, and when it doesn’t</span></a></li>
+        <li><a href="guides/#results"><b>Read the results</b><span>Ranking first, then energy and its range</span></a></li>
+      </ul>
+    </section>
+
+    <!-- Display ad (Display 3): between the two content cards, below the hero and its Open Builder button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="card wfl-sec" aria-labelledby="wflChecks">
+      <div class="wfl-head">
+        <h2 id="wflChecks">Checked as you draw</h2>
+        <a href="guides/#checks-basis">How each check works →</a>
+      </div>
+      <ul class="wfl-checks">
+        <li><h3>Homes, roads and lines</h3><p>At least your distance from each</p></li>
+        <li><h3>Distance between turbines</h3><p>In rotor widths, more along the main wind</p></li>
+        <li><h3>Tip and ground clearance</h3><p>Under your height limit, clear of the ground</p></li>
+        <li><h3>Roads and pads</h3><p>Steepest slope, tightest bend, level pads</p></li>
+        <li><h3>Circuits</h3><p>Load of each cable, and every turbine joined</p></li>
+        <li><h3>Grid limit</h3><p>Output in every hour of the year</p></li>
+      </ul>
+    </section>
+
+    <section class="card wfl-sec" aria-labelledby="wflSure">
+      <div class="wfl-head"><h2 id="wflSure">How sure the numbers are</h2></div>
+      <ul class="wfl-sure">
+        <li><span>A ranking</span><h3>Which layout is better</h3><p>Holds even when the wind speed is wrong</p></li>
+        <li><span>±15%</span><h3>Yearly energy, with your measured speed</h3><p>Without one, only a rough range of a third either way</p></li>
+        <li><span>3.7 to 6.0%</span><h3>Lost to wakes, for the example</h3><p>A range from two methods</p></li>
+      </ul>
+    </section>
+
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <details>
+      <summary><h3>Why does it ask for a measured wind speed?</h3></summary>
+      <p>Because energy moves much more than the wind speed does. Without a speed of your own, the tool uses NASA POWER, an open record with one value for about 50 km of land. At one French farm we checked, that record alone gave 65 to 75% too much energy. So the yearly energy shows as a rough range, a third either way.</p>
+      <p>Type an average speed from a mast or a national wind map, with the height it was measured at, and the range narrows to about 15%. Which layout is better changes little, because every layout stands in the same wind.</p>
+    </details>
+    <details>
+      <summary><h3>Can I use the drawings for construction?</h3></summary>
+      <p>No. They are for concept work: a land search, a first budget, a talk with the network company or the council. The ground heights come from an open map with 30 m detail, not a survey, and the turbines are open reference machines, not a maker's. A real project needs a survey, ground tests, the maker's data and engineers who sign for them.</p>
+    </details>
+    <details>
+      <summary><h3>Does it work on hills or by the sea?</h3></summary>
+      <p>The layout, the roads and the earthworks do. The energy needs your own wind there. Wind speeds up over a ridge and changes quickly near a coast, and the open record sees neither, so the tool shows no energy until you load an hourly record or type a table by direction.</p>
+      <p>It is made for farms on land. A farm at sea has no pads or roads, and its foundations and cables cost far more than the prices here.</p>
+    </details>
+    <details>
+      <summary><h3>How far from homes should turbines be?</h3></summary>
+      <p>Your state or council decides, and the rules differ widely. Victoria asks for the consent of owners within 1 km, for example, and Bavaria long asked for ten times the tip height. So the field starts empty. Type a distance in metres or in tip heights, mark the homes, and no turbine is placed closer.</p>
+      <p>Noise and moving shadows are not worked out. Both need a study of their own before anyone promises a neighbour anything.</p>
+    </details>
+    <details>
+      <summary><h3>What does net present cost mean?</h3></summary>
+      <p>Everything the farm costs over its life less everything it earns, in today's money. It adds the building, the yearly running and new battery cells, then takes off what the energy sells for. Money that moves later counts for less, by the discount rate you set.</p>
+      <p>Below zero, the farm earns more than it costs. The lowest figure is not always the most energy: the last 20 m of tower can cost more than it brings in.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="wfl-made">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="wfl-flag">
+      <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips. -->
+<script src="../shared.js?v=20261225" defer></script>
+<script src="abbr.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Found a windy spot for your farm? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

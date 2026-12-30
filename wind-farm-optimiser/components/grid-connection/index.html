@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<!-- Written by wind-farm-optimiser/_build/pages.mjs: change the words in parts-content.mjs, then run it. -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wind Farm Grid Connection: MW Limit, Place and DXF Drawing</title>
+<meta name="description" content="How the grid connection point and its MW limit shape a wind farm layout, with a free DXF plan and elevation of a connection yard.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/wind-farm-optimiser/components/grid-connection/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wind Farm Grid Connection: MW Limit, Place and DXF Drawing">
+<meta property="og:description" content="How the grid connection point and its MW limit shape a wind farm layout, with a free DXF plan and elevation of a connection yard.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/wind-farm-optimiser/components/grid-connection/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wind Farm Site Optimiser, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wind Farm Grid Connection: MW Limit, Place and DXF Drawing">
+<meta name="twitter:description" content="How the grid connection point and its MW limit shape a wind farm layout, with a free DXF plan and elevation of a connection yard.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/wind-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Wind Farm Grid Connection: MW Limit, Place and DXF Drawing",
+  "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/components/grid-connection/",
+  "description": "How the grid connection point and its MW limit shape a wind farm layout, with a free DXF plan and elevation of a connection yard.",
+  "inLanguage": "en",
+  "dateModified": "2026-12-30",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Wind Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Wind Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Parts",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/components/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "Grid connection",
+      "item": "https://tool.adjiebrotots.com/wind-farm-optimiser/components/grid-connection/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Who decides the MW limit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The network owner, in a connection study. Until there is one, use the figure in your enquiry and test a few lower ones: the net present cost shows how much each MW is worth."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is its cost empty?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Because no typical figure would help. A line of a few kilometres and a new bay can cost more than ten turbines’ foundations, or almost nothing beside an existing substation. Type the figure from the network owner’s offer when it comes."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../../wind-farm-optimiser/components/components.css">
+</head>
+<body class="light" data-part="grid-connection">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd wp wp-grid">
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← All parts</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../../wind-farm-optimiser/builder/">Open Builder</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero wp-hero">
+      <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 6.5 21M12 2.5 17.5 21M8.2 15.5h7.6M9.9 9.5h4.2M4.5 9.5h15M9.9 9.5l5.9 6M14.1 9.5l-5.9 6"/></svg>Grid connection</h1>
+      <p class="gd-lead">The one place where the farm meets the grid, inside the land or outside it.</p>
+    </header>
+
+    <section class="card gd-sec" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">What it is</h2>
+      <div class="wp-what">
+        <div class="wp-prose">
+          <p>Every road and every cable circuit starts here, so its place moves the layout more than any other single choice. It can stand inside the boundary, on it, or away from it, where the line or the substation already is.</p>
+          <p>Its MW limit is the most the farm may send out. A farm may hold more MW of turbines than that, because all of them rarely run at full power together. The hours when they do are held back, or taken by a battery.</p>
+        </div>
+        <aside class="wp-onplan" aria-label="On the plan">
+          <span class="wp-l">On the plan</span>
+          <svg class="wp-mark" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path class="rd" d="M2 40L52 58"/><path class="cb" d="M2 40L52 58"/><path class="rd" d="M20 116L56 64"/><path class="cb" d="M20 116L56 64"/><rect class="grid" x="50" y="50" width="20" height="20"/><path class="out" d="M70 60H118"/></svg>
+          <p>A square marker, with the circuits running into it</p>
+        </aside>
+      </div>
+      <figure class="wp-fig">
+        <div class="wp-frame"><svg class="wp-place" viewBox="0 0 1110 292" role="img" aria-label="Grid connection, in green, in a wind farm seen from the side"><path class="gr" d="M8 232H1102"/><g class="pl"><path class="ln" d="M660 215H906M660 232V213M673 232V213M686 232V213M699 232V213M712 232V213M725 232V213M738 232V213M751 232V213M764 232V213M777 232V213M790 232V213M803 232V213M816 232V213M829 232V213M842 232V213M855 232V213M868 232V213M881 232V213M894 232V213"/></g><g class="pl"><path class="ln" d="M62 232V127M54 180h16M54 154h16M54 127h16"/><path class="ln thin" d="M62 195L15 232M62 161L15 232M62 129L15 232M62 195L109 232M62 161L109 232M62 129L109 232"/></g><g class="pl"><path d="M190 246v-3L205 236V232h10v4l15 7v3Z"/></g><g class="pl"><path d="M450 246v-3L465 236V232h10v4l15 7v3Z"/></g><g class="pl"><path class="ln dash" d="M234 254H702"/></g><g class="pl"><path class="ln thick" d="M218 231H372M510 231H640"/></g><g class="pl"><path d="M114 232v-5h72v5Z"/></g><g class="pl"><path d="M374 232v-5h72v5Z"/></g><g class="pl"><path d="M207.2 232L208.2 92h3.6L212.8 232Z"/><path d="M208.8 90.5L214.4 73L240 9.3L240.6 9.5L218.1 74.4L211.8 91.6Z"/><path d="M211.9 91.7L224.3 105.3L266.7 159.3L266.2 159.7L221.2 107.9L209.4 93.8Z"/><path d="M209.3 93.7L191.3 97.7L123.4 107.4L123.3 106.8L190.7 93.8L208.7 90.6Z"/><circle cx="210" cy="92" r="3.4"/></g><g class="pl"><path d="M467.2 232L468.2 92h3.6L472.8 232Z"/><path d="M469.8 90.1L483.7 78.1L538.8 37.1L539.2 37.6L486.2 81.2L471.8 92.6Z"/><path d="M471.7 92.8L475.2 110.8L483.1 179L482.5 179.1L471.3 111.4L468.6 93.2Z"/><path d="M468.5 93.1L451.1 87.1L388.1 59.8L388.3 59.3L452.6 83.4L469.7 90.1Z"/><circle cx="470" cy="92" r="3.4"/></g><g class="pl"><rect x="485" y="218" width="20" height="14"/><path class="ln thin" d="M495 232v-14"/></g><g class="pl"><rect x="676" y="210" width="60" height="22"/><rect x="673" y="207" width="66" height="3"/></g><g class="pl"><rect x="772" y="218" width="17" height="14"/><rect x="792" y="218" width="17" height="14"/><rect x="812" y="218" width="17" height="14"/><rect x="832" y="218" width="17" height="14"/><rect x="852" y="218" width="17" height="14"/></g><g class="pl"><rect x="874" y="219" width="14" height="13"/></g><g class="pl is-on"><path class="ln" d="M948 232l6-74M966 232l-6-74M1006 232l6-74M1024 232l-6-74M950 158h72M950 165h72M950 212l15-16M964 212l-12-16M1008 212l14-16M1022 212l-12-16"/><rect x="974" y="212" width="24" height="20"/><path class="ln thin" d="M986 212V162M960 161Q1050 172 1100 136M1010 161Q1070 170 1100 154"/></g><text x="706" y="192" text-anchor="middle" class="">Switching station</text><text x="820" y="192" text-anchor="middle" class="">Battery yard</text><text x="985" y="140" text-anchor="middle" class="is-on">Grid connection</text></svg></div>
+        <figcaption>Where it stands, in green. The turbines are to scale; what stands on the ground is drawn larger.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card wp-out" id="outline" aria-labelledby="out-h">
+      <div>
+        <h2 id="out-h">Its outline</h2>
+        <div class="wp-pair">
+          <div class="wp-drawbox" id="wpDraw"><svg class="wp-draw" viewBox="0 0 680 402" role="img" aria-label="Outline of the grid connection"><path class="o f1" d="M149.6 253.3L492.4 253.3L492.4 28L149.6 28Z"/><path class="o is-fence" d="M153.3 249.6L488.7 249.6L488.7 31.7L153.3 31.7Z"/><path class="o f2" d="M164.3 214.1L242.6 214.1L242.6 179.8L164.3 179.8Z"/><text x="203.5" y="199.9" text-anchor="middle">Switch room</text><path class="o" d="M307.5 196.6L354.1 196.6L354.1 159.8L307.5 159.8Z"/><path class="o f2" d="M315.1 186.7L346.5 186.7L346.5 170L315.1 170Z"/><text x="330.8" y="212.1" text-anchor="middle">Transformer</text><path class="o" d="M448.3 223.9L448.3 57.4" style="stroke-width:6.9"/><text x="440.5" y="49.5" text-anchor="middle">Gantry</text><path class="o is-thin" d="M330.8 174.9L423.8 155.3L492.4 155.3"/><path class="o is-thin" d="M330.8 174.9L423.8 140.6L492.4 140.6"/><path class="o is-thin" d="M330.8 174.9L423.8 125.9L492.4 125.9"/><path class="o is-dim" d="M149.6 275.3L303 275.3"/><path class="o is-dim" d="M339 275.3L492.4 275.3"/><path class="o is-dim" d="M149.6 280.3L149.6 270.3"/><path class="o is-dim" d="M492.4 280.3L492.4 270.3"/><text class="is-b" x="321" y="279.8" text-anchor="middle">70 m</text><path class="o is-dim" d="M519.4 253.3L519.4 151.6"/><path class="o is-dim" d="M519.4 129.6L519.4 28"/><path class="o is-dim" d="M524.4 253.3L514.4 253.3"/><path class="o is-dim" d="M524.4 28L514.4 28"/><text class="is-b" x="519.4" y="145.1" text-anchor="middle">46 m</text><text class="is-name" x="321" y="13" text-anchor="middle">Plan</text><path class="o is-ground" d="M130 394L512 394"/><path class="o is-mesh" d="M153.3 394L488.7 394L488.7 382.2L153.3 382.2Z"/><path class="o" d="M153.3 394L153.3 381.8"/><path class="o" d="M167.9 394L167.9 381.8"/><path class="o" d="M182.4 394L182.4 381.8"/><path class="o" d="M197 394L197 381.8"/><path class="o" d="M211.6 394L211.6 381.8"/><path class="o" d="M226.2 394L226.2 381.8"/><path class="o" d="M240.8 394L240.8 381.8"/><path class="o" d="M255.4 394L255.4 381.8"/><path class="o" d="M270 394L270 381.8"/><path class="o" d="M284.5 394L284.5 381.8"/><path class="o" d="M299.1 394L299.1 381.8"/><path class="o" d="M313.7 394L313.7 381.8"/><path class="o" d="M328.3 394L328.3 381.8"/><path class="o" d="M342.9 394L342.9 381.8"/><path class="o" d="M357.5 394L357.5 381.8"/><path class="o" d="M372 394L372 381.8"/><path class="o" d="M386.6 394L386.6 381.8"/><path class="o" d="M401.2 394L401.2 381.8"/><path class="o" d="M415.8 394L415.8 381.8"/><path class="o" d="M430.4 394L430.4 381.8"/><path class="o" d="M445 394L445 381.8"/><path class="o" d="M459.6 394L459.6 381.8"/><path class="o" d="M474.1 394L474.1 381.8"/><path class="o" d="M488.7 394L488.7 381.8"/><path class="o f2" d="M164.3 394L242.6 394L242.6 376.4L164.3 376.4Z"/><path class="o f2" d="M315.1 392L346.5 392L346.5 375.4L315.1 375.4Z"/><path class="o" d="M323 375.4L323 363.6"/><path class="o" d="M330.8 375.4L330.8 363.6"/><path class="o" d="M338.6 375.4L338.6 363.6"/><path class="o is-thin" d="M444.9 394L446.4 335.2L450.3 335.2L451.8 394Z"/><path class="o is-thin" d="M445.4 394L451.3 386.7"/><path class="o is-thin" d="M451.3 386.7L445.4 379.3"/><path class="o is-thin" d="M445.4 379.3L451.3 372"/><path class="o is-thin" d="M451.3 372L445.4 364.6"/><path class="o is-thin" d="M445.4 364.6L451.3 357.3"/><path class="o is-thin" d="M451.3 357.3L445.4 349.9"/><path class="o is-thin" d="M445.4 349.9L451.3 342.6"/><path class="o is-thin" d="M451.3 342.6L445.4 335.2"/><path class="o" d="M423.8 394L423.8 366.6"/><path class="o is-thin" d="M330.8 363.6L423.8 366.6L448.3 340.1L512 333.3"/><path class="o is-dim" d="M539 394L539 375.6"/><path class="o is-dim" d="M539 353.6L539 335.2"/><path class="o is-dim" d="M544 394L534 394"/><path class="o is-dim" d="M544 335.2L534 335.2"/><text class="is-b" x="539" y="369.1" text-anchor="middle">12 m</text><text class="is-name" x="321" y="318.3" text-anchor="middle">Front</text></svg></div>
+        </div>
+      </div>
+      <div class="wp-get">
+        <h2>Take the drawing</h2>
+        <p class="wp-dims" id="wpDims" aria-live="polite">70 × 46 m yard, 12 m gantry</p>
+        <button class="btn-primary" type="button" id="wpDxf">⬇ DXF drawing</button>
+        <p class="wp-note" id="wpMsg" role="status">In metres, to insert at 1:1. Dimensions are typical. Check them against the maker’s own drawing.</p>
+      </div>
+    </section>
+
+    <section class="card gd-sec" id="set" aria-labelledby="set-h">
+      <h2 id="set-h">What you can set</h2>
+      <div class="gd-table-wrap"><table class="gd-table wp-set">
+        <thead><tr><th>Figure</th><th>Default</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Limit</th><td data-l="Default">You set it</td><td data-l="What it does">The most MW the grid takes</td></tr>
+          <tr><th scope="row">Voltage</th><td data-l="Default">220 kV</td><td data-l="What it does">Printed on the drawings</td></tr>
+          <tr><th scope="row">Cost of the connection</th><td data-l="Default">Not counted</td><td data-l="What it does">Added to the build cost. The page says so while it is missing</td></tr>
+          <tr><th scope="row">Easting and northing</th><td data-l="Default">Where you placed it</td><td data-l="What it does">Its place in metres</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="wp-faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary><h3>Who decides the MW limit?</h3></summary><p>The network owner, in a connection study. Until there is one, use the figure in your enquiry and test a few lower ones: the net present cost shows how much each MW is worth.</p></details>
+      <details><summary><h3>Why is its cost empty?</h3></summary><p>Because no typical figure would help. A line of a few kilometres and a new bay can cost more than ten turbines’ foundations, or almost nothing beside an existing substation. Type the figure from the network owner’s offer when it comes.</p></details>
+    </section>
+
+    <section class="wp-more" aria-labelledby="more-h">
+      <h2 id="more-h">More parts</h2>
+      <ul class="wp-tiles">
+        <li><a class="wp-grid" href="../switching-station/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M8 15.5l8-7"/></svg></span><b>Switching station</b></a></li>
+        <li><a class="wp-site" href="../medium-voltage-cable/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h5l7-11h6"/></svg></span><b>Medium voltage cable</b></a></li>
+        <li><a class="wp-batt" href="../battery-yard/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="8" height="6.4" rx="1"/><rect x="13" y="4.5" width="8" height="6.4" rx="1"/><rect x="3" y="13.1" width="8" height="6.4" rx="1"/><rect x="13" y="13.1" width="8" height="6.4" rx="1"/></svg></span><b>Battery yard</b></a></li>
+        <li><a class="wp-batt" href="../battery-inverter/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7.5 12c1.5-3.6 3-3.6 4.5 0s3 3.6 4.5 0"/></svg></span><b>Battery inverter</b></a></li>
+        <li><a class="wp-site" href="../fence-and-gate/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18M3 15h18M6 5v14M12 5v14M18 5v14"/></svg></span><b>Fence and gate</b></a></li>
+        <li><a class="wp-earth" href="../access-road/"><span class="wp-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4.5 21M16 3l3.5 18M12 4v3M12 10.5v3M12 17v3"/></svg></span><b>Access road</b></a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../../../dropdown.js" defer></script>
+<script src="../../../shared.js?v=20261225" defer></script>
+<script src="../../../wind-farm-optimiser/abbr.js" defer></script>
+<script type="module" src="../component.js"></script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Power goes out, coffee comes in!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
