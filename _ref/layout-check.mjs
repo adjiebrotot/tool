@@ -105,6 +105,26 @@ const STATES = {
     ['Sheets', p => p.evaluate(() => { window.SDB.select(null); document.querySelector('.ctrl-tab[data-tab="sheets"]').click(); })],
     ['Drawing style', p => p.evaluate(() => window.SDB.openDrawStyle())]
   ],
+  'solar-farm-optimiser/builder/': [
+    ['Merredin', async p => { await p.waitForFunction(() => window.SFApp); await p.evaluate(async () => { document.querySelector('#fkStart [data-close]')?.click(); await window.SFApp.quick('merredin'); }); await p.waitForFunction(() => window.SFApp.S.fig?.pdc && !window.SFApp.S.busy); }],
+    ...['money', 'checks', 'sheets', 'design'].map(t => ['Tab ' + t, p => p.evaluate(t => document.querySelector('.ctrl-tab[data-tab="' + t + '"]').click(), t)]),
+    ['A revenue line', p => p.evaluate(() => document.getElementById('lineAdd').click())],
+    ['The price by hour and month', p => p.evaluate(() => { document.querySelector('#fkAsk [data-close]').click(); document.getElementById('shapeBtn').click(); })],
+    // One of every part and every piece of earthworks, each selected in turn
+    ['Selected', async p => {
+      const ids = await p.evaluate(async () => {
+        document.querySelector('#fkAsk [data-close]').click();
+        const { PARTS } = await import('./js/parts/index.js'), S = window.SFApp.S; let x = 0;
+        for (const q of PARTS) if (q.kind !== 'grid') { x += 60; S.doc.parts.push({ id: 'z' + q.kind, kind: q.kind, ...(q.make ? q.make(S) : {}), ...(['road', 'cable', 'fence'].includes(q.kind) ? { line: [[x, 0], [x, 80]] } : { x, y: 0 }) }); }
+        const r = [[-600, 0], [-500, 0], [-500, 80], [-600, 80]];
+        for (const [k, o] of Object.entries({ level: { r, auto: true }, slope: { r, fall: 2, dir: 0 }, shift: { r, by: 0.5 }, road: { line: [[-600, 0], [-500, 0]], width: 5, steepest: 8 }, drain: { r, depth: 1 }, lock: { r } })) S.doc.works.push({ id: 'y' + k, kind: k, ...o });
+        S.doc.next = 900; (await import('./js/state.js')).changed('check');
+        return [...S.doc.parts.filter(q => q.id[0] === 'z'), ...S.doc.works].map(q => q.id).concat('g');
+      });
+      await p.waitForTimeout(1500); await p.evaluate(() => { const d = document.querySelector('.fk-side'); if (d) d.classList.remove('is-folded'); });
+      return ids.map(id => ['Selected ' + id, q => q.evaluate(async id => (await import('./js/state.js')).choose(id), id), 0]);
+    }]
+  ],
   'wind-farm-optimiser/builder/': [
     ['Design', async p => { await p.waitForFunction(() => window.WindFarm?.started); await p.evaluate(async () => { const W = window.WindFarm; W.closeDialog(); await W.openQuick('collgar', true); W.d.battery.mode = 'set'; W.changed(); }); await p.waitForFunction(() => window.WindFarm.E.R && !window.WindFarm.E.busy); }],
     ['Design, two hub heights, a typed goal', p => p.evaluate(() => { const W = window.WindFarm; W.d.hubs.two = true; W.d.goal.kind = 'most'; W.changed(); })],
@@ -127,7 +147,7 @@ const STATES = {
   'capacity-expansion-planner/': [['Technologies open', p => p.evaluate(() => { document.querySelector('.ctrl-tab[data-tab="tech"]').click(); for (const b of document.querySelectorAll('.tech-toggle')) b.click(); })]]
 };
 // A drawing the reader pans and zooms is a window on it: what runs past its edge is not cut
-const WINDOWS = '.sdb-stage, .sdb-ds-whole, .sdb-ds-detail, [data-pan]';
+const WINDOWS = '.fk-stage, .sdb-stage, .sdb-ds-whole, .sdb-ds-detail, [data-pan]';
 
 let pass = 0;
 const bad = new Map();

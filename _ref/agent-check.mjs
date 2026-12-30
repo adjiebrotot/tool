@@ -481,7 +481,8 @@ try {
       check('A8', `${P.page} has the hidden pointer to its reference, unseen on the page`, !!live.card && live.card.hidden,
         !live.card ? 'no #agentHelp' : 'it is visible');
       const T = TOOLS.find(T => T.tool === toolOf(P.page));
-      check('A1', `llms.txt lists ${T ? aiUrl(T) : P.page}`, !!T && llmsSec.includes(`- ${T.name}: ${aiUrl(T)} `), '');
+      if (T && T.unlisted) check('A1', `llms.txt leaves out ${aiUrl(T)}, which is unlisted until its release`, !llmsSec.includes(aiUrl(T)), 'it is listed');
+      else check('A1', `llms.txt lists ${T ? aiUrl(T) : P.page}`, !!T && llmsSec.includes(`- ${T.name}: ${aiUrl(T)} `), '');
     }
 
     /* ── A2 (and H, A6): every kept link ── */

@@ -1,0 +1,1929 @@
+{
+ "skill": "brotools-solar-farm-optimiser",
+ "tool": "Solar Farm Site Optimiser",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "solar-farm-optimiser/builder",
+   "url": "/solar-farm-optimiser/builder/",
+   "base": "https://tool.adjiebrotots.com/solar-farm-optimiser/builder/",
+   "lang": "en",
+   "title": "Solar Farm Site Optimiser",
+   "reference": "references/solar-farm-optimiser-builder.md",
+   "decides": "The solar farm layout with the best net present cost on a real piece of land: row spacing, panel to grid ratio, panel, mounting, inverter, battery and earthworks, with every table, station, cable and road placed on the ground, the energy worked out hour by hour from that place's weather, and the drawings and yield report to go with it.",
+   "important": [
+    "gridMW",
+    "gridKV",
+    "priceDay",
+    "priceEve",
+    "goal",
+    "panelMW",
+    "panel",
+    "mount",
+    "inv",
+    "battery",
+    "dig",
+    "cLand",
+    "rent",
+    "rate",
+    "life"
+   ],
+   "fields": [
+    {
+     "key": "clearEdge",
+     "label": "Clear of the boundary",
+     "group": "Design: Limits on the ground",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "15"
+    },
+    {
+     "key": "steepTrack",
+     "label": "Steepest for trackers",
+     "group": "Design: Limits on the ground",
+     "kind": "number",
+     "unit": "%",
+     "min": 1,
+     "max": 60,
+     "default": "15"
+    },
+    {
+     "key": "steepFixed",
+     "label": "Steepest for fixed",
+     "group": "Design: Limits on the ground",
+     "kind": "number",
+     "unit": "%",
+     "min": 1,
+     "max": 60,
+     "default": "25"
+    },
+    {
+     "key": "gridMW",
+     "label": "Limit",
+     "group": "Design: Grid connection",
+     "kind": "number",
+     "unit": "MW",
+     "min": 0.1,
+     "max": 5000,
+     "default": "100",
+     "important": true
+    },
+    {
+     "key": "gridKV",
+     "label": "Voltage",
+     "group": "Design: Grid connection",
+     "kind": "number",
+     "unit": "kV",
+     "min": 1,
+     "max": 1000,
+     "default": "132",
+     "important": true
+    },
+    {
+     "key": "clrPower",
+     "label": "Power line",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "30"
+    },
+    {
+     "key": "clrRoad",
+     "label": "Road",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "10"
+    },
+    {
+     "key": "clrRail",
+     "label": "Railway",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "20"
+    },
+    {
+     "key": "clrWater",
+     "label": "Water",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "20"
+    },
+    {
+     "key": "clrTrees",
+     "label": "Trees, scrub",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "10"
+    },
+    {
+     "key": "clrReserve",
+     "label": "Reserve",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "0"
+    },
+    {
+     "key": "clrBuilding",
+     "label": "Building",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "20"
+    },
+    {
+     "key": "clrBuilt",
+     "label": "Houses, works",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 500,
+     "default": "20"
+    },
+    {
+     "key": "wxYear",
+     "label": "Weather year",
+     "group": "Design",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "2025",
+       "label": "2025"
+      },
+      {
+       "value": "2024",
+       "label": "2024"
+      },
+      {
+       "value": "2023",
+       "label": "2023"
+      },
+      {
+       "value": "2022",
+       "label": "2022"
+      },
+      {
+       "value": "2021",
+       "label": "2021"
+      },
+      {
+       "value": "2020",
+       "label": "2020"
+      },
+      {
+       "value": "2019",
+       "label": "2019"
+      },
+      {
+       "value": "2018",
+       "label": "2018"
+      },
+      {
+       "value": "2017",
+       "label": "2017"
+      },
+      {
+       "value": "2016",
+       "label": "2016"
+      },
+      {
+       "value": "2015",
+       "label": "2015"
+      },
+      {
+       "value": "2014",
+       "label": "2014"
+      },
+      {
+       "value": "2013",
+       "label": "2013"
+      },
+      {
+       "value": "2012",
+       "label": "2012"
+      },
+      {
+       "value": "2011",
+       "label": "2011"
+      },
+      {
+       "value": "2010",
+       "label": "2010"
+      },
+      {
+       "value": "2009",
+       "label": "2009"
+      },
+      {
+       "value": "2008",
+       "label": "2008"
+      },
+      {
+       "value": "2007",
+       "label": "2007"
+      },
+      {
+       "value": "2006",
+       "label": "2006"
+      },
+      {
+       "value": "2005",
+       "label": "2005"
+      },
+      {
+       "value": "2004",
+       "label": "2004"
+      },
+      {
+       "value": "2003",
+       "label": "2003"
+      },
+      {
+       "value": "2002",
+       "label": "2002"
+      },
+      {
+       "value": "2001",
+       "label": "2001"
+      }
+     ],
+     "default": "2025"
+    },
+    {
+     "key": "goal",
+     "label": "Find",
+     "group": "Design: Goal",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "set",
+       "label": "Best cost at a set MW"
+      },
+      {
+       "value": "most",
+       "label": "Most MW that pays"
+      }
+     ],
+     "default": "set",
+     "important": true
+    },
+    {
+     "key": "panelMW",
+     "label": "Panels",
+     "group": "Design: Goal",
+     "kind": "number",
+     "unit": "MW",
+     "min": 0.1,
+     "max": 10000,
+     "default": "120",
+     "important": true
+    },
+    {
+     "key": "count",
+     "label": "Hold",
+     "group": "Design: Goal",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "ac",
+       "label": "Grid MW"
+      },
+      {
+       "value": "dc",
+       "label": "Panel MW"
+      }
+     ],
+     "default": "ac"
+    },
+    {
+     "key": "goalLimit",
+     "label": "Net present cost up to",
+     "group": "Design: Goal",
+     "kind": "number",
+     "unit": "US$M",
+     "min": -100000,
+     "max": 100000,
+     "default": "0"
+    },
+    {
+     "key": "capOn",
+     "label": "Stay within the grid limit",
+     "group": "Design: Goal",
+     "kind": "checkbox",
+     "default": true
+    },
+    {
+     "key": "panel",
+     "label": "Panel",
+     "group": "Design: Technology",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "one",
+       "label": "One-sided"
+      },
+      {
+       "value": "two",
+       "label": "Two-sided"
+      },
+      {
+       "value": "thin",
+       "label": "Thin film"
+      },
+      {
+       "value": "own",
+       "label": "My panel"
+      },
+      {
+       "value": "all",
+       "label": "Try all"
+      }
+     ],
+     "default": "one",
+     "important": true
+    },
+    {
+     "key": "mount",
+     "label": "Mounting",
+     "group": "Design: Technology",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "track",
+       "label": "Tracker"
+      },
+      {
+       "value": "fixed",
+       "label": "Fixed"
+      },
+      {
+       "value": "ew",
+       "label": "East-west"
+      },
+      {
+       "value": "all",
+       "label": "Try all"
+      }
+     ],
+     "default": "track",
+     "important": true
+    },
+    {
+     "key": "inv",
+     "label": "Inverter",
+     "group": "Design: Technology",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "central",
+       "label": "Central"
+      },
+      {
+       "value": "string",
+       "label": "String"
+      },
+      {
+       "value": "all",
+       "label": "Try both"
+      }
+     ],
+     "default": "central",
+     "important": true
+    },
+    {
+     "key": "battery",
+     "label": "Battery",
+     "group": "Design: Technology",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "none",
+       "label": "None"
+      },
+      {
+       "value": "set",
+       "label": "Set size"
+      },
+      {
+       "value": "best",
+       "label": "Best size"
+      }
+     ],
+     "default": "none",
+     "important": true
+    },
+    {
+     "key": "batMW",
+     "label": "Power",
+     "group": "Design: Technology",
+     "kind": "number",
+     "unit": "MW",
+     "min": 0.1,
+     "max": 5000,
+     "default": "25"
+    },
+    {
+     "key": "batH",
+     "label": "Hours",
+     "group": "Design: Technology",
+     "kind": "number",
+     "unit": "h",
+     "min": 0.5,
+     "max": 24,
+     "default": "4"
+    },
+    {
+     "key": "batPlace",
+     "label": "Beside",
+     "group": "Design: Technology",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "best",
+       "label": "Try both"
+      },
+      {
+       "value": "inv",
+       "label": "Inverters"
+      },
+      {
+       "value": "grid",
+       "label": "Grid"
+      }
+     ],
+     "default": "inv"
+    },
+    {
+     "key": "albedo",
+     "label": "Light the ground reflects",
+     "group": "Design: Technology",
+     "kind": "number",
+     "unit": "%",
+     "min": 10,
+     "max": 80,
+     "default": "20"
+    },
+    {
+     "key": "cover",
+     "label": "Ground covered",
+     "group": "Design: Layout",
+     "kind": "number",
+     "unit": "%",
+     "min": 10,
+     "max": 90,
+     "default": "28"
+    },
+    {
+     "key": "tilt",
+     "label": "Tilt",
+     "group": "Design: Layout",
+     "kind": "number",
+     "unit": "°",
+     "min": 0,
+     "max": 60,
+     "default": "20"
+    },
+    {
+     "key": "slopes",
+     "label": "Trackers turn",
+     "group": "Design: Layout",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "flat",
+       "label": "As if flat"
+      },
+      {
+       "value": "slope",
+       "label": "Allowing for slope"
+      }
+     ],
+     "default": "flat"
+    },
+    {
+     "key": "lockCover",
+     "label": "Hold this spacing",
+     "group": "Design: Layout",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "lockRatio",
+     "label": "Hold this panel to grid ratio",
+     "group": "Design: Layout",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "lockTilt",
+     "label": "Hold this tilt",
+     "group": "Design: Layout",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "dig",
+     "label": "Optimise the cut and fill",
+     "group": "Design: Ground",
+     "kind": "checkbox",
+     "default": false,
+     "important": true
+    },
+    {
+     "key": "digRule",
+     "label": "Rule",
+     "group": "Design: Ground",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "cost",
+       "label": "Best for cost"
+      },
+      {
+       "value": "even",
+       "label": "Even blocks"
+      }
+     ],
+     "default": "cost"
+    },
+    {
+     "key": "leave",
+     "label": "Leave alone, up to",
+     "group": "Design: Ground",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 1,
+     "default": "0.1"
+    },
+    {
+     "key": "tabL",
+     "label": "Length",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 2,
+     "max": 200,
+     "default": "41"
+    },
+    {
+     "key": "tabW",
+     "label": "Width",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0.5,
+     "max": 10,
+     "default": "2.38"
+    },
+    {
+     "key": "tabKW",
+     "label": "Power",
+     "group": "Design",
+     "kind": "number",
+     "unit": "kW",
+     "min": 0.1,
+     "max": 500,
+     "default": "21"
+    },
+    {
+     "key": "tabRows",
+     "label": "Rows of panels on a fixed table",
+     "group": "Design",
+     "kind": "number",
+     "min": 1,
+     "max": 4,
+     "step": 1,
+     "default": "1"
+    },
+    {
+     "key": "rowGap",
+     "label": "Gap in a pair",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 50,
+     "default": "4"
+    },
+    {
+     "key": "rowRoad",
+     "label": "Road between pairs",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 50,
+     "default": "8"
+    },
+    {
+     "key": "rowBlock",
+     "label": "Rows in a block",
+     "group": "Design",
+     "kind": "number",
+     "unit": "rows",
+     "min": 2,
+     "max": 500,
+     "step": 1,
+     "default": "28"
+    },
+    {
+     "key": "blockRoad",
+     "label": "Extra road after it",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 50,
+     "default": "6"
+    },
+    {
+     "key": "turnMax",
+     "label": "Trackers turn up to",
+     "group": "Design",
+     "kind": "number",
+     "unit": "°",
+     "min": 20,
+     "max": 90,
+     "default": "60"
+    },
+    {
+     "key": "postN",
+     "label": "Posts a table",
+     "group": "Design",
+     "kind": "number",
+     "min": 2,
+     "max": 20,
+     "step": 1,
+     "default": "5"
+    },
+    {
+     "key": "postGap",
+     "label": "Spacing",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 1,
+     "max": 30,
+     "default": "9"
+    },
+    {
+     "key": "postLo",
+     "label": "Shortest",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0.3,
+     "max": 6,
+     "default": "1.4"
+    },
+    {
+     "key": "postUsual",
+     "label": "Usual",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0.3,
+     "max": 6,
+     "default": "1.7"
+    },
+    {
+     "key": "postHi",
+     "label": "Longest",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 0.3,
+     "max": 8,
+     "default": "2"
+    },
+    {
+     "key": "climbMax",
+     "label": "Climb along a table, up to",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 30,
+     "default": "15"
+    },
+    {
+     "key": "stMW",
+     "label": "Station",
+     "group": "Design",
+     "kind": "number",
+     "unit": "MW",
+     "min": 0.1,
+     "max": 20,
+     "default": "5"
+    },
+    {
+     "key": "circuitMW",
+     "label": "Circuit limit",
+     "group": "Design",
+     "kind": "number",
+     "unit": "MW",
+     "min": 1,
+     "max": 200,
+     "default": "30"
+    },
+    {
+     "key": "padL",
+     "label": "Pad length",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 5,
+     "max": 100,
+     "default": "28"
+    },
+    {
+     "key": "padW",
+     "label": "Pad width",
+     "group": "Design",
+     "kind": "number",
+     "unit": "m",
+     "min": 3,
+     "max": 100,
+     "default": "16"
+    },
+    {
+     "key": "mvKV",
+     "label": "Cable voltage",
+     "group": "Design",
+     "kind": "number",
+     "unit": "kV",
+     "min": 6,
+     "max": 66,
+     "default": "33"
+    },
+    {
+     "key": "stringKW",
+     "label": "String inverter",
+     "group": "Design",
+     "kind": "number",
+     "unit": "kW",
+     "min": 10,
+     "max": 500,
+     "default": "250"
+    },
+    {
+     "key": "cab1MW",
+     "label": "95 mm²",
+     "group": "Design",
+     "kind": "number",
+     "unit": "MW",
+     "min": 0.5,
+     "max": 200,
+     "default": "11"
+    },
+    {
+     "key": "cab1P",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/m",
+     "min": 0,
+     "max": 5000,
+     "default": "70"
+    },
+    {
+     "key": "cab2MW",
+     "label": "240 mm²",
+     "group": "Design",
+     "kind": "number",
+     "unit": "MW",
+     "min": 0.5,
+     "max": 200,
+     "default": "19"
+    },
+    {
+     "key": "cab2P",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/m",
+     "min": 0,
+     "max": 5000,
+     "default": "100"
+    },
+    {
+     "key": "cab3MW",
+     "label": "500 mm²",
+     "group": "Design",
+     "kind": "number",
+     "unit": "MW",
+     "min": 0.5,
+     "max": 200,
+     "default": "30"
+    },
+    {
+     "key": "cab3P",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/m",
+     "min": 0,
+     "max": 5000,
+     "default": "145"
+    },
+    {
+     "key": "feederP",
+     "label": "From a switching station to the grid",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/m",
+     "min": 0,
+     "max": 20000,
+     "default": "300"
+    },
+    {
+     "key": "wm2One",
+     "label": "Power",
+     "group": "Design",
+     "kind": "number",
+     "unit": "W/m²",
+     "min": 50,
+     "max": 400,
+     "default": "215"
+    },
+    {
+     "key": "priceOne",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.33"
+    },
+    {
+     "key": "heatOne",
+     "label": "Lost per °C",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 1,
+     "default": "0.35"
+    },
+    {
+     "key": "backOne",
+     "label": "Used on the back",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 100,
+     "default": "0"
+    },
+    {
+     "key": "wm2Two",
+     "label": "Power",
+     "group": "Design",
+     "kind": "number",
+     "unit": "W/m²",
+     "min": 50,
+     "max": 400,
+     "default": "225"
+    },
+    {
+     "key": "priceTwo",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.35"
+    },
+    {
+     "key": "heatTwo",
+     "label": "Lost per °C",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 1,
+     "default": "0.3"
+    },
+    {
+     "key": "backTwo",
+     "label": "Used on the back",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 100,
+     "default": "80"
+    },
+    {
+     "key": "wm2Thin",
+     "label": "Power",
+     "group": "Design",
+     "kind": "number",
+     "unit": "W/m²",
+     "min": 50,
+     "max": 400,
+     "default": "190"
+    },
+    {
+     "key": "priceThin",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.34"
+    },
+    {
+     "key": "heatThin",
+     "label": "Lost per °C",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 1,
+     "default": "0.32"
+    },
+    {
+     "key": "backThin",
+     "label": "Used on the back",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 100,
+     "default": "0"
+    },
+    {
+     "key": "ownOn",
+     "label": "Add a panel of your own",
+     "group": "Design",
+     "kind": "checkbox",
+     "default": false
+    },
+    {
+     "key": "nameOwn",
+     "label": "Called",
+     "group": "Design",
+     "kind": "text",
+     "default": "My panel"
+    },
+    {
+     "key": "wm2Own",
+     "label": "Power",
+     "group": "Design",
+     "kind": "number",
+     "unit": "W/m²",
+     "min": 50,
+     "max": 400,
+     "default": "230"
+    },
+    {
+     "key": "priceOwn",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.36"
+    },
+    {
+     "key": "heatOwn",
+     "label": "Lost per °C",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 1,
+     "default": "0.29"
+    },
+    {
+     "key": "backOwn",
+     "label": "Used on the back",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 100,
+     "default": "0"
+    },
+    {
+     "key": "shadeOwn",
+     "label": "Shaded by the next row",
+     "group": "Design",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "half",
+       "label": "Half at a time"
+      },
+      {
+       "value": "even",
+       "label": "By area"
+      }
+     ],
+     "default": "half"
+    },
+    {
+     "key": "effCentral",
+     "label": "Central inverter",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 80,
+     "max": 100,
+     "default": "98"
+    },
+    {
+     "key": "priceCentral",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 2,
+     "default": "0.053"
+    },
+    {
+     "key": "effString",
+     "label": "String inverter",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 80,
+     "max": 100,
+     "default": "98.2"
+    },
+    {
+     "key": "priceString",
+     "label": "Price",
+     "group": "Design",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 2,
+     "default": "0.069"
+    },
+    {
+     "key": "unCentral",
+     "label": "Unlike, central",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 10,
+     "default": "1"
+    },
+    {
+     "key": "unString",
+     "label": "Unlike, string",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 10,
+     "default": "0.4"
+    },
+    {
+     "key": "lDirt",
+     "label": "Dirt",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 50,
+     "default": "2"
+    },
+    {
+     "key": "lUnlike",
+     "label": "Unlike panels",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "1"
+    },
+    {
+     "key": "lWiring",
+     "label": "Wiring",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "2"
+    },
+    {
+     "key": "lJoints",
+     "label": "Joints",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 10,
+     "default": "0.5"
+    },
+    {
+     "key": "lFirst",
+     "label": "First light",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 10,
+     "default": "1.5"
+    },
+    {
+     "key": "lLabel",
+     "label": "Label",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": -5,
+     "max": 10,
+     "default": "1"
+    },
+    {
+     "key": "lStation",
+     "label": "Station and grid cable",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "1.5"
+    },
+    {
+     "key": "lStops",
+     "label": "Stops",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 50,
+     "default": "2"
+    },
+    {
+     "key": "lReal",
+     "label": "What real farms still miss",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 50,
+     "default": "5"
+    },
+    {
+     "key": "lGlass",
+     "label": "Glass, sky light",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "4"
+    },
+    {
+     "key": "lSun",
+     "label": "Glass, at a slant",
+     "group": "Design",
+     "kind": "number",
+     "min": 0,
+     "max": 0.2,
+     "default": "0.05"
+    },
+    {
+     "key": "in12",
+     "label": "At 1.2",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "0.9"
+    },
+    {
+     "key": "in13",
+     "label": "At 1.3",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "1.5"
+    },
+    {
+     "key": "in15",
+     "label": "At 1.5",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "2.5"
+    },
+    {
+     "key": "in20",
+     "label": "At 2.0",
+     "group": "Design",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "3.5"
+    },
+    {
+     "key": "priceDay",
+     "label": "Daytime",
+     "group": "Money: Energy price",
+     "kind": "number",
+     "unit": "$/MWh",
+     "min": -500,
+     "max": 2000,
+     "default": "",
+     "important": true
+    },
+    {
+     "key": "priceEve",
+     "label": "Evening",
+     "group": "Money: Energy price",
+     "kind": "number",
+     "unit": "$/MWh",
+     "min": -500,
+     "max": 2000,
+     "default": "",
+     "important": true
+    },
+    {
+     "key": "eveFrom",
+     "label": "Evening from",
+     "group": "Money: Energy price",
+     "kind": "number",
+     "unit": "h",
+     "min": 0,
+     "max": 24,
+     "step": 1,
+     "default": "17"
+    },
+    {
+     "key": "eveTo",
+     "label": "To",
+     "group": "Money: Energy price",
+     "kind": "number",
+     "unit": "h",
+     "min": 0,
+     "max": 24,
+     "step": 1,
+     "default": "21"
+    },
+    {
+     "key": "cFrameTrack",
+     "label": "Trackers",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.17"
+    },
+    {
+     "key": "cFrameFixed",
+     "label": "Fixed",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.13"
+    },
+    {
+     "key": "cFrameEw",
+     "label": "East-west",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.13"
+    },
+    {
+     "key": "cLabour",
+     "label": "Labour",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 5,
+     "default": "0.3"
+    },
+    {
+     "key": "cLand",
+     "label": "Land bought",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/ha",
+     "min": 0,
+     "max": 1000000,
+     "default": "7000",
+     "important": true
+    },
+    {
+     "key": "cCableA",
+     "label": "Cable, fixed part",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 2,
+     "default": "0.05"
+    },
+    {
+     "key": "cCableB",
+     "label": "Spread part",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 1,
+     "default": "0.0175"
+    },
+    {
+     "key": "cCableMV",
+     "label": "of it, medium voltage",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/W",
+     "min": 0,
+     "max": 1,
+     "default": "0.012"
+    },
+    {
+     "key": "cGrid",
+     "label": "Grid connection",
+     "group": "Money",
+     "kind": "number",
+     "unit": "US$",
+     "min": 0,
+     "max": null,
+     "default": "0"
+    },
+    {
+     "key": "cOther",
+     "label": "Anything else",
+     "group": "Money",
+     "kind": "number",
+     "unit": "US$",
+     "min": 0,
+     "max": null,
+     "default": "0"
+    },
+    {
+     "key": "bEnergy",
+     "label": "Battery, energy",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/kWh",
+     "min": 0,
+     "max": 2000,
+     "default": "241"
+    },
+    {
+     "key": "bPower",
+     "label": "Battery, power",
+     "group": "Money",
+     "kind": "number",
+     "unit": "$/kW",
+     "min": 0,
+     "max": 5000,
+     "default": "372"
+    },
+    {
+     "key": "upkeep",
+     "label": "Upkeep",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "$/MW a year",
+     "min": 0,
+     "max": 1000000,
+     "default": "17000"
+    },
+    {
+     "key": "life",
+     "label": "Life",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "years",
+     "min": 1,
+     "max": 60,
+     "step": 1,
+     "default": "30",
+     "important": true
+    },
+    {
+     "key": "rate",
+     "label": "Discount",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 30,
+     "default": "7",
+     "important": true
+    },
+    {
+     "key": "fade",
+     "label": "Fade",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "%/yr",
+     "min": 0,
+     "max": 10,
+     "default": "0.7"
+    },
+    {
+     "key": "firstYear",
+     "label": "First year",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "min": 2000,
+     "max": 2100,
+     "step": 1,
+     "default": "2028"
+    },
+    {
+     "key": "rent",
+     "label": "Land rent",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "$/ha",
+     "min": 0,
+     "max": 100000,
+     "default": "0",
+     "important": true
+    },
+    {
+     "key": "swapYear",
+     "label": "New inverters in",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "year",
+     "min": 1,
+     "max": 60,
+     "step": 1,
+     "default": "15"
+    },
+    {
+     "key": "swapShare",
+     "label": "At",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "% of price",
+     "min": 0,
+     "max": 200,
+     "default": "0"
+    },
+    {
+     "key": "closing",
+     "label": "Closing cost, less resale",
+     "group": "Money: Running and life",
+     "kind": "number",
+     "unit": "US$",
+     "min": null,
+     "max": null,
+     "default": "0"
+    },
+    {
+     "key": "bRoundInv",
+     "label": "Round trip, inverters",
+     "group": "Money",
+     "kind": "number",
+     "unit": "%",
+     "min": 10,
+     "max": 100,
+     "default": "87"
+    },
+    {
+     "key": "bRoundGrid",
+     "label": "At the grid",
+     "group": "Money",
+     "kind": "number",
+     "unit": "%",
+     "min": 10,
+     "max": 100,
+     "default": "85"
+    },
+    {
+     "key": "bSwapYear",
+     "label": "New cells in",
+     "group": "Money",
+     "kind": "number",
+     "unit": "year",
+     "min": 1,
+     "max": 60,
+     "step": 1,
+     "default": "15"
+    },
+    {
+     "key": "bSwapShare",
+     "label": "At",
+     "group": "Money",
+     "kind": "number",
+     "unit": "% of price",
+     "min": 0,
+     "max": 200,
+     "default": "80"
+    },
+    {
+     "key": "bUpkeep",
+     "label": "Upkeep",
+     "group": "Money",
+     "kind": "number",
+     "unit": "%/yr",
+     "min": 0,
+     "max": 50,
+     "default": "4"
+    },
+    {
+     "key": "sCut",
+     "label": "Cut and fill",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "unit": "/m³",
+     "min": 0,
+     "max": 1000,
+     "default": "11.9"
+    },
+    {
+     "key": "sTop",
+     "label": "Topsoil",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "unit": "/m²",
+     "min": 0,
+     "max": 100,
+     "default": "0.62"
+    },
+    {
+     "key": "sBring",
+     "label": "Brought in",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "unit": "/m³",
+     "min": 0,
+     "max": 1000,
+     "default": "52"
+    },
+    {
+     "key": "sAway",
+     "label": "Taken away",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "unit": "/m³",
+     "min": 0,
+     "max": 1000,
+     "default": "17.9"
+    },
+    {
+     "key": "sStrip",
+     "label": "Stripped",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 1,
+     "default": "0.1"
+    },
+    {
+     "key": "sPack",
+     "label": "1 m³ dug makes",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "unit": "m³",
+     "min": 0.5,
+     "max": 1.5,
+     "default": "0.9"
+    },
+    {
+     "key": "sBatter",
+     "label": "Batter, 1 in",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "min": 1,
+     "max": 20,
+     "default": "4"
+    },
+    {
+     "key": "postPrice",
+     "label": "Longer post",
+     "group": "Money: Cut and fill, US$",
+     "kind": "number",
+     "unit": "$/m",
+     "min": 0,
+     "max": 1000,
+     "default": "30"
+    },
+    {
+     "key": "sheetTitle",
+     "label": "Title",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": "Solar farm layout"
+    },
+    {
+     "key": "project",
+     "label": "Project",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": ""
+    },
+    {
+     "key": "siteName",
+     "label": "Site",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": ""
+    },
+    {
+     "key": "sheetNo",
+     "label": "Drawing number",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": "SF-GA-001"
+    },
+    {
+     "key": "revision",
+     "label": "Revision",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": "A"
+    },
+    {
+     "key": "designed",
+     "label": "Designed",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": ""
+    },
+    {
+     "key": "checked",
+     "label": "Checked",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": ""
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "group": "Sheets: Title block",
+     "kind": "text",
+     "default": "CONCEPT"
+    },
+    {
+     "key": "sheetDate",
+     "label": "Date",
+     "group": "Sheets: Title block",
+     "kind": "date",
+     "default": "set from today"
+    },
+    {
+     "key": "standard",
+     "label": "Standard",
+     "group": "Sheets: Drawing style",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "iso",
+       "label": "ISO"
+      },
+      {
+       "value": "as1100",
+       "label": "AS 1100"
+      },
+      {
+       "value": "bs8888",
+       "label": "BS 8888"
+      },
+      {
+       "value": "asme",
+       "label": "ASME Y14"
+      },
+      {
+       "value": "sni",
+       "label": "SNI"
+      }
+     ],
+     "default": "iso"
+    },
+    {
+     "key": "paper",
+     "label": "Sheet",
+     "group": "Sheets: Drawing style",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "auto",
+       "label": "Auto"
+      },
+      {
+       "value": "A1",
+       "label": "A1"
+      },
+      {
+       "value": "A0",
+       "label": "A0"
+      },
+      {
+       "value": "D",
+       "label": "ASME D"
+      },
+      {
+       "value": "E",
+       "label": "ASME E"
+      }
+     ],
+     "default": "auto"
+    },
+    {
+     "key": "sheetScale",
+     "label": "Scale",
+     "group": "Sheets: Drawing style",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "auto",
+       "label": "Auto"
+      },
+      {
+       "value": "500",
+       "label": "1:500"
+      },
+      {
+       "value": "1000",
+       "label": "1:1000"
+      },
+      {
+       "value": "2000",
+       "label": "1:2000"
+      },
+      {
+       "value": "5000",
+       "label": "1:5000"
+      },
+      {
+       "value": "10000",
+       "label": "1:10000"
+      },
+      {
+       "value": "20000",
+       "label": "1:20000"
+      }
+     ],
+     "default": "auto"
+    },
+    {
+     "key": "contourEvery",
+     "label": "Contours every",
+     "group": "Sheets: Drawing style",
+     "kind": "number",
+     "unit": "m",
+     "min": 0.1,
+     "max": 20,
+     "default": "1"
+    },
+    {
+     "key": "uKind",
+     "label": "Taken from",
+     "group": "Sheets",
+     "kind": "choice",
+     "options": [
+      {
+       "value": "whole",
+       "label": "Metered farms, as a whole"
+      },
+      {
+       "value": "list",
+       "label": "A list of causes"
+      }
+     ],
+     "default": "whole"
+    },
+    {
+     "key": "uAll",
+     "label": "Whole uncertainty",
+     "group": "Sheets",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 40,
+     "default": "13"
+    },
+    {
+     "key": "uSun",
+     "label": "Sunlight",
+     "group": "Sheets",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 40,
+     "default": "4"
+    },
+    {
+     "key": "uPlane",
+     "label": "Light on the panel",
+     "group": "Sheets",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 40,
+     "default": "2.5"
+    },
+    {
+     "key": "uShade",
+     "label": "Shade",
+     "group": "Sheets",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 40,
+     "default": "3.64"
+    },
+    {
+     "key": "uPanel",
+     "label": "Dirt, heat and panels",
+     "group": "Sheets",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 40,
+     "default": "1.62"
+    },
+    {
+     "key": "uPower",
+     "label": "Inverters and cable",
+     "group": "Sheets",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 40,
+     "default": "1.94"
+    },
+    {
+     "key": "uYear",
+     "label": "Year to year",
+     "group": "Sheets",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 40,
+     "default": "0"
+    }
+   ],
+   "lists": [],
+   "families": [],
+   "json": true,
+   "run": true,
+   "quickStarts": [
+    {
+     "key": "merredin",
+     "title": "Merredin, Western Australia"
+    },
+    {
+     "key": "nyngan",
+     "title": "Nyngan, New South Wales"
+    },
+    {
+     "key": "java",
+     "title": "A site in Java, Indonesia"
+    }
+   ]
+  }
+ ]
+}

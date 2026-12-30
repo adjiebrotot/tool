@@ -78,9 +78,14 @@ export const TOOLS = [
     use: 'routing a new overhead transmission or power line between two substations or points at least cost: the corridor, route length, angle points and cost over land use (farmland, forest, towns, roads, existing lines) from OpenStreetMap, with land prices, an easement width and avoided areas.' },
   { tool: 'dynamic-line-rating-simulator', domain: 'Engineering', research: 'the coordinates of the substations or line the user names (OpenStreetMap), the conductor strung on it (the network operator\'s line data or the conductor maker\'s datasheet: diameter, AC resistance at two temperatures), its design (maximum) temperature, and the static rating weather the operator uses in that country', main: 'dynamic-line-rating-simulator', name: 'Dynamic Line Rating Simulator',
     use: 'the ampacity (current rating) of an overhead line conductor by IEEE 738 and CIGRE TB 601, and its dynamic line rating (DLR) hour by hour from NASA POWER weather at the line or the user\'s own CSV: static against dynamic rating, firm rating, hours below static, the duration curve, and the conductor temperature under a load (steady state or transient).' },
+  // unlisted: its skill and AI page are written, but /ai/, /ai/id/ and llms.txt leave it out until its home page release.
+  { tool: 'solar-farm-optimiser', unlisted: true, domain: 'Engineering', research: 'the user\'s land only as they give it (its corners and connection point; never invent a boundary), power purchase prices and support schemes for their country and year, the exchange rate to US dollars, farmland prices or rents nearby, and panel, inverter and battery prices from a dated source where the user asks for their own', main: 'solar-farm-optimiser/builder', name: 'Solar Farm Site Optimiser',
+    use: 'designing a solar farm on a real piece of land: the layout with the best net present cost or the most MW that pays, with row spacing, panel to grid ratio, trackers or fixed or east-west tables, panel type, central or string inverters, battery size, roads, cables and cut and fill, the yearly energy (P50, P75, P90) from NASA POWER weather, and the plan, DXF and yield report.' },
   { tool: 'wind-farm-optimiser', domain: 'Engineering', research: 'the land\'s corners and the grid connection only as the user gives them or as a named property\'s published outline has them; the average wind speed and its height (a mast, or the Global Wind Atlas), the distance to homes the planning authority there asks for, the price such farms get for energy in that market, and a turbine price or grid connection cost where the user has a quote', main: 'wind-farm-optimiser/builder', name: 'Wind Farm Site Optimiser',
     use: 'laying out an onshore wind farm on a piece of land: where the turbines go (micrositing), hub height, turbine type and battery size for the lowest net present cost, wake losses and yearly energy (AEP) by the TurbOPark and Gaussian wake models, distances to homes, roads and power lines, access roads, crane pads, medium voltage cable and cut and fill, with plan and earthworks drawings (PDF, DXF), a 3D view and an energy yield report.' },
 ];
+// What the hub and llms.txt name: every tool but an unlisted one.
+export const LISTED = TOOLS.filter(T => !T.unlisted);
 
 export const toolOf = page => page.split('/')[0];
 export const skillName = T => 'brotools-' + T.tool;
@@ -734,10 +739,10 @@ ${useSection(T, demo, rows, name, null, null, lang)}
 // models: every page agent-doc read, to name the Indonesian AI pages (none: English lines only).
 export function llmsLines(models = []) {
   const L = [];
-  for (const T of TOOLS) {
+  for (const T of LISTED) {
     L.push(`- ${T.name}: ${aiUrl(T)} (skill: ${aiUrl(T)}${skillName(T)}.zip; read directly: ${aiUrl(T)}skill/SKILL.md)`);
   }
-  const ids = TOOLS.filter(T => idMainOf(T, models.filter(M => M.P.page.split('/')[0] === T.tool)));
+  const ids = LISTED.filter(T => idMainOf(T, models.filter(M => M.P.page.split('/')[0] === T.tool)));
   if (ids.length) {
     L.push('', `The same skills explained for people in Indonesian, every tool listed: ${HUB_URL_ID}`, 'AI pages in Indonesian (each links the tool\'s Indonesian page; the skill is the same):');
     for (const T of ids) L.push(`- ${nameIn(T, 'id')} (${T.name}): ${aiUrl(T, 'id')}`);

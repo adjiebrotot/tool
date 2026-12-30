@@ -1,0 +1,23 @@
+// Net present cost and revenue, against sums by hand and a year-by-year sum written apart from the engine (T-N1 to T-N5).
+import { check, near, done } from './lib.mjs';
+import * as M from '../kit/money.js';
+const base = { life: 30, rate: 0.07, fade: 0.005, first: 2028, runMW: 2e6 / 100, rent: 0, swapYear: 15, swapShare: 0, close: 0, lines: [] }, f = { build: 1e8, mwh: 200000, value: 200000 * 60, pac: 100, pdc: 100, ha: 200, inverter: 0 };
+{ const r = M.cash(f, base); near('T-N1', 'US$100M to build, US$2M a year to run, 200 GWh fading 0.5%, US$60/MWh', r.npc / 1e6, -17.10, 0.005, ' US$M'); near('T-N1', 'its break-even price', r.breakEven, 52.77, 0.005, ' US$/MWh'); near('T-N1', 'the straight line the search uses gives the same', M.priceOf(M.rates(base), f) / 1e6, r.npc / 1e6, 1e-6, '', 4); }
+
+/* The same money written the long way: one year at a time, one line at a time. */
+function byHand(f, m, l) {
+  const mw = (l.counts === 'dc' ? f.pdc : f.pac) * (l.share == null ? 1 : l.share / 100), upfront = { perMWonce: l.amount * mw, deemed: l.amount * mw * (l.deemed || 0) * (l.years || 0), share: l.amount / 100 * f.build, once: l.amount }[l.type]; if (upfront != null) return upfront;
+  let pv = 0, first = Math.max(1, l.from || 1); for (let t = first; t <= m.life; t++) {
+    let part = 1; if (l.end?.kind === 'years' && t >= first + l.end.n) part = 0;
+    if (l.end?.kind === 'date') { const a = Date.UTC(m.first + t - 1, 0, 1), b = Date.UTC(m.first + t, 0, 1), e = Date.parse(l.end.date + 'T00:00:00Z') + 86400000; part = Math.min(1, Math.max(0, (e - a) / (b - a))); }
+    const e = f.mwh * (1 - m.fade) ** (t - 1), pays = l.type === 'perMWh' ? l.amount * e : l.type === 'perMWyear' ? l.amount * mw : l.amount; pv += pays * part * (1 + (l.change || 0) / 100) ** (t - first) / (1 + m.rate) ** t; }
+  return pv;
+}
+{ const g = { ...f, pdc: 121 }, L = [{ type: 'perMWh', amount: 12, from: 1, end: { kind: 'life' }, change: 1.5 }, { type: 'perMWh', amount: 7.65, from: 1, end: { kind: 'date', date: '2030-06-30' }, change: 0 }, { type: 'perMWh', amount: 31, from: 3, end: { kind: 'years', n: 10 }, change: -2 }, { type: 'perMWyear', amount: 25000, counts: 'ac', from: 2, end: { kind: 'years', n: 5 } }, { type: 'perMWyear', amount: 9000, counts: 'dc', share: 40, from: 1, end: { kind: 'life' }, change: 3 }, { type: 'perMWonce', amount: 50000, counts: 'dc' }, { type: 'deemed', amount: 40, counts: 'dc', share: 100, deemed: 1382, years: 5 }, { type: 'share', amount: 30 }, { type: 'yearly', amount: 200000, from: 4, end: { kind: 'years', n: 7 }, change: 2 }, { type: 'once', amount: 3e6 }], kinds = new Set(L.map(l => l.type)), none = M.cash(g, base).npc, off = L.map(l => Math.abs((none - M.cash(g, { ...base, lines: [l] }).npc) / byHand(g, base, l) - 1));
+  check('T-N2', `every kind of revenue (${kinds.size} of ${Object.keys(M.TYPES).length}), ${L.length} lines, within 0.1% of a separate sum`, kinds.size === Object.keys(M.TYPES).length && Math.max(...off) < 0.001, `worst ${(100 * Math.max(...off)).toExponential(1)}%`);
+  const all = M.cash(g, { ...base, lines: L }).npc, sum = L.reduce((a, l) => a + byHand(g, base, l), 0); check('T-N2', 'all of them together', Math.abs((none - all) / sum - 1) < 0.001); }
+{ const l = { type: 'perMWyear', amount: 25000, counts: 'ac', from: 1, end: { kind: 'life' }, change: 0 }, m = { ...base, lines: [l] }; near('T-N3', 'US$25,000 a year per grid MW on a set 100 MW', (M.cash(f, base).npc - M.cash(f, m).npc) / 1e6, 31.0, 0.05, ' US$M'); check('T-N3', 'and the page is told that it can not move the design', M.moves(l, true) === false && M.moves(l, false) === true); }
+{ const s = M.SCHEMES.find(q => q.id === 'wa-cap'), y = M.lineYears({ ...s.line, share: 7.694 }, { ...f, energy: () => 0 }, base); near('T-N4', "AEMO's capacity credits, 7.694 MW at A$459,192", y[1] / 1e6, 3.53, 0.005, ' A$M a year'); }
+{ const of = id => M.SCHEMES.find(q => q.id === id).line, g = { ...f, pac: 60, mwh: 100000, energy: () => 100000 }, m = { ...base, fade: 0 }, y = [of('id-10'), of('id-30')].map(l => M.lineYears(l, g, m)), at = t => y.reduce((a, q) => a + q[t], 0) / 1e6; check('T-N5', "Indonesia's ceiling price, 100 GWh a year: US$6.95M in years 1 to 10, then US$4.17M", Math.abs(at(1) - 6.95) < 0.005 && Math.abs(at(10) - 6.95) < 0.005 && Math.abs(at(11) - 4.17) < 0.005 && Math.abs(at(30) - 4.17) < 0.005, [1, 10, 11, 30].map(t => at(t).toFixed(3)).join(', ')); }
+{ const S = M.SCHEMES, ok = s => s.source && /^\d{4}-\d\d-\d\d$/.test(s.date) && /^https:\/\//.test(s.url) && M.TYPES[s.line.type]; check('C15', `each of the ${S.length} scheme rates names its source, its date and its page`, S.every(ok), S.filter(s => !ok(s)).map(s => s.id).join()); }
+done();

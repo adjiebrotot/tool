@@ -187,8 +187,9 @@ const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middo
 const decode = t => t.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] || m);
 function* html(src) {
   let clean = src.replace(/<!--[\s\S]*?-->|<(script|style|head|footer|svg|noscript|template)\b[\s\S]*?<\/\1>/gi, m => m.replace(/[^\n]/g, ' '));
-  // Questions and answers are read as prose, not on the way to something else
-  for (const m of [...clean.matchAll(/<(\w+)[^>]*\bclass="(?:[^"]*[\s-])?faq\b[^"]*"[^>]*>/gi)]) {
+  // Questions and answers are read as prose, not on the way to something else; a part hidden from
+  // every reader (hidden aria-hidden="true", such as a pointer for AI assistants) is not the interface
+  for (const m of [...clean.matchAll(/<(\w+)[^>]*(?:\bclass="(?:[^"]*[\s-])?faq\b[^"]*"|\shidden aria-hidden="true")[^>]*>/gi)]) {
     let deep = 0, end = clean.length;
     for (const t of clean.slice(m.index).matchAll(new RegExp('<(/?)' + m[1] + '\\b', 'gi'))) if (!(deep += t[1] ? -1 : 1)) { end = m.index + t.index; break; }
     clean = clean.slice(0, m.index) + clean.slice(m.index, end).replace(/[^\n]/g, ' ') + clean.slice(end);

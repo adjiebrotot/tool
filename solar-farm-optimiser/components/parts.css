@@ -1,0 +1,66 @@
+/* =============================================================================================
+   Solar Farm Site Optimiser: the part pages (components/ and components/<slug>/), on top of guide-shared.css
+   and the Substation Designer's components.css (.cmp-). This file holds the ink of the drawings and the tiles.
+   Written by hand; the pages are written by ../_build/pages.mjs. Class prefix: .sfp-
+   ============================================================================================= */
+.sfp { --sfp-panel: #1f4a94; --sfp-line: #2f63b8; --sfp-face: #dbe7f8; --sfp-hi: #1f7f5c; --sfp-hi-face: #c5e6d6; --sfp-ink: #1c2742; --sfp-soft: #8a96ad; --sfp-paper: #fff; --sfp-pad: #eef0f4; --sfp-soil: #e9e2d3; --sfp-soil-line: #8a7b58; --sfp-wire: #c4532a; --sfp-post: #59616e; --sfp-inv: #7a4bb8; --sfp-bat: #1f7f5c; --sfp-grid: #b4500f; --sfp-site: #5b6680; }
+body:not(.light) .sfp { --sfp-panel: #8fb4f0; --sfp-line: #7fa6e6; --sfp-face: #24355a; --sfp-hi: #63cda3; --sfp-hi-face: #1d4a3b; --sfp-ink: #e3e8f2; --sfp-soft: #8b97b0; --sfp-paper: #171d2b; --sfp-pad: #262e40; --sfp-soil: #3a3428; --sfp-soil-line: #a8976d; --sfp-wire: #f09a72; --sfp-post: #a3adbf; --sfp-inv: #b795ea; --sfp-bat: #63cda3; --sfp-grid: #f0a26a; --sfp-site: #a3b0ca; }
+
+/* ---- The drawings' ink ---------------------------------------------------------------------- */
+.sfp-draw { display: block; width: 100%; height: auto; }
+.sfp-draw .o-body { fill: var(--sfp-face); stroke: var(--sfp-line); stroke-width: 1.2; }
+.sfp-draw .o-panel { fill: var(--sfp-panel); stroke: none; }
+.sfp-draw .o-pin { fill: var(--sfp-paper); stroke: var(--sfp-ink); stroke-width: 1; }
+.sfp-draw .o-hi { fill: var(--sfp-hi-face); stroke: var(--sfp-hi); stroke-width: 1.5; }
+.sfp-draw .o-hil { fill: none; stroke: var(--sfp-hi); stroke-width: 2.6; }
+.sfp-draw .o-pale { fill: color-mix(in srgb, var(--sfp-face) 45%, var(--sfp-paper)); stroke: var(--sfp-soft); }
+.sfp-draw .o-box { fill: var(--sfp-paper); stroke: var(--sfp-ink); stroke-width: 1.3; }
+.sfp-draw .o-pad { fill: var(--sfp-pad); stroke: var(--sfp-soft); stroke-width: 1; }
+.sfp-draw .o-thin { fill: none; stroke: var(--sfp-soft); stroke-width: .8; }
+.sfp-draw .o-dark { fill: none; stroke: var(--sfp-ink); stroke-width: 1.5; }
+.sfp-draw .o-post { fill: none; stroke: var(--sfp-post); stroke-width: 3; }
+.sfp-draw .o-hid { fill: none; stroke: var(--sfp-soft); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.sfp-draw .o-ground { fill: none; stroke: var(--sfp-ink); stroke-width: 1.8; }
+.sfp-draw .o-soil { fill: var(--sfp-soil); stroke: var(--sfp-soil-line); stroke-width: 1; }
+.sfp-draw .o-wire { fill: none; stroke: var(--sfp-wire); stroke-width: 1.5; }
+.sfp-draw .o-d { fill: none; stroke: var(--sfp-ink); stroke-width: .8; }
+.sfp-draw text { font-family: 'DM Sans', system-ui, sans-serif; fill: var(--sfp-ink); }
+.sfp-draw .o-t { font-size: 14px; font-weight: 700; }
+.sfp-draw .o-t.is-hi { fill: var(--sfp-hi); }
+.sfp-draw .o-n { font-family: 'DM Mono', monospace; font-size: 12.5px; }
+.sfp-draw .o-h { font-size: 13px; font-weight: 700; fill: var(--sfp-soft); }
+
+/* ---- What it is: the words beside a small plan, the side view under them -------------------- */
+.sfp .cmp-what { grid-template-columns: minmax(0, 1fr) 250px; }
+.sfp .cmp-sld { width: 100%; box-sizing: border-box; }
+.sfp .cmp-sld .cmp-l { align-self: flex-start; }
+.sfp .cmp-place .cmp-scroll, .sfp-out .cmp-scroll { background: transparent; padding: 10px 12px; }
+.sfp .cmp-place .sfp-draw { min-width: 720px; }
+
+/* ---- Its outline and the file ---------------------------------------------------------------- */
+.sfp-get { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); align-items: stretch; }
+.sfp-get > .sfp-out { padding: 22px 24px; border-right: 1px solid var(--border); min-width: 0; }
+.sfp-out h2 { margin: 2px 0 12px; font-size: 1.3rem; font-weight: 700; }
+.sfp-out .cmp-scroll { border: 0; padding: 0; }
+.sfp-out .sfp-draw { min-width: 520px; }
+.sfp-get .cmp-btns .btn-primary { flex: 1 1 100%; }
+
+/* ---- Tiles: a part's own icon and name -------------------------------------------------------- */
+.sfp-tiles { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sfp .sfp-tiles a { display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; box-sizing: border-box; padding: 16px 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text) !important; text-decoration: none; text-align: center; transition: border-color var(--motion-fast), transform var(--motion-fast); }
+.sfp .sfp-tiles a:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sfp-tiles .gico { box-sizing: border-box; width: 52px; height: 52px; padding: 10px; border-radius: var(--radius-lg); color: var(--sfp-g); background: color-mix(in srgb, var(--sfp-g) 13%, transparent); }
+.sfp-tiles span { font-size: .88rem; font-weight: 700; line-height: 1.3; }
+.sfp-g-panel { --sfp-g: var(--sfp-line); } .sfp-g-inv { --sfp-g: var(--sfp-inv); } .sfp-g-bat { --sfp-g: var(--sfp-bat); } .sfp-g-grid { --sfp-g: var(--sfp-grid); } .sfp-g-site { --sfp-g: var(--sfp-site); }
+.sfp-more { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+@media (max-width: 860px) {
+  .sfp .cmp-what, .sfp-get { grid-template-columns: minmax(0, 1fr); }
+  .sfp .cmp-sld { flex-direction: column; text-align: center; }
+  .sfp .cmp-sld .sfp-draw { max-width: 250px; }
+  .sfp-get > .sfp-out { border-right: 0; border-bottom: 1px solid var(--border); padding: 18px; }
+  .sfp-more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) { .sfp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .sfp-tiles a:hover { transform: none; } }
+.sfp .cmp-hero { padding-top: 16px; }

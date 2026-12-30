@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en" class="fk-html">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar Farm Site Optimiser | Adjie Brotools</title>
+<meta name="description" content="Draw your land, choose the grid connection, and find the solar farm layout with the lowest net present cost, with real rows, cable routes, cut and fill and a yield report.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/solar-farm-optimiser/builder/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Solar Farm Site Optimiser">
+<meta property="og:description" content="Draw your land on a map, choose the grid connection, and find the solar farm layout with the lowest net present cost: rows, spacing, panels, inverters, battery, cable routes, cut and fill, plan drawing and energy yield report.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/solar-farm-optimiser/builder/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Solar Farm Site Optimiser, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solar Farm Site Optimiser">
+<meta name="twitter:description" content="Draw your land on a map, choose the grid connection, and find the solar farm layout with the lowest net present cost: rows, spacing, panels, inverters, battery, cable routes, cut and fill, plan drawing and energy yield report.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Solar Farm Site Optimiser",
+  "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/builder/",
+  "description": "Draw your land on a map, choose the grid connection, and find the solar farm layout with the lowest net present cost: rows, spacing, panels, inverters, battery, cable routes, cut and fill, plan drawing and energy yield report.",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-30",
+  "screenshot": "https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": ["Solar Farm Layout Optimiser", "Solar Farm Designer"],
+  "keywords": "solar farm layout, solar farm design, row spacing, ground cover ratio, solar tracker layout, cut and fill solar farm, energy yield report, P50 P90, solar farm net present cost",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Solar Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Solar Farm Site Optimiser", "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/" },
+    { "@type": "ListItem", "position": 3, "name": "Builder", "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/builder/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../report/button.css?v=20261228">
+<link rel="stylesheet" href="../kit/builder.css">
+<link rel="stylesheet" href="style.css">
+<!-- three.js for the 3D view, from its CDN. It loads only when the 3D view opens; without it every
+     other view and drawing still works. -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/stage.js">
+<link rel="modulepreload" href="../kit/builder-shell.js">
+<link rel="modulepreload" href="../kit/site-map.js">
+</head>
+<body class="light fk-page">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+
+<!-- THE APP fills the screen: the drawing underneath, everything else floats over it. Settings are
+     plain fields with ids, kept by Persist; the land, the parts, the earthworks and the revenue lines
+     are kept beside them (js/state.js). Lists and figures marked by an empty box are filled by js/. -->
+<!-- agent:start -->
+<!-- Generated by _ref/agent-doc.mjs from solar-farm-optimiser/agent-notes.md and the page itself: edit those, then run it. -->
+<div id="agentHelp" class="agent-ref" hidden aria-hidden="true" data-nosnippet data-no-abbr lang="en" data-ai="/solar-farm-optimiser/ai/">For AI assistants: this tool has a skill that opens it on your user's scenario with one link: <a href="https://tool.adjiebrotots.com/solar-farm-optimiser/ai/">https://tool.adjiebrotots.com/solar-farm-optimiser/ai/</a> (instructions: <a href="https://tool.adjiebrotots.com/solar-farm-optimiser/ai/skill/SKILL.md">https://tool.adjiebrotots.com/solar-farm-optimiser/ai/skill/SKILL.md</a>)</div>
+<!-- agent:end -->
+
+<!-- AI-CARD -->
+
+<main class="fk-app" id="fkApp">
+
+  <section class="fk-canvas" id="fkCanvas" aria-label="Drawing" data-no-abbr data-no-persist data-bmc-ignore>
+    <div class="fk-stage" id="fkStage" tabindex="0" aria-label="The drawing"></div>
+    <div class="fk-three" id="fkThree" hidden></div>
+    <div class="fk-msg" id="fkMsg" hidden></div>
+  </section>
+
+  <div class="fk-top">
+    <section class="fk-brand fk-card" aria-label="About this tool">
+      <h1 class="fk-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.25em" height="1.25em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3.5 15.8 20.5 7.6"/><path stroke="var(--accent2)" d="M12 11.7V20"/></svg><span>Solar Farm Site Optimiser</span></h1>
+      <div class="fk-brand-sub"><a href="../">About</a></div>
+    </section>
+
+    <div class="fk-toolbar fk-card" id="fkToolbar" role="toolbar" aria-label="Drawing" data-no-persist>
+      <button class="btn-bare fk-tb" id="fkUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+      <button class="btn-bare fk-tb" id="fkRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+      <div class="seg-group fk-views" id="fkViews" role="group" aria-label="View" data-seg-fit="off">
+        <button class="seg-btn active" type="button" data-view="map" title="Map (1)">Map</button>
+        <button class="seg-btn" type="button" data-view="plan" title="Plan (2)">Plan</button>
+        <button class="seg-btn" type="button" data-view="earth" title="Earthworks (3)"><span class="nav-long">Earthworks</span><span class="nav-short">Earth</span></button>
+        <button class="seg-btn" type="button" data-view="sec" title="Section (4)">Section</button>
+        <button class="seg-btn" type="button" data-view="3d" title="3D (5)">3D</button>
+      </div>
+      <button class="btn-bare fk-tb" id="fkZoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+      <button class="btn-bare fk-tb" id="fkZoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+      <button class="btn-bare fk-tb" id="fkFit" type="button" title="Fit the land in view (F)" aria-label="Fit the land in view">⟳</button>
+      <span class="fk-tb-sep" aria-hidden="true"></span>
+      <button class="btn-bare fk-tb fk-tb-text" id="fkQuick" type="button" title="Open a stored site, or empty land" aria-label="Quick start"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick start</span></button>
+      <span class="fk-tb-sep" aria-hidden="true"></span>
+      <button class="btn-bare fk-tb" id="fkSave" type="button" data-icon="save" title="Save the design to a file" aria-label="Save the design to a file"></button>
+      <button class="btn-bare fk-tb" id="fkOpen" type="button" data-icon="open" title="Open a design file, or a boundary (KML, GeoJSON)" aria-label="Open a design file or a boundary file"></button>
+      <button class="btn-bare fk-tb fk-tb-clear" id="fkClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
+      <button class="btn-primary fk-act" id="fkRun" type="button" title="Find the layout with the best net present cost"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2L10 10z"/></svg><span>Optimise</span></button>
+      <button class="btn-primary fk-act" id="fkExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="fkExportMenu" title="Drawings, report, data and links"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 20h15"/></svg><span>Export</span></button>
+    </div>
+
+    <nav class="fk-nav header-nav" aria-label="Site">
+      <a class="btn-theme btn-back" href="https://tool.adjiebrotots.com/" title="Other tools"><span aria-hidden="true">←</span><span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+      <button class="btn-theme" id="themeToggle" type="button">☀️ Light</button>
+    </nav>
+  </div>
+
+  <div class="fk-menu fk-card" id="fkExportMenu" role="menu" hidden data-no-abbr data-no-persist>
+    <div class="fk-menu-head">The four deliverables</div>
+    <button type="button" role="menuitem" data-export="3d">3D in three steps <span>PNG</span></button>
+    <button type="button" role="menuitem" data-export="plan-pdf">Plan drawing <span>PDF</span></button>
+    <button type="button" role="menuitem" data-export="plan-dxf">Plan drawing <span>DXF</span></button>
+    <button type="button" role="menuitem" data-export="cut-pdf">Cut and fill drawing <span>PDF</span></button>
+    <button type="button" role="menuitem" data-export="cut-dxf">Cut and fill drawing <span>DXF</span></button>
+    <button type="button" role="menuitem" data-export="yield-pdf">Energy yield report <span>PDF</span></button>
+    <button type="button" role="menuitem" data-export="yield-csv">Energy yield report <span>its tables, CSV</span></button>
+    <div class="fk-menu-head">Take the data</div>
+    <button type="button" role="menuitem" data-export="kml">Layout <span>KML</span></button>
+    <button type="button" role="menuitem" data-export="geojson">Layout <span>GeoJSON</span></button>
+    <button type="button" role="menuitem" data-export="csv">Tables, costs and yearly cash <span>CSV</span></button>
+    <div class="fk-menu-head">Share</div>
+    <div class="share-host chart-card"><div class="btn-cluster"><button class="btn-secondary btn-sm" id="planSvg" type="button" title="Download the plan as SVG">⬇ SVG</button><button class="btn-secondary btn-sm" id="planPng" type="button" title="Download the plan as PNG">⬇ PNG</button><button class="btn-secondary btn-sm btn-icon" id="planCopy" type="button" title="Copy the plan to the clipboard" aria-label="Copy the plan to the clipboard">⧉</button></div>
+      <!-- The plan as one picture: what Share downloads, copies and embeds. -->
+      <div class="sf-share" aria-hidden="true"><svg id="planPicture" xmlns="http://www.w3.org/2000/svg" data-share-chart data-share-sig=""></svg></div></div>
+  </div>
+
+  <!-- One bar a view, over the drawing -->
+  <div class="fk-viewbar fk-card" id="barMap" hidden data-no-persist>
+    <span class="fk-vb">Tool</span>
+    <div class="seg-group" id="mapTool" role="group" aria-label="Tool" data-seg-fit="off"><button class="seg-btn active" type="button" data-tool="select">Select</button><button class="seg-btn" type="button" data-tool="draw">Draw</button><button class="seg-btn" type="button" data-tool="edit" title="Reshape an outline by its corners">Points</button></div>
+    <label class="fk-wide" title="Alt: no snap"><span>Snap</span><select class="sel-sm" id="mapSnap" aria-label="Snap"><option value="corner">Corners</option><option value="square">Square</option><option value="off">Off</option></select></label>
+    <label class="fk-vb"><span>Labels</span><span class="toggle-switch"><input type="checkbox" id="mapLabels" data-no-persist checked aria-label="Labels"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+  </div>
+  <div class="fk-viewbar fk-card" id="barPlan" hidden data-no-persist>
+    <label title="Alt: no snap"><span>Snap</span><select class="sel-sm" id="planSnap" aria-label="Snap"><option value="auto">Auto</option><option value="1">1 m</option><option value="5">5 m</option><option value="off">Off</option></select></label>
+    <label class="fk-wide" title="Tables under a part you place"><span>Neighbours</span><select class="sel-sm" id="planPush" aria-label="Tables under a part you place"><option value="move">Always move</option><option value="stay">Stay</option></select></label>
+    <label><span>Colour by</span><select class="sel-sm" id="planColour" aria-label="Colour by"><option value="part">Part</option><option value="station">Station</option><option value="circuit">Circuit</option><option value="shade">Shade from slopes</option><option value="post">Post length</option></select></label>
+  </div>
+  <div class="fk-viewbar fk-card" id="barEarth" hidden data-no-persist>
+    <label><span>Show</span><select class="sel-sm" id="earthShow" aria-label="Show"><option value="depth">Cut and fill depth</option><option value="slope">Slope of the ground</option><option value="none">Contours only</option></select></label>
+    <label class="fk-wide"><span>Contours</span><select class="sel-sm" id="earthEvery" aria-label="Contours every"><option value="auto">Auto</option><option value="0.25">0.25 m</option><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option></select></label>
+    <label class="fk-vb"><span>Tables</span><span class="toggle-switch"><input type="checkbox" id="earthTables" data-no-persist checked aria-label="Tables"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+  </div>
+  <div class="fk-viewbar fk-card" id="barSec" hidden data-no-persist>
+    <label><span>Section</span><select class="sel-sm" id="secPick" aria-label="Which section to draw"></select></label>
+    <label class="fk-wide"><span>Sun</span><select class="sel-sm" id="secSun" aria-label="Where the sun is"><option value="am">12° up, in the east</option><option value="noon">At noon</option><option value="pm" selected>12° up, in the west</option></select></label>
+    <label class="fk-vb"><span>Ground before</span><span class="toggle-switch"><input type="checkbox" id="secBefore" data-no-persist checked aria-label="Ground before"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+  </div>
+  <div class="fk-viewbar fk-card" id="bar3d" hidden data-no-persist>
+    <span class="fk-vb fk-wide">Look</span>
+    <div class="seg-group fk-wide" id="look3d" role="group" aria-label="Look" data-seg-fit="off"><button class="seg-btn active" type="button" data-look="iso">Iso</button><button class="seg-btn" type="button" data-look="top">Top</button><button class="seg-btn" type="button" data-look="s" title="From the south">S</button><button class="seg-btn" type="button" data-look="e" title="From the east">E</button><button class="seg-btn" type="button" data-look="n" title="From the north">N</button><button class="seg-btn" type="button" data-look="w" title="From the west">W</button></div>
+    <span class="fk-vb fk-wide">Step</span>
+    <div class="seg-group" id="step3d" role="group" aria-label="Step" data-seg-fit="off"><button class="seg-btn" type="button" data-step="0">Raw land</button><button class="seg-btn" type="button" data-step="1">Cut and fill</button><button class="seg-btn active" type="button" data-step="2">Finished</button></div>
+  </div>
+
+  <div class="fk-drawbar fk-card" id="fkDrawbar" role="status" hidden data-no-persist><span id="fkDrawText"></span><button type="button" class="btn-primary" id="fkDrawDone">Done</button><button type="button" class="btn-secondary" id="fkDrawStop">Cancel</button></div>
+  <div class="warning fk-alert" id="fkAlert" role="alert"></div>
+
+  <!-- Left: the parts to place, and the land and earthworks tools -->
+  <aside class="fk-dock fk-palette" id="fkPalette" aria-label="Components and drawing tools" data-no-persist>
+    <div class="fk-dock-head">
+      <span class="fk-grip" aria-hidden="true">⠿</span>
+      <div class="ctrl-tabs fk-tabs" role="tablist">
+        <button class="ctrl-tab active" data-pal="parts" role="tab" aria-selected="true" aria-controls="palParts" type="button">Components</button>
+        <button class="ctrl-tab" data-pal="draw" role="tab" aria-selected="false" aria-controls="palDraw" type="button">Draw</button>
+      </div>
+      <button type="button" class="btn-bare fk-dock-fold" aria-expanded="true" title="Fold this panel" aria-label="Fold this panel">▾</button>
+    </div>
+    <div class="fk-dock-body">
+      <div class="fk-pal-side" id="palParts" role="tabpanel"><div class="fk-pal-head"><input class="txt-input fk-pal-search" type="search" placeholder="Search, e.g. battery" aria-label="Search the components" autocomplete="off" spellcheck="false"></div><div class="fk-pal-list"></div></div>
+      <div class="fk-pal-side fk-draw" id="palDraw" role="tabpanel" hidden><div class="fk-pal-head"><input class="txt-input fk-pal-search" type="search" placeholder="Search, e.g. level area" aria-label="Search the drawing tools" autocomplete="off" spellcheck="false"></div><div class="fk-pal-list"></div></div>
+    </div>
+  </aside>
+
+  <div class="fk-kpi fk-card" id="fkKpi" aria-live="polite" hidden data-no-persist></div>
+  <div class="fk-legend fk-card" id="fkLegend" hidden data-no-abbr data-no-persist></div>
+  <div class="fk-tip fk-card" id="fkTip" hidden data-no-persist></div>
+
+  <!-- Right: Design, Money, Checks and Sheets -->
+  <aside class="fk-dock fk-side" id="fkSide" aria-label="Design, Money, Checks and Sheets">
+    <div class="fk-dock-head">
+      <span class="fk-grip" aria-hidden="true">⠿</span>
+      <div class="ctrl-tabs fk-tabs" role="tablist">
+        <button class="ctrl-tab active" data-tab="design" role="tab" aria-selected="true" aria-controls="tab-design" type="button">Design</button>
+        <button class="ctrl-tab" data-tab="money" role="tab" aria-selected="false" aria-controls="tab-money" type="button">Money</button>
+        <button class="ctrl-tab" data-tab="checks" role="tab" aria-selected="false" aria-controls="tab-checks" type="button">Checks<span class="fk-badge" id="fkCount" hidden></span></button>
+        <button class="ctrl-tab" data-tab="sheets" role="tab" aria-selected="false" aria-controls="tab-sheets" type="button">Sheets</button>
+      </div>
+      <button type="button" class="btn-bare fk-dock-fold" aria-expanded="true" title="Fold this panel" aria-label="Fold this panel">▾</button>
+    </div>
+    <div class="fk-dock-body fk-panels" id="fkPanels">
+    <div id="fkAgent" data-no-persist></div>
+    <div class="ctrl-panel active" id="tab-design" role="tabpanel">
+      <div id="inspect" hidden data-no-persist></div>
+      <div id="viewForm" hidden data-no-persist>
+        <div class="field-group">
+          <div class="group-title">View</div>
+          <div class="field-row"><label class="field-label" for="lift3d">Heights drawn</label><select id="lift3d"><option value="1">As they are</option><option value="3" selected>3 times</option><option value="6">6 times</option><option value="10">10 times</option></select></div>
+          <label class="toggle-row"><span>Names on stations</span><span class="toggle-switch"><input type="checkbox" id="names3d" aria-label="Names on stations"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+          <div class="fk-acts"><button type="button" class="btn-secondary" id="png3d">⬇ This picture</button><button type="button" class="btn-secondary" id="all3d" data-export="3d">⬇ All steps</button></div>
+        </div>
+        <div class="field-group"><div class="group-title">Steps</div><div id="steps3d"></div></div>
+      </div>
+      <div id="siteForm">
+      <div class="field-group">
+        <div class="group-title">Find the place</div>
+        <div class="field-row"><input type="search" class="txt-input" id="place" data-no-persist placeholder="A town, or -31.54, 118.23" aria-label="Find a place by name or coordinates" autocomplete="off" spellcheck="false"><div class="fk-list" id="placeList" hidden></div></div>
+      </div>
+      <div class="field-group">
+        <div class="group-title">Land</div>
+        <div id="landFig"></div>
+      </div>
+      <div class="field-group">
+        <div class="group-title">Found on the map</div>
+        <div class="fk-list" id="foundList"></div>
+        <p class="fk-note" id="foundNote"></p>
+      </div>
+      <div class="field-group">
+        <div class="group-title">Limits on the ground</div>
+        <div class="field-row"><label class="field-label" for="clearEdge">Clear of the boundary</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clearEdge" value="15" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="steepTrack">Steepest for trackers</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="steepTrack" value="15" min="1" max="60" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="steepFixed">Steepest for fixed</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="steepFixed" value="25" min="1" max="60" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <p class="fk-note is-warn" id="steepNote"></p>
+      </div>
+      <div class="field-group">
+        <div class="group-title">Grid connection</div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="gridMW">Limit</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="gridMW" value="100" min="0.1" max="5000" step="any"><span class="suffix">MW</span></div></div>
+          <div class="field-row"><label class="field-label" for="gridKV">Voltage</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="gridKV" value="132" min="1" max="1000" step="any"><span class="suffix">kV</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="gridAt">Place</label><input type="text" class="txt-input" id="gridAt" value="" data-no-persist placeholder="Latitude, longitude" autocomplete="off" spellcheck="false"></div>
+        <p class="fk-note" id="gridNote"></p>
+      </div>
+      <details class="fk-fold">
+        <summary>Clear distances</summary>
+        <div class="field-stack">
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="clrPower">Power line <i class="tip-icon" data-tip="On each side of the line.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrPower" value="30" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="clrRoad">Road</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrRoad" value="10" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="clrRail">Railway</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrRail" value="20" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="clrWater">Water</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrWater" value="20" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="clrTrees">Trees, scrub</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrTrees" value="10" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="clrReserve">Reserve</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrReserve" value="0" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="clrBuilding">Building</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrBuilding" value="20" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="clrBuilt">Houses, works</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="clrBuilt" value="20" min="0" max="500" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        </div>
+      </details>
+      <details class="fk-fold" id="wxFold">
+        <summary>Weather and heights</summary>
+        <div class="field-stack">
+        <div class="field-row"><label class="field-label" for="wxYear">Weather year</label><select id="wxYear"><option value="2025" selected>2025</option><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option><option value="2021">2021</option><option value="2020">2020</option><option value="2019">2019</option><option value="2018">2018</option><option value="2017">2017</option><option value="2016">2016</option><option value="2015">2015</option><option value="2014">2014</option><option value="2013">2013</option><option value="2012">2012</option><option value="2011">2011</option><option value="2010">2010</option><option value="2009">2009</option><option value="2008">2008</option><option value="2007">2007</option><option value="2006">2006</option><option value="2005">2005</option><option value="2004">2004</option><option value="2003">2003</option><option value="2002">2002</option><option value="2001">2001</option></select></div>
+        <div id="wxInfo"></div>
+        <div class="fk-acts" style="margin:4px 0 8px"><button type="button" class="btn-secondary" id="yearsBtn">Compare five years</button><button type="button" class="btn-secondary" id="sunBtn">Load your own sunlight</button><button type="button" class="btn-secondary" id="surveyBtn">Load survey heights</button></div>
+        </div>
+      </details>
+      </div>
+      <div id="designForm">
+      <div class="field-group" id="goalCard">
+        <div class="group-title">Goal</div>
+        <div class="field-row"><label class="field-label" for="goal">Find</label><select id="goal" data-seg><option value="set" selected>Best cost at a set MW</option><option value="most">Most MW that pays</option></select></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="gridMW2">Grid connection</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="gridMW2" value="100" min="0.1" max="5000" step="any" data-no-persist><span class="suffix">MW</span></div></div>
+          <div class="field-row"><label class="field-label" for="panelMW">Panels</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="panelMW" value="120" min="0.1" max="10000" step="any"><span class="suffix">MW</span></div></div>
+        </div>
+        <div class="fg-sub" id="goalSet">
+        <div class="field-row"><label class="field-label" for="count">Hold <i class="tip-icon" data-tip="The other one is searched, unless its ratio is held under Layout.">?</i></label><select id="count" data-seg><option value="ac" selected>Grid MW</option><option value="dc">Panel MW</option></select></div>
+        </div>
+        <div class="fg-sub" id="goalMost">
+        <div class="field-row"><label class="field-label" for="goalLimit">Net present cost up to <i class="tip-icon" data-tip="Below zero, the farm has to earn at least that much over its life.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="goalLimit" value="0" min="-100000" max="100000" step="any"><span class="suffix">US$M</span></div></div>
+        <div class="toggle-row"><div class="toggle-label">Stay within the grid limit</div><label class="toggle-switch"><input type="checkbox" id="capOn" checked aria-label="Stay within the grid limit"><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>
+        </div>
+      </div>
+      <div class="field-group" id="techCard">
+        <div class="group-title">Technology</div>
+        <div class="field-row sf-no-own"><label class="field-label" for="panel">Panel</label><select id="panel" data-seg><option value="one" selected>One-sided</option><option value="two">Two-sided</option><option value="thin">Thin film</option><option value="own">My panel</option><option value="all">Try all</option></select></div>
+        <div class="field-row"><label class="field-label" for="mount">Mounting</label><select id="mount" data-seg><option value="track" selected>Tracker</option><option value="fixed">Fixed</option><option value="ew">East-west</option><option value="all">Try all</option></select></div>
+        <div class="field-row"><label class="field-label" for="inv">Inverter</label><select id="inv" data-seg><option value="central" selected>Central</option><option value="string">String</option><option value="all">Try both</option></select></div>
+        <div class="field-row"><label class="field-label" for="battery">Battery</label><select id="battery" data-seg><option value="none" selected>None</option><option value="set">Set size</option><option value="best">Best size</option></select></div>
+        <div class="fg-sub" id="batSet">
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="batMW">Power</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="batMW" value="25" min="0.1" max="5000" step="any"><span class="suffix">MW</span></div></div>
+          <div class="field-row"><label class="field-label" for="batH">Hours</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="batH" value="4" min="0.5" max="24" step="any"><span class="suffix">h</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="batPlace">Beside</label><select id="batPlace" data-seg><option value="best">Try both</option><option value="inv" selected>Inverters</option><option value="grid">Grid</option></select></div>
+        </div>
+        <div class="fg-sub" id="albRow">
+        <div class="field-row"><label class="field-label" for="albedo">Light the ground reflects <i class="tip-icon" data-tip="Grass 20, dry pale soil 30, white gravel 50.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="albedo" value="20" min="10" max="80" step="any"><span class="suffix">%</span></div></div>
+        </div>
+      </div>
+      <div class="field-group" id="layoutCard">
+        <div class="group-title">Layout</div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="pitch">Row spacing</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="pitch" value="8.5" min="1" max="60" step="any" data-no-persist><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="cover">Ground covered <i class="tip-icon" data-tip="Panel width as a share of the row spacing.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cover" value="28" min="10" max="90" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="fg-sub" id="tiltRow">
+        <div class="field-row"><label class="field-label" for="tilt">Tilt</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="tilt" value="20" min="0" max="60" step="any"><span class="suffix">°</span></div></div>
+        </div>
+        <div class="fg-sub" id="turnRow">
+        <div class="field-row"><label class="field-label" for="slopes">Trackers turn <i class="tip-icon" data-tip="Allowing for slope needs a controller that knows each row’s height.">?</i></label><select id="slopes" data-seg><option value="flat" selected>As if flat</option><option value="slope">Allowing for slope</option></select></div>
+        </div>
+        <div class="toggle-row"><div class="toggle-label">Hold this spacing</div><label class="toggle-switch"><input type="checkbox" id="lockCover" aria-label="Hold this spacing"><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>
+        <div class="toggle-row"><div class="toggle-label">Hold this panel to grid ratio</div><label class="toggle-switch"><input type="checkbox" id="lockRatio" aria-label="Hold this panel to grid ratio"><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>
+        <div class="fg-sub" id="lockTiltRow">
+        <div class="toggle-row"><div class="toggle-label">Hold this tilt</div><label class="toggle-switch"><input type="checkbox" id="lockTilt" aria-label="Hold this tilt"><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>
+        </div>
+        <p class="fk-note" id="layoutNote"></p>
+      </div>
+      <div class="field-group" id="groundCard">
+        <div class="group-title">Ground</div>
+        <div class="toggle-row"><div class="toggle-label">Optimise the cut and fill</div><label class="toggle-switch"><input type="checkbox" id="dig" aria-label="Optimise the cut and fill"><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>
+        <div class="fg-sub" id="digRows">
+        <div class="field-row"><label class="field-label" for="digRule">Rule</label><select id="digRule" data-seg><option value="cost" selected>Best for cost</option><option value="even">Even blocks</option></select></div>
+        <div class="fg-sub" id="leaveRow">
+        <div class="field-row"><label class="field-label" for="leave">Leave alone, up to <i class="tip-icon" data-tip="Height differences smaller than this are not worked.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="leave" value="0.1" min="0" max="1" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        </div>
+        <p class="fk-note" id="digNote"></p>
+      </div>
+      <details class="fk-fold">
+        <summary>Table and rows</summary>
+        <div class="field-stack">
+        <div class="field-cols is-3">
+          <div class="field-row"><label class="field-label" for="tabL">Length</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="tabL" value="41" min="2" max="200" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="tabW">Width</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="tabW" value="2.38" min="0.5" max="10" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="tabKW">Power <i class="tip-icon" data-tip="For one-sided panels. Other types follow their power per m².">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="tabKW" value="21" min="0.1" max="500" step="any"><span class="suffix">kW</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="tabRows">Rows of panels on a fixed table</label><div class="affix-wrap"><input type="number" class="affix-input" id="tabRows" value="1" min="1" max="4" step="1"></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="rowGap">Gap in a pair</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="rowGap" value="4" min="0" max="50" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="rowRoad">Road between pairs</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="rowRoad" value="8" min="0" max="50" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="rowBlock">Rows in a block</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="rowBlock" value="28" min="2" max="500" step="1"><span class="suffix">rows</span></div></div>
+          <div class="field-row"><label class="field-label" for="blockRoad">Extra road after it</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="blockRoad" value="6" min="0" max="50" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="turnMax">Trackers turn up to</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="turnMax" value="60" min="20" max="90" step="any"><span class="suffix">°</span></div></div>
+        </div>
+      </details>
+      <details class="fk-fold" id="postFold">
+        <summary>Posts</summary>
+        <div class="field-stack">
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="postN">Posts a table</label><div class="affix-wrap"><input type="number" class="affix-input" id="postN" value="5" min="2" max="20" step="1"></div></div>
+          <div class="field-row"><label class="field-label" for="postGap">Spacing</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="postGap" value="9" min="1" max="30" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-cols is-3">
+          <div class="field-row"><label class="field-label" for="postLo">Shortest</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="postLo" value="1.4" min="0.3" max="6" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="postUsual">Usual</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="postUsual" value="1.7" min="0.3" max="6" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="postHi">Longest</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="postHi" value="2" min="0.3" max="8" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="climbMax">Climb along a table, up to</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="climbMax" value="15" min="0" max="30" step="any"><span class="suffix">%</span></div></div>
+        </div>
+      </details>
+      <details class="fk-fold">
+        <summary>Stations and cable</summary>
+        <div class="field-stack">
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="stMW">Station</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="stMW" value="5" min="0.1" max="20" step="any"><span class="suffix">MW</span></div></div>
+          <div class="field-row"><label class="field-label" for="circuitMW">Circuit limit</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="circuitMW" value="30" min="1" max="200" step="any"><span class="suffix">MW</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="padL">Pad length</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="padL" value="28" min="5" max="100" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="padW">Pad width</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="padW" value="16" min="3" max="100" step="any"><span class="suffix">m</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="mvKV">Cable voltage</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="mvKV" value="33" min="6" max="66" step="any"><span class="suffix">kV</span></div></div>
+          <div class="field-row"><label class="field-label" for="stringKW">String inverter</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="stringKW" value="250" min="10" max="500" step="any"><span class="suffix">kW</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="cab1MW">95 mm²</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cab1MW" value="11" min="0.5" max="200" step="any"><span class="suffix">MW</span></div></div>
+          <div class="field-row"><label class="field-label" for="cab1P">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cab1P" value="70" min="0" max="5000" step="any"><span class="suffix">$/m</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="cab2MW">240 mm²</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cab2MW" value="19" min="0.5" max="200" step="any"><span class="suffix">MW</span></div></div>
+          <div class="field-row"><label class="field-label" for="cab2P">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cab2P" value="100" min="0" max="5000" step="any"><span class="suffix">$/m</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="cab3MW">500 mm²</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cab3MW" value="30" min="0.5" max="200" step="any"><span class="suffix">MW</span></div></div>
+          <div class="field-row"><label class="field-label" for="cab3P">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cab3P" value="145" min="0" max="5000" step="any"><span class="suffix">$/m</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="feederP">From a switching station to the grid</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="feederP" value="300" min="0" max="20000" step="any"><span class="suffix">$/m</span></div></div>
+        <p class="fk-note" id="cabNote">Cable ratings and prices are assumed. Change them to the maker’s.</p>
+        </div>
+      </details>
+      <details class="fk-fold">
+        <summary>Panel and inverter records</summary>
+        <div class="field-stack">
+        <div class="field-row"><div class="field-label"><b>One-sided</b></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="wm2One">Power</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="wm2One" value="215" min="50" max="400" step="any"><span class="suffix">W/m²</span></div></div>
+          <div class="field-row"><label class="field-label" for="priceOne">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="priceOne" value="0.33" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="heatOne">Lost per °C</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="heatOne" value="0.35" min="0" max="1" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="backOne">Used on the back</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="backOne" value="0" min="0" max="100" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-row"><div class="field-label"><b>Two-sided</b></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="wm2Two">Power</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="wm2Two" value="225" min="50" max="400" step="any"><span class="suffix">W/m²</span></div></div>
+          <div class="field-row"><label class="field-label" for="priceTwo">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="priceTwo" value="0.35" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="heatTwo">Lost per °C</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="heatTwo" value="0.3" min="0" max="1" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="backTwo">Used on the back</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="backTwo" value="80" min="0" max="100" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-row"><div class="field-label"><b>Thin film</b></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="wm2Thin">Power</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="wm2Thin" value="190" min="50" max="400" step="any"><span class="suffix">W/m²</span></div></div>
+          <div class="field-row"><label class="field-label" for="priceThin">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="priceThin" value="0.34" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="heatThin">Lost per °C</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="heatThin" value="0.32" min="0" max="1" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="backThin">Used on the back</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="backThin" value="0" min="0" max="100" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="toggle-row"><div class="toggle-label">Add a panel of your own</div><label class="toggle-switch"><input type="checkbox" id="ownOn" aria-label="Add a panel of your own"><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>
+        <div class="fg-sub" id="ownRows">
+        <div class="field-row"><label class="field-label" for="nameOwn">Called</label><input type="text" class="txt-input" id="nameOwn" value="My panel" maxlength="24"></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="wm2Own">Power</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="wm2Own" value="230" min="50" max="400" step="any"><span class="suffix">W/m²</span></div></div>
+          <div class="field-row"><label class="field-label" for="priceOwn">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="priceOwn" value="0.36" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="heatOwn">Lost per °C</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="heatOwn" value="0.29" min="0" max="1" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="backOwn">Used on the back</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="backOwn" value="0" min="0" max="100" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="shadeOwn">Shaded by the next row</label><select id="shadeOwn" data-seg><option value="half" selected>Half at a time</option><option value="even">By area</option></select></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="effCentral">Central inverter</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="effCentral" value="98" min="80" max="100" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="priceCentral">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="priceCentral" value="0.053" min="0" max="2" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="effString">String inverter</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="effString" value="98.2" min="80" max="100" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="priceString">Price</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="priceString" value="0.069" min="0" max="2" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="unCentral">Unlike, central <i class="tip-icon" data-tip="Lost because unlike panels share one inverter.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="unCentral" value="1" min="0" max="10" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="unString">Unlike, string</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="unString" value="0.4" min="0" max="10" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <p class="fk-note" id="recNote">Starting figures of 30 December 2026. Prices are assumed; put the maker’s own in to use another panel.</p>
+        </div>
+      </details>
+      <details class="fk-fold">
+        <summary>Losses</summary>
+        <div class="field-stack">
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="lDirt">Dirt</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lDirt" value="2" min="0" max="50" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="lUnlike">Unlike panels <i class="tip-icon" data-tip="Inside one string. The inverter’s own share is with its record.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lUnlike" value="1" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="lWiring">Wiring</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lWiring" value="2" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="lJoints">Joints</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lJoints" value="0.5" min="0" max="10" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="lFirst">First light <i class="tip-icon" data-tip="A new panel’s drop in its first days in the sun.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lFirst" value="1.5" min="0" max="10" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="lLabel">Label <i class="tip-icon" data-tip="A panel’s real power against its label.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lLabel" value="1" min="-5" max="10" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="lStation">Station and grid cable</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lStation" value="1.5" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="lStops">Stops</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lStops" value="2" min="0" max="50" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="lReal">What real farms still miss <i class="tip-icon" data-tip="Measured on 1,595 US farms. Set 0 to compare with a design report.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lReal" value="5" min="0" max="50" step="any"><span class="suffix">%</span></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="lGlass">Glass, sky light</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="lGlass" value="4" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="lSun">Glass, at a slant <i class="tip-icon" data-tip="ASHRAE’s b0 for direct light.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input" id="lSun" value="0.05" min="0" max="0.2" step="0.005"></div></div>
+        </div>
+        <div class="field-row"><div class="field-label">Cut inside the hour, by panel MW a grid MW <i class="tip-icon" data-tip="Short peaks an hourly record hides. Off with a battery beside the inverters, or a sunlight record of 15 minutes or finer.">?</i></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="in12">At 1.2</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="in12" value="0.9" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="in13">At 1.3</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="in13" value="1.5" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="in15">At 1.5</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="in15" value="2.5" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="in20">At 2.0</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="in20" value="3.5" min="0" max="20" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        </div>
+      </details>
+      </div>
+    </div>
+    <div class="ctrl-panel" id="tab-money" role="tabpanel">
+      <div id="moneyFig"></div>
+      <div class="field-group" id="priceCard">
+        <div class="group-title">Energy price</div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="priceDay">Daytime</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="priceDay" value="" min="-500" max="2000" step="any" placeholder="none"><span class="suffix">$/MWh</span></div></div>
+          <div class="field-row"><label class="field-label" for="priceEve">Evening</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="priceEve" value="" min="-500" max="2000" step="any" placeholder="as day"><span class="suffix">$/MWh</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="eveFrom">Evening from</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="eveFrom" value="17" min="0" max="24" step="1"><span class="suffix">h</span></div></div>
+          <div class="field-row"><label class="field-label" for="eveTo">To</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="eveTo" value="21" min="0" max="24" step="1"><span class="suffix">h</span></div></div>
+        </div>
+        <p class="fk-note" id="priceNote"></p>
+        <div class="field-row"><button type="button" class="btn-secondary" id="shapeBtn">Hours, months and stops</button></div>
+      </div>
+      <div class="field-group">
+        <div class="group-title">Revenue</div>
+        <div class="fk-list" id="lineList"></div>
+        <div class="fk-acts" style="margin:0 0 10px"><button type="button" class="btn-secondary" id="lineAdd">+ Add a revenue line</button><button type="button" class="btn-secondary" id="schemeAdd">Scheme rates</button></div>
+        <p class="fk-note is-warn" id="lineNote"></p>
+      </div>
+      <div id="buildFig"></div>
+      <details class="fk-fold">
+        <summary>Build prices</summary>
+        <div class="field-stack">
+        <div class="field-cols is-3">
+          <div class="field-row"><label class="field-label" for="cFrameTrack">Trackers</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cFrameTrack" value="0.17" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+          <div class="field-row"><label class="field-label" for="cFrameFixed">Fixed</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cFrameFixed" value="0.13" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+          <div class="field-row"><label class="field-label" for="cFrameEw">East-west</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cFrameEw" value="0.13" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="cLabour">Labour</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cLabour" value="0.3" min="0" max="5" step="any"><span class="suffix">$/W</span></div></div>
+          <div class="field-row"><label class="field-label" for="cLand">Land bought</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="cLand" value="7000" min="0" max="1000000" step="any"><span class="suffix">$/ha</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="cCableA">Cable, fixed part</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cCableA" value="0.05" min="0" max="2" step="any"><span class="suffix">$/W</span></div></div>
+          <div class="field-row"><label class="field-label" for="cCableB">Spread part <i class="tip-icon" data-tip="Divided by the ground covered: wide rows need more cable.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cCableB" value="0.0175" min="0" max="1" step="any"><span class="suffix">$/W</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="cCableMV">of it, medium voltage <i class="tip-icon" data-tip="The drawn route’s own length and price take its place.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cCableMV" value="0.012" min="0" max="1" step="any"><span class="suffix">$/W</span></div></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="cGrid">Grid connection</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cGrid" value="0" min="0" step="any"><span class="suffix">US$</span></div></div>
+          <div class="field-row"><label class="field-label" for="cOther">Anything else</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="cOther" value="0" min="0" step="any"><span class="suffix">US$</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="bEnergy">Battery, energy</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="bEnergy" value="241" min="0" max="2000" step="any"><span class="suffix">$/kWh</span></div></div>
+          <div class="field-row"><label class="field-label" for="bPower">Battery, power</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="bPower" value="372" min="0" max="5000" step="any"><span class="suffix">$/kW</span></div></div>
+        </div>
+        <p class="fk-note" id="buildNote">All in today’s US dollars, assumed unless you change them. Panels and inverters are under Design.</p>
+        </div>
+      </details>
+      <div class="field-group">
+        <div class="group-title">Running and life</div>
+        <div class="field-row"><label class="field-label" for="upkeep">Upkeep</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="upkeep" value="17000" min="0" max="1000000" step="any" style="--sfx:11ch"><span class="suffix">$/MW a year</span></div></div>
+        <div class="field-cols is-3">
+          <div class="field-row"><label class="field-label" for="life">Life</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="life" value="30" min="1" max="60" step="1"><span class="suffix">years</span></div></div>
+          <div class="field-row"><label class="field-label" for="rate">Discount</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="rate" value="7" min="0" max="30" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="fade">Fade</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="fade" value="0.7" min="0" max="10" step="any"><span class="suffix">%/yr</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="firstYear">First year</label><div class="affix-wrap"><input type="number" class="affix-input" id="firstYear" value="2028" min="2000" max="2100" step="1"></div></div>
+          <div class="field-row"><label class="field-label" for="rent">Land rent</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="rent" value="0" min="0" max="100000" step="any"><span class="suffix">$/ha</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="swapYear">New inverters in</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="swapYear" value="15" min="1" max="60" step="1"><span class="suffix">year</span></div></div>
+          <div class="field-row"><label class="field-label" for="swapShare">At</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="swapShare" value="0" min="0" max="200" step="any" style="--sfx:10ch"><span class="suffix">% of price</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="closing">Closing cost, less resale</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="closing" value="0" step="any"><span class="suffix">US$</span></div></div>
+      </div>
+      <details class="fk-fold">
+        <summary>Battery</summary>
+        <div class="field-stack">
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="bRoundInv">Round trip, inverters</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="bRoundInv" value="87" min="10" max="100" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="bRoundGrid">At the grid</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="bRoundGrid" value="85" min="10" max="100" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="bSwapYear">New cells in</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="bSwapYear" value="15" min="1" max="60" step="1"><span class="suffix">year</span></div></div>
+          <div class="field-row"><label class="field-label" for="bSwapShare">At</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="bSwapShare" value="80" min="0" max="200" step="any" style="--sfx:10ch"><span class="suffix">% of price</span></div></div>
+        </div>
+        <div class="field-row"><label class="field-label" for="bUpkeep">Upkeep</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix wide-suffix" id="bUpkeep" value="4" min="0" max="50" step="any"><span class="suffix">%/yr</span></div></div>
+        </div>
+      </details>
+      <div class="field-group">
+        <div class="group-title">Cut and fill, US$</div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="sCut">Cut and fill</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="sCut" value="11.9" min="0" max="1000" step="any"><span class="suffix">/m³</span></div></div>
+          <div class="field-row"><label class="field-label" for="sTop">Topsoil</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="sTop" value="0.62" min="0" max="100" step="any"><span class="suffix">/m²</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="sBring">Brought in</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="sBring" value="52" min="0" max="1000" step="any"><span class="suffix">/m³</span></div></div>
+          <div class="field-row"><label class="field-label" for="sAway">Taken away</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="sAway" value="17.9" min="0" max="1000" step="any"><span class="suffix">/m³</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="sStrip">Stripped</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="sStrip" value="0.1" min="0" max="1" step="any"><span class="suffix">m</span></div></div>
+          <div class="field-row"><label class="field-label" for="sPack">1 m³ dug makes</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="sPack" value="0.9" min="0.5" max="1.5" step="any"><span class="suffix">m³</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="sBatter">Batter, 1 in</label><div class="affix-wrap"><input type="number" class="affix-input" id="sBatter" value="4" min="1" max="20" step="any"></div></div>
+          <div class="field-row"><label class="field-label" for="postPrice">Longer post</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="postPrice" value="30" min="0" max="1000" step="any"><span class="suffix">$/m</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="ctrl-panel" id="tab-checks" role="tabpanel"><div id="checkList" data-no-persist></div></div>
+    <div class="ctrl-panel" id="tab-sheets" role="tabpanel">
+      <div class="field-group">
+        <div class="group-title">The four deliverables</div>
+        <div id="sheetCards"></div>
+        <div class="fk-acts" style="margin:4px 0 10px"><button type="button" class="btn-secondary" id="takeAll">⬇ Take all four</button></div>
+      </div>
+      <div class="field-group">
+        <div class="group-title">Title block</div>
+        <div class="field-row"><label class="field-label" for="sheetTitle">Title</label><input type="text" class="txt-input" id="sheetTitle" value="Solar farm layout" maxlength="80" autocomplete="off"></div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="project">Project</label><input type="text" class="txt-input" id="project" value="" maxlength="80" autocomplete="off"></div>
+          <div class="field-row"><label class="field-label" for="siteName">Site</label><input type="text" class="txt-input" id="siteName" value="" maxlength="80" autocomplete="off"></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="sheetNo">Drawing number</label><input type="text" class="txt-input" id="sheetNo" value="SF-GA-001" maxlength="80" autocomplete="off"></div>
+          <div class="field-row"><label class="field-label" for="revision">Revision</label><input type="text" class="txt-input" id="revision" value="A" maxlength="80" autocomplete="off"></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="designed">Designed</label><input type="text" class="txt-input" id="designed" value="" maxlength="80" autocomplete="off"></div>
+          <div class="field-row"><label class="field-label" for="checked">Checked</label><input type="text" class="txt-input" id="checked" value="" maxlength="80" autocomplete="off"></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="status">Status</label><select id="status"><option value="CONCEPT" selected>CONCEPT</option></select></div>
+          <div class="field-row"><label class="field-label" for="sheetDate">Date</label><input type="date" id="sheetDate"></div>
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="group-title">Drawing style</div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="standard">Standard</label><select id="standard"><option value="iso" selected>ISO</option><option value="as1100">AS 1100</option><option value="bs8888">BS 8888</option><option value="asme">ASME Y14</option><option value="sni">SNI</option></select></div>
+          <div class="field-row"><label class="field-label" for="paper">Sheet</label><select id="paper"><option value="auto" selected>Auto</option><option value="A1">A1</option><option value="A0">A0</option><option value="D">ASME D</option><option value="E">ASME E</option></select></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="sheetScale">Scale</label><select id="sheetScale"><option value="auto" selected>Auto</option><option value="500">1:500</option><option value="1000">1:1000</option><option value="2000">1:2000</option><option value="5000">1:5000</option><option value="10000">1:10000</option><option value="20000">1:20000</option></select></div>
+          <div class="field-row"><label class="field-label" for="contourEvery">Contours every</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="contourEvery" value="1" min="0.1" max="20" step="any"><span class="suffix">m</span></div></div>
+        </div>
+      </div>
+      <details class="fk-fold">
+        <summary>Uncertainty of the energy</summary>
+        <div class="field-stack">
+        <div class="field-row"><label class="field-label" for="uKind">Taken from</label><select id="uKind"><option value="whole" selected>Metered farms, as a whole</option><option value="list">A list of causes</option></select></div>
+        <div data-u="whole">
+          <div class="field-row"><label class="field-label" for="uAll">Whole uncertainty<i class="tip-icon" data-tip="One standard step. 1,595 metered US farms gave 13%, open sunlight included.">?</i></label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uAll" value="13" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div data-u="list" hidden>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="uSun">Sunlight</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uSun" value="4" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uPlane">Light on the panel</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uPlane" value="2.5" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="uShade">Shade</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uShade" value="3.64" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uPanel">Dirt, heat and panels</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uPanel" value="1.62" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row"><label class="field-label" for="uPower">Inverters and cable</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uPower" value="1.94" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+          <div class="field-row"><label class="field-label" for="uYear">Year to year</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="uYear" value="0" min="0" max="40" step="any"><span class="suffix">%</span></div></div>
+        </div>
+        </div>
+        <p class="fk-note" id="uNote"></p>
+        </div>
+      </details>
+    </div>
+    </div>
+    <div class="fk-ad" id="fkAd">
+      <ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045"></ins>
+      <script>if(document.getElementById('fkAd').offsetWidth)(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+  </aside>
+
+  <!-- On a phone the panels are five tabs at the bottom -->
+  <nav class="fk-phone" id="fkPhone" aria-label="Panels" data-no-persist></nav>
+
+  <div class="fk-status" id="fkStatus" aria-live="off" data-no-abbr data-bmc-ignore></div>
+
+  <footer class="fk-foot" id="fkFoot">
+    <button type="button" class="fk-foot-more" id="fkFootMore" aria-expanded="false" aria-controls="fkFoot" aria-label="Show the whole footer" title="About, contact and licence"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
+    <span class="fk-foot-item" id="fkCredit" hidden></span>
+    <span class="fk-foot-item">Compares layouts on open data. Not for construction or investment.</span>
+    <span class="fk-foot-item is-more footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
+    <span class="fk-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="../guides/">Guide</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></span>
+    <span class="fk-foot-item is-more"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
+    <span class="fk-foot-item is-more"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+  </footer>
+</main>
+
+<div class="fk-overlay" id="fkStart" hidden data-no-persist>
+  <div class="fk-dlg" role="dialog" aria-modal="true" aria-labelledby="fkStartT" tabindex="-1">
+    <div class="fk-dlg-head"><h2 id="fkStartT">Quick start</h2><button type="button" class="btn-bare fk-dlg-close" data-close data-icon="close" title="Close" aria-label="Close"></button></div>
+    <div class="fk-dlg-body" id="fkStartBody"></div>
+  </div>
+</div>
+<div class="fk-overlay" id="fkWork" hidden data-no-persist>
+  <div class="fk-dlg" role="dialog" aria-modal="true" aria-labelledby="fkWorkT" tabindex="-1">
+    <div class="fk-dlg-head"><h2 id="fkWorkT">Results</h2><button type="button" class="btn-bare fk-dlg-close" data-close data-icon="close" title="Close" aria-label="Close"></button></div>
+    <div class="fk-dlg-body" id="fkWorkBody"></div>
+    <div class="fk-dlg-foot" id="fkWorkFoot"></div>
+  </div>
+</div>
+<div class="fk-overlay" id="fkAsk" hidden data-no-persist>
+  <div class="fk-dlg is-mid" role="dialog" aria-modal="true" aria-labelledby="fkAskT" tabindex="-1">
+    <div class="fk-dlg-head"><h2 id="fkAskT"></h2><button type="button" class="btn-bare fk-dlg-close" data-close data-icon="close" title="Close" aria-label="Close"></button></div>
+    <div class="fk-dlg-body" id="fkAskBody"></div>
+    <div class="fk-dlg-foot" id="fkAskFoot"></div>
+  </div>
+</div>
+
+<div class="fk-toasts" id="fkToasts" role="status" aria-live="polite" data-no-abbr data-no-persist></div>
+
+<script src="../../dropdown.js"></script>
+<script src="../../chart-kit.js"></script>
+<script src="../../shared.js?v=20261225"></script>
+<script src="../abbr.js"></script>
+<script src="../../report/button.js?v=20261228"></script>
+<script src="../../re-weather.js"></script>
+<script type="module" src="js/app.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer data-bmc-drag></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Laid out a solar farm here? A coffee keeps the sun shining on this tool!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the Solar Farm Site Optimiser: guide</title>
+<meta name="description" content="How to use the Solar Farm Site Optimiser: draw the land, choose panels, inverters and a battery, decide on cut and fill, read the net present cost and take the drawings.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/solar-farm-optimiser/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Solar Farm Site Optimiser">
+<meta property="og:description" content="How to use the Solar Farm Site Optimiser: draw the land, choose panels, inverters and a battery, decide on cut and fill, read the net present cost and take the drawings.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/solar-farm-optimiser/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Solar Farm Site Optimiser, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Solar Farm Site Optimiser">
+<meta name="twitter:description" content="How to use the Solar Farm Site Optimiser: draw the land, choose panels, inverters and a battery, decide on cut and fill, read the net present cost and take the drawings.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the Solar Farm Site Optimiser",
+  "description": "How to use the Solar Farm Site Optimiser: draw the land, choose panels, inverters and a battery, decide on cut and fill, read the net present cost and take the drawings.",
+  "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/",
+  "inLanguage": "en",
+  "image": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/media/three-light.webp",
+  "dateModified": "2026-12-30",
+  "tool": {
+    "@type": "HowToTool",
+    "name": "Solar Farm Site Optimiser",
+    "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "position": 1,
+      "name": "Draw the land",
+      "text": "Trace the boundary on the map, place the grid connection and mark the ground to keep clear.",
+      "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/#draw"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 2,
+      "name": "Choose the technology",
+      "text": "Pick the panel, mounting and inverter, or let the tool try them all.",
+      "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/#technology"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 3,
+      "name": "Shape the ground",
+      "text": "Let the tool dig only where it pays, or set levels by hand.",
+      "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/#ground"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 4,
+      "name": "Read the results",
+      "text": "Compare the best few layouts by net present cost and keep one.",
+      "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/#results"
+    },
+    {
+      "@type": "HowToStep",
+      "position": 5,
+      "name": "Take the drawings",
+      "text": "Export the 3D views, the plan, the cut and fill drawing and the energy yield report.",
+      "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/#export"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Solar Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Guide",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/"
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd sfg">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Solar Farm Site Optimiser</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../builder/">Open Builder</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="sfg-hero">
+      <div>
+        <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3.5 15.8 20.5 7.6"/><path stroke="var(--accent2)" d="M12 11.7V20"/></svg>How to use the Solar Farm Site Optimiser</h1>
+        <p class="gd-lead">Draw a piece of land and the tool finds the solar farm that costs least on it: which panels, how far apart, where the inverters and cable go, and how much soil to move. Every picture here is the Merredin example, a 100 MW farm in Western Australia.</p>
+        <div class="gd-hero-btns">
+          <a class="btn-primary gd-open" href="../builder/">Open Builder</a>
+        </div>
+        <p class="sfg-by">By <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>. Updated <time datetime="2026-12-30">30 December 2026</time>.</p>
+      </div>
+      <figure class="sfg-pic"><a href="media/three-light.webp" data-full target="_blank" rel="noopener"><img src="media/three-light.webp" data-shot="media/three" alt="The Merredin farm in 3D in the builder, on a block of its real ground" width="1280" height="800" loading="lazy" decoding="async"></a></figure>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li><h3><span class="gd-n" aria-hidden="true">1</span>Draw the land</h3><p>The boundary, the grid connection and the ground to stay off. Heights and a year of weather load on their own.</p></li>
+        <li><h3><span class="gd-n" aria-hidden="true">2</span>Optimise</h3><p>The tool tries the panels, spacings and sizes you leave open, draws the best few on the real ground and ranks them by cost.</p></li>
+        <li><h3><span class="gd-n" aria-hidden="true">3</span>Adjust and export</h3><p>Move any part by hand, read the checks, then take the drawings and the yield report.</p></li>
+      </ol>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a><a href="#draw">Draw the land</a><a href="#technology">Choose the technology</a><a href="#ground">Shape the ground</a><a href="#results">Read the results</a><a href="#money">Prices and revenue</a><a href="#battery">When a battery pays</a><a href="#hand">Move parts by hand</a><a href="#checks">Checks</a><a href="#export">Export</a><a href="#sure">How sure it is</a><a href="#keys">Keyboard</a>
+      </nav>
+    </section>
+
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">Quick start opens a finished farm with its weather and heights stored, which is the fastest way to see what everything does.</p>
+      <div class="gd-layout">
+        <figure class="gd-shot"><div class="gd-shot-frame" style="--ar:1280/800"><img src="media/screen-light.webp" data-shot="media/screen" alt="The builder showing the plan of the Merredin farm, with five areas numbered" width="1280" height="800" loading="lazy" decoding="async"><span class="gd-box" style="--x:0.8%;--y:16.2%;--w:19%;--h:78.4%"><b>1</b></span><span class="gd-box" style="--x:15.6%;--y:9.4%;--w:68.6%;--h:6.2%"><b>2</b></span><span class="gd-box" style="--x:20.4%;--y:22.6%;--w:19.2%;--h:14.4%"><b>3</b></span><span class="gd-box" style="--x:55.4%;--y:73.8%;--w:14.8%;--h:21.6%"><b>4</b></span><span class="gd-box gd-box-r" style="--x:70.8%;--y:16.2%;--w:28.4%;--h:78.4%"><b>5</b></span></div></figure>
+        <ul class="gd-key" style="--n:3">
+          <li data-b="1"><h3>Components and Draw</h3><p>Components holds the 15 parts to place. Draw holds the boundary, kept-clear areas and the earthworks tools.</p></li>
+          <li data-b="2"><h3>Toolbar</h3><p>The five views, Quick start (⚡), save and open, Optimise and Export. The bar under it belongs to the view you are in.</p></li>
+          <li data-b="3"><h3>The farm so far</h3><p>Yearly energy and net present cost, worked again after every change.</p></li>
+          <li data-b="4"><h3>Key</h3><p>What each colour is, with the length of every circuit.</p></li>
+          <li data-b="5"><h3>Right panel</h3><p>Design for the choices, Money for prices and revenue, Checks for what breaks a rule, Sheets for the drawings.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="draw" aria-labelledby="draw-h">
+      <h2 id="draw-h">Draw the land</h2>
+      <p class="gd-sub">Everything after this step depends on it, so it is worth ten careful minutes.</p>
+      <figure class="sfg-pic"><a href="media/land-light.webp" data-full target="_blank" rel="noopener"><img src="media/land-light.webp" data-shot="media/land" alt="The Map view with the boundary, the grid connection and the ground kept clear in red" width="1280" height="800" loading="lazy" decoding="async"></a></figure>
+      <ol class="gd-steps">
+        <li><h3>Find the place</h3><p>On the Map view, type a town or a pair of coordinates in the Design tab.</p></li>
+        <li><h3>Trace the boundary</h3><p>Boundary, in the Draw tab. Enter closes the shape. A farm can have several, and a KML or GeoJSON file from Google Earth or a surveyor opens as one.</p></li>
+        <li><h3>Place the grid connection</h3><p>Set its MW under Limits on the ground. The cable is routed to it, so its place matters as much as its size.</p></li>
+        <li><h3>Mark what the map missed</h3><p>Draw a Keep-clear area over creeks, rock, wet ground and anything else you would not build on.</p></li>
+      </ol>
+      <div class="sfg-prose">
+        <p>Power lines, roads, water, trees and buildings come from OpenStreetMap, each with a clear distance you can change. The Land card adds them up: at Merredin 388 ha is drawn and 256 ha is usable. Of the ground lost, 104 ha is kept-clear areas drawn by hand, 10 ha lies under power lines and 17 ha is the strip along the edge.</p>
+        <p>OpenStreetMap is patchy in farmland. A creek nobody has mapped is ground the tool will build on, and unmarked ground can halve the MW that really fit. Go over the land on the map once before you trust the number.</p>
+        <p>If you have a survey of the ground, load its points under Draw. It replaces the open height map, and the cut and fill then rests on real levels.</p>
+      </div>
+    </section>
+
+    <!-- In-article ad: between cards (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="technology" aria-labelledby="technology-h">
+      <h2 id="technology-h">Choose the technology</h2>
+      <div class="sfg-prose">
+        <p>The Design tab asks for a panel, a mounting and an inverter. Set each to the one you have in mind, or to Try all, and press Optimise. The tool then runs every combination through each hour of the year, over a range of spacings and sizes. This is what it finds for Merredin, on flat ground:</p>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t sfg-num"><thead><tr><th>Technology</th><th class="num">Ground covered</th><th class="num">Panels, MW</th><th class="num">Energy, GWh</th><th class="num">Net present cost, US$M</th></tr></thead><tbody>
+        <tr><th scope="row">Two-sided on trackers</th><td class="num" data-h="Ground covered">25%</td><td class="num" data-h="Panels, MW">110</td><td class="num" data-h="Energy, GWh">258.3</td><td class="num" data-h="Net present cost, US$M">−47.8</td></tr>
+        <tr><th scope="row">One-sided on trackers</th><td class="num" data-h="Ground covered">28%</td><td class="num" data-h="Panels, MW">120</td><td class="num" data-h="Energy, GWh">257.9</td><td class="num" data-h="Net present cost, US$M">−37.8</td></tr>
+        <tr><th scope="row">Thin film on trackers</th><td class="num" data-h="Ground covered">31%</td><td class="num" data-h="Panels, MW">115</td><td class="num" data-h="Energy, GWh">248.5</td><td class="num" data-h="Net present cost, US$M">−32.3</td></tr>
+        <tr><th scope="row">Two-sided, fixed at 28°</th><td class="num" data-h="Ground covered">28%</td><td class="num" data-h="Panels, MW">110</td><td class="num" data-h="Energy, GWh">212.5</td><td class="num" data-h="Net present cost, US$M">−21.0</td></tr>
+        <tr><th scope="row">One-sided, fixed at 24°</th><td class="num" data-h="Ground covered">52%</td><td class="num" data-h="Panels, MW">115</td><td class="num" data-h="Energy, GWh">199.8</td><td class="num" data-h="Net present cost, US$M">−11.7</td></tr>
+        <tr><th scope="row">One-sided, east-west</th><td class="num" data-h="Ground covered">70%</td><td class="num" data-h="Panels, MW">100</td><td class="num" data-h="Energy, GWh">157.4</td><td class="num" data-h="Net present cost, US$M">0.8</td></tr>
+      </tbody></table></div>
+      <div class="sfg-prose">
+        <p>Mounting is the big choice. A tracker follows the sun and makes about a quarter more energy from the same panels, but it needs wide rows. A fixed table is cheaper and stands closer together. An east-west table covers the most ground and suits land that is short or dear.</p>
+        <p>A two-sided panel also uses the light that comes back off the ground, so it likes even wider rows, and paler ground makes it better. Here it wins by US$10 million, on the assumption that it costs two US cents a watt more than a one-sided one. Put your own quotes under Panel and inverter records before you lean on that ranking.</p>
+        <p>Central or string inverters hardly move the layout: the two come out within US$0.5 million here. String inverters lose less to unlike panels and cost more to buy.</p>
+      </div>
+      <h3 class="sfg-h3">Decide only what you must</h3>
+      <div class="sfg-prose">
+        <p>Leave the spacing open unless something fixes it. If the machines that cut the grass need a certain gap, turn on Hold this spacing and the search works around it. Goal changes the question itself: Best cost at a set MW finds the cheapest farm for a connection you already have, and Most MW that pays finds the largest farm that still meets the net present cost you type.</p>
+      </div>
+      <p class="gd-note">Each part has a page with its sizes, prices and a drawing to download: <a href="../components/">the 15 parts</a>.</p>
+    </section>
+
+    <section class="gd-sec card" id="ground" aria-labelledby="ground-h">
+      <h2 id="ground-h">Shape the ground</h2>
+      <figure class="sfg-pic"><a href="media/ground-light.webp" data-full target="_blank" rel="noopener"><img src="media/ground-light.webp" data-shot="media/ground" alt="The Earthworks view with contours, cut in orange and fill in blue" width="1280" height="800" loading="lazy" decoding="async"></a></figure>
+      <div class="sfg-prose">
+        <p>With Optimise the cut and fill on, the tool looks at every table and digs only where the energy gained, or the extra table, is worth more than the work. It balances the soil, so nothing has to be trucked in or out.</p>
+        <p>On most sites it should dig very little. At Merredin it moves 7,585 m³ under 877 of the 5,720 tables and saves US$0.13 million. Bumps in the open height map alone could make a gain of US$0.17 million appear, so with and without digging are equal here, and the Checks say so.</p>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t sfg-pair"><thead><tr><th>Digging tends to pay when</th><th>It tends not to when</th></tr></thead><tbody>
+        <tr><th scope="row" data-h="Digging tends to pay when">The land is short, and rough patches are the only room left for tables</th><td data-h="It tends not to when">There is easier ground nearby</td></tr>
+        <tr><th scope="row" data-h="Digging tends to pay when">Trackers turn as if the ground were flat</th><td data-h="It tends not to when">Trackers allow for the slope of each row</td></tr>
+        <tr><th scope="row" data-h="Digging tends to pay when">Soil is cheap to move, or energy sells for a lot</th><td data-h="It tends not to when">There is rock close to the surface</td></tr>
+        <tr><th scope="row" data-h="Digging tends to pay when">You have a survey</th><td data-h="It tends not to when">The heights come from an open map</td></tr>
+      </tbody></table></div>
+      <div class="sfg-prose">
+        <p>Look at the tracker controller before the bulldozer. Setting Trackers turn to Allowing for slope makes 3.0 GWh a year more at Merredin and is worth over US$2 million, with no soil moved. It needs a controller that knows the height of each row, which several tracker makers sell.</p>
+        <p>Even blocks is the other rule. It grades each block of rows to one tidy slope, the way many farms are built. Here that moves 291,000 m³, gains no energy and costs US$4.5 million more.</p>
+      </div>
+      <h3 class="sfg-h3">Set the levels yourself</h3>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t"><thead><tr><th>Tool under Draw</th><th>What it does</th></tr></thead><tbody>
+        <tr><th scope="row">Level area, Even slope</th><td>Makes a flat platform or one even grade inside the shape you draw</td></tr>
+        <tr><th scope="row">Raise or lower</th><td>Moves the ground up or down by the height you type</td></tr>
+        <tr><th scope="row">Road strip, Drain or basin</th><td>Grades along a line, or digs a channel or a pond</td></tr>
+        <tr><th scope="row">Let it decide here</th><td>Limits the optimiser’s digging to the areas you draw</td></tr>
+        <tr><th scope="row">Lock this ground</th><td>Keeps that ground as it is</td></tr>
+      </tbody></table></div>
+      <figure class="sfg-pic"><a href="media/section-light.webp" data-full target="_blank" rel="noopener"><img src="media/section-light.webp" data-shot="media/section" alt="The Section view: posts, rows and the ground before and after, cut west to east" width="1280" height="800" loading="lazy" decoding="async"></a></figure>
+      <div class="sfg-prose">
+        <p>The Section view shows what the levels do to the posts. A tracker table is a straight tube, so on uneven ground some posts come out longer than others. The tool keeps them between 1.40 and 2.00 m unless you change the range, and leaves out a table that can’t stand inside it.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="results" aria-labelledby="results-h">
+      <h2 id="results-h">Read the results</h2>
+      <figure class="sfg-pic"><a href="media/results-light.webp" data-full target="_blank" rel="noopener"><img src="media/results-light.webp" data-shot="media/results" alt="The Results window: the answer in a sentence, the key figures, cost by ground covered and the best few layouts" width="1280" height="800" loading="lazy" decoding="async"></a></figure>
+      <div class="sfg-prose">
+        <p>Net present cost is everything the farm costs over its life, less everything it earns, in today’s money. Lower is better, and a minus sign means it earns more than it costs. Merredin’s best layout comes to −US$37 million over 30 years.</p>
+        <p>Read the list of layouts before the winner. Four others come within US$0.5 million of it here, and every spacing from 26% to 32% of the ground covered is within 1% of the best. Inside that range, pick on what the tool can’t see: how the grass is cut, what the landowner prefers, which tables are in stock.</p>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t"><thead><tr><th>Figure</th><th>What it tells you</th></tr></thead><tbody>
+        <tr><th scope="row">Yearly energy</th><td>P50, the middle estimate. P90, in the yield report, has nine chances in ten of being met</td></tr>
+        <tr><th scope="row">Break-even price</th><td>What each MWh must sell for to make the net present cost zero. Compare it with your contract price</td></tr>
+        <tr><th scope="row">Likely range</th><td>The same farm with 15% less and 15% more energy</td></tr>
+        <tr><th scope="row">Panels against grid MW</th><td>More panels than the connection can take is normal. A little is lost at noon and the shoulders of the day fill up</td></tr>
+        <tr><th scope="row">Cable, soil dug</th><td>Drawn on the real ground. Expect the cable to be 20 to 30% off, and the soil to be rough until there is a survey</td></tr>
+      </tbody></table></div>
+      <div class="sfg-prose">
+        <p>Press a row to put that layout on the plan. Compare on the plan switches between them on the land itself, and Keep this design closes the window with the one you picked.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="money" aria-labelledby="money-h">
+      <h2 id="money-h">Prices and revenue</h2>
+      <figure class="sfg-pic"><a href="media/money-light.webp" data-full target="_blank" rel="noopener"><img src="media/money-light.webp" data-shot="media/money" alt="The Money tab beside the plan: net present cost, revenue against cost, and the energy price" width="1280" height="800" loading="lazy" decoding="async"></a></figure>
+      <div class="sfg-prose">
+        <p>Every price starts as an assumption in today’s US dollars, and each can be changed. The energy price moves the answer most: 10% on it is US$18 million at Merredin. The grid connection starts at zero because no open source can say what yours will cost, so type it in as soon as you have a quote.</p>
+        <p>A daytime and an evening price cover a simple contract. For anything finer, Hours, months and stops takes a price for each hour, and the hours in which the farm must stop.</p>
+        <p>Credits and other income go in as revenue lines: per MWh, per MW a year, paid up front, or as a share of the build cost. Scheme rates fills in seven real ones with their dates and sources. Check the end date before you count on one. Australia’s large-scale certificates stop in 2030, so a farm that opens in 2028 sees three years of them.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="battery" aria-labelledby="battery-h">
+      <h2 id="battery-h">When a battery pays</h2>
+      <div class="sfg-prose">
+        <p>A battery earns by moving energy from noon to the evening, so it needs the evening to pay a good deal more. It also saves what the grid limit would cut, which is rarely enough on its own: at one flat price, 25 MW of 100 MWh leaves the Merredin farm US$54 million worse off.</p>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t sfg-pair"><thead><tr><th>Evening price, with daytime at US$60 a MWh</th><th>Best battery for Merredin, at US$334 a kWh for four hours</th></tr></thead><tbody>
+        <tr><th scope="row" data-h="Evening price, with daytime at US$60 a MWh">US$60</th><td data-h="Best battery for Merredin, at US$334 a kWh for four hours">None</td></tr>
+        <tr><th scope="row" data-h="Evening price, with daytime at US$60 a MWh">US$150</th><td data-h="Best battery for Merredin, at US$334 a kWh for four hours">None</td></tr>
+        <tr><th scope="row" data-h="Evening price, with daytime at US$60 a MWh">US$205</th><td data-h="Best battery for Merredin, at US$334 a kWh for four hours">25 MW, 100 MWh</td></tr>
+        <tr><th scope="row" data-h="Evening price, with daytime at US$60 a MWh">US$250</th><td data-h="Best battery for Merredin, at US$334 a kWh for four hours">75 MW, 300 MWh</td></tr>
+      </tbody></table></div>
+      <div class="sfg-prose">
+        <p>Set Battery to Best size and the tool tries sizes from none upwards, beside the inverters and at the grid. A <a href="../components/battery-at-a-station/">battery at a station</a> shares the inverters and can store what they would waste. A <a href="../components/battery-yard/">battery yard at the grid</a> has its own, and came out about US$4.5 million dearer at US$205 in the same example. The price of the battery matters as much as the evening’s. At US$147 a kWh, which NREL gives as its low case for 2035, one already pays with evenings at US$120. Set yours under Money, Build prices.</p>
+      </div>
+    </section>
+
+    <!-- In-article ad: between cards (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="hand" aria-labelledby="hand-h">
+      <h2 id="hand-h">Move parts by hand</h2>
+      <p class="gd-sub">The optimiser does not know that the gate faces the main road, or that the farmer wants one corner left alone.</p>
+      <ol class="gd-steps">
+        <li><h3>Pick a part up</h3><p>From Components onto the plan. Tables make room for it unless Neighbours is set to Stay.</p></li>
+        <li><h3>Change its figures</h3><p>Select it and its size, rating and level are in the Design tab. A battery shows its MW, hours and price.</p></li>
+        <li><h3>Lock what must stay</h3><p>L locks a part. It can’t be nudged or deleted, and the next Optimise lays the farm out around it.</p></li>
+        <li><h3>Read what it cost</h3><p>The figures at the top left follow every move, and undo takes it back.</p></li>
+      </ol>
+      <div class="sfg-prose">
+        <p>What you place is kept apart from what the tool places. Moving one station keeps that station where you put it and leaves the other nineteen free to shift. The next Optimise keeps your station too, and works the rest out again around it.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="checks" aria-labelledby="checks-h">
+      <h2 id="checks-h">What it checks</h2>
+      <p class="gd-sub">The Checks tab runs again after every change.</p>
+      <figure class="sfg-pic"><a href="media/checks-light.webp" data-full target="_blank" rel="noopener"><img src="media/checks-light.webp" data-shot="media/checks" alt="The Checks tab beside the plan, with two findings to look at and seven passed" width="1280" height="800" loading="lazy" decoding="async"></a></figure>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t"><thead><tr><th>Check</th><th>What is compared</th><th>What to do</th></tr></thead><tbody>
+        <tr><th scope="row">Tables</th><td data-h="What is compared">Every part against the boundary, the kept-clear ground and its neighbours</td><td data-h="What to do">Move it or delete it. Show on the plan finds it</td></tr>
+        <tr><th scope="row">Slope and posts</th><td data-h="What is compared">Climb along each table against 15%, and every post against 1.40 to 2.00 m</td><td data-h="What to do">Tables that can’t meet it are left out. Longer posts or a little digging bring them back</td></tr>
+        <tr><th scope="row">Inverters</th><td data-h="What is compared">The panels on each station against what its inverter is set for</td><td data-h="What to do">Add a station, or move one closer to the crowded block</td></tr>
+        <tr><th scope="row">Cable</th><td data-h="What is compared">The MW on each circuit against the cable’s limit, 30 MW to start with</td><td data-h="What to do">A full circuit is fine. One more station needs a new circuit or a larger cable</td></tr>
+        <tr><th scope="row">Batteries</th><td data-h="What is compared">Each battery against the nearest station, and the evening price against its losses</td><td data-h="What to do">Put it within 30 m of a station, or use a battery yard at the grid</td></tr>
+        <tr><th scope="row">Soil</th><td data-h="What is compared">Soil dug, after compacting, against soil needed</td><td data-h="What to do">Turn the optimiser on, or change one of your own levels</td></tr>
+        <tr><th scope="row">Digging</th><td data-h="What is compared">What cut and fill saves against the error of the height map</td><td data-h="What to do">If the error is larger, treat the two as equal</td></tr>
+        <tr><th scope="row">Grid limit</th><td data-h="What is compared">Output in every hour of the year against the connection</td><td data-h="What to do">The inverters hold it there. The energy cut is in the yield report</td></tr>
+      </tbody></table></div>
+      <div class="sfg-prose">
+        <p>A red finding breaks a rule and has to be put right. An amber one is a judgement, and some farms are built with several of them open. The notes at the end say what the numbers rest on, such as a grid connection with no price.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="export" aria-labelledby="export-h">
+      <h2 id="export-h">Export</h2>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t"><thead><tr><th>File</th><th>What is in it</th><th>For</th></tr></thead><tbody>
+        <tr><th scope="row">3D in three steps, PNG</th><td data-h="What is in it">The raw land, the ground after cut and fill, and the finished farm, from the same spot</td><td data-h="For">The landowner and the council</td></tr>
+        <tr><th scope="row">Plan drawing, PDF and DXF</th><td data-h="What is in it">Tables, stations, circuits, roads and fence at a true scale, with a title block. The DXF is in map coordinates</td><td data-h="For">The designer who takes it further</td></tr>
+        <tr><th scope="row">Cut and fill drawing, PDF and DXF</th><td data-h="What is in it">Contours before and after, depths, levels of every pad and the volumes</td><td data-h="For">The earthworks contractor</td></tr>
+        <tr><th scope="row">Energy yield report, PDF and CSV</th><td data-h="What is in it">Sunlight, every loss in order, P50, P75 and P90, each month, and how the method was checked</td><td data-h="For">Whoever pays for it</td></tr>
+        <tr><th scope="row">Layout, KML and GeoJSON</th><td data-h="What is in it">The same shapes on the globe</td><td data-h="For">Google Earth and GIS</td></tr>
+        <tr><th scope="row">Tables, costs and yearly cash, CSV</th><td data-h="What is in it">Each table’s place and height, the costs and 30 years of cash</td><td data-h="For">Your own spreadsheet</td></tr>
+      </tbody></table></div>
+      <div class="sfg-prose">
+        <p>All of them are drawn from the same farm, so a count on the plan is the count in the report. Names for the title block, the drawing standard and the scale are in the Sheets tab. Share, in the same menu, makes a link that opens your farm on another computer.</p>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="sure" aria-labelledby="sure-h">
+      <h2 id="sure-h">How sure the numbers are</h2>
+      <div class="gd-table-wrap"><table class="gd-table sfg-t"><thead><tr><th>Figure</th><th>How far off it can be</th><th>What narrows it</th></tr></thead><tbody>
+        <tr><th scope="row">Yearly energy</th><td data-h="How far off it can be">Within 15% at three metered farms in four</td><td data-h="What narrows it">A year of sunlight measured on the site, and the farm’s own losses</td></tr>
+        <tr><th scope="row">Best spacing</th><td data-h="How far off it can be">A range of layouts within 1% of each other</td><td data-h="What narrows it">Little. The range is real</td></tr>
+        <tr><th scope="row">MW that fit</th><td data-h="How far off it can be">Can halve if there is ground nobody marked</td><td data-h="What narrows it">A walk over the site</td></tr>
+        <tr><th scope="row">Cable length</th><td data-h="How far off it can be">20 to 30%</td><td data-h="What narrows it">A route agreed with the landowner</td></tr>
+        <tr><th scope="row">Soil, even blocks</th><td data-h="How far off it can be">About 25% on rolling ground. On flat ground, anywhere from half the figure to all of it</td><td data-h="What narrows it">A survey</td></tr>
+        <tr><th scope="row">Soil, best for cost</th><td data-h="How far off it can be">A rough figure</td><td data-h="What narrows it">A survey</td></tr>
+        <tr><th scope="row">Net present cost</th><td data-h="How far off it can be">At Merredin −US$37 million, from −64 to −10</td><td data-h="What narrows it">Your own prices, then better sunlight</td></tr>
+      </tbody></table></div>
+      <div class="sfg-prose">
+        <p>A sun 10% stronger or weaker moves the best spacing by one or two points and little else. So the tool is far better at choosing between two layouts on your land than at promising what either of them will earn.</p>
+      </div>
+      <p class="gd-note">The tool compares layouts on open data and is not financial advice. A lender will want measured sunlight and an independent engineer.</p>
+    </section>
+
+    <section class="gd-sec card" id="keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Keyboard</h2>
+      <ul class="gd-kbd">
+        <li><kbd>1</kbd> to <kbd>5</kbd> Map, Plan, Earthworks, Section, 3D</li>
+        <li><kbd>F</kbd> Fit the land to the screen</li>
+        <li><kbd>Ctrl</kbd> <kbd>Z</kbd>, <kbd>Ctrl</kbd> <kbd>Y</kbd> Undo, redo</li>
+        <li><kbd>Ctrl</kbd> <kbd>S</kbd> Save to a file</li>
+        <li><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> Move 1 m, or 10 m with <kbd>Shift</kbd></li>
+        <li><kbd>R</kbd> Turn 90°, or 15° back with <kbd>Shift</kbd></li>
+        <li><kbd>Ctrl</kbd> <kbd>D</kbd> Copy</li>
+        <li><kbd>L</kbd> Lock a part, or free it</li>
+        <li><kbd>Delete</kbd> Delete the part or the corner</li>
+        <li><kbd>Enter</kbd> Finish a shape</li>
+        <li><kbd>Backspace</kbd> Take back the last corner</li>
+        <li><kbd>Esc</kbd> Stop drawing, or let go</li>
+      </ul>
+    </section>
+
+    <!-- Use in AI: the tool's skill page (<tool>/ai/, _ref/agent-doc.mjs) -->
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and ask in plain words, with your land's corners and your price. Your AI lists what it assumed and sends one link that opens the builder on your site.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <div class="gd-end">
+      <p>Start with the Merredin example, or your own land.</p>
+      <a class="btn-primary gd-open" href="../builder/">Open Builder</a>
+    </div>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../../shared.js?v=20261225" defer></script>
+<script src="../abbr.js" defer></script>
+<script src="../../dropdown.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<script src="shots.js" defer></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="You now know more about dirt than most solar people. Coffee?" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
