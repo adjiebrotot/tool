@@ -2,6 +2,7 @@
    What it shares with the other disconnectors and earthing switches is in disconnectors.js. */
 
 import { def, STATE, SUPH, r2, interp, DS_CB, SUPPORT, SUPSTYLE, MAT, Geo, insR, support, pedestal, PLINTH } from './common.js';
+import { supportPlates } from './number-plates.js';
 import { Detail, bolts, boltCircle, stays, placard } from './detail.js';
 import { rrect, strip } from './shapes.js';
 import { colR, column, mechBox, rod, moving, sweep, UP, QUARTER,
@@ -69,6 +70,7 @@ def({
     const sup = P.support === 'individual' ? null : support(g, ctx, P, [xp], zf0);
     const zt = zi + P.insH, hv = c.Um >= 245, closed = P.state === 'closed';
     const classB = (P.ic || (hv ? 'B' : 'A')) === 'B', style = P.supStyle || 'tube';
+    supportPlates(g, ctx, { supStyle: style }, sup, [xp], zf0, { r: colR(zf0, c) });
     // The hinge (the shaft's axis) and the height where the blade's tip stands in the contact
     const zr = zf1 + 0.16, Lb = Math.min(Lb0, zt - 0.06 - zr), zc = zr + Lb;
     const rb = Math.ceil(Math.max((0.018 + 0.000045 * c.Um) * clamp(Math.sqrt(Ik / 40), 0.8, 1.25), hotR(Ik, tk)) * 1000 - 1e-6) / 1000;   // blade tube radius

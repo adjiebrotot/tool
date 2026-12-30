@@ -34,6 +34,7 @@
 import { Detail, bolt, bolts, boltCircle, face } from './detail.js';
 import { rrect, lug, upn, steel, plate as sheet, pad, gusset } from './shapes.js';
 import { def, SUPH, SUPPORT, MAT, Geo, insR, support, interp, r2, legR } from './common.js';
+import { supportPlates } from './number-plates.js';
 import { CREEP, vtInsH, vtTank, VT_AB, vtClasses, flange, marshal, casting, housing } from './instr.js';
 import { bellowsCover, lugs, secondaryBox, flankFittings, mountPlate } from './current-transformer.js';
 import { clearanceN } from '../classes.js';
@@ -104,6 +105,7 @@ def({
     const sup = support(g, ctx, P, [0], z0), rt = P.support === 'individual' && P.supStyle !== 'lattice' ? legR(z0) * 0.82 : 0;
     const xi = W / 2, xb = xi + 0.13, PL = 0.02, zp = z0 + PL, zg = z0 - 0.04;
     let over = 0;
+    supportPlates(g, ctx, P, sup, [0], z0);
     ctx.ph.forEach((y, k) => {
       mountPlate(g, y, z0, W + 0.14, PL, rt);
       const box = (x0, h) => secondaryBox(g, y, x0, xi + 0.26, xb, z0 + 0.1, h, n, zg);

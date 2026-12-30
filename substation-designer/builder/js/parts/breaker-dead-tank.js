@@ -30,6 +30,7 @@
 
 import { Detail, face as facePanel, boltCircle, bolts, placard } from './detail.js';
 import { def, STATE, r2, interp, MAT, Geo, insR, PLINTH, pad, anchors, cabinet, riser } from './common.js';
+import { beamPlates, hangPlate, NUMBER } from './number-plates.js';
 import { DT_PP, DT_BUSH, dt, palmW, termT, cross4, gasMonitor } from './breakers.js';
 import { rounded, cross, norm } from '../geo.js';
 import { rrect, lug, plate, steel, angle, ipe, U, pad as terminalPad } from './shapes.js';
@@ -375,6 +376,13 @@ def({
     if (perPole) for (const y of ph) unit([y], y - fw, y + fw, Math.min(fw - 0.1, r * 0.72 + 0.1));
     else { const ys = ph.slice().sort((a, b) => a - b); const o = c.busType === 'rack' && ctx.W ? Math.max(0.3, Math.min(0.6, ctx.W / 2 - ys[ys.length - 1] - 0.4)) : 0.6; unit(ys, ys[0] - o, ys[ys.length - 1] + o); }   // (between a rack's columns)
 
+    // The poles' plates on the cable troughs under the tanks' ends, and the breaker's number between two of them
+    if (!perPole) beamPlates(g, [[-xt - 0.05, -1], [xt + 0.05, 1]], ph, zr + 0.05, 0.16);
+    else ph.forEach((y, k) => { for (const s of [-1, 1]) {
+      const x = s * (xt + 0.05), own = k === 1, v = own ? 0.32 : 0;
+      hangPlate(g, x, x + s * 0.006, y - v, zr + 0.05, s, ['phase', 0.225, 0.225], { ph: k });
+      if (own) hangPlate(g, x, x + s * 0.006, y + 0.1, zr + 0.05, s, NUMBER);
+    } });
     ph.forEach((y, k) => {
       tank(g, y, zt, r, L, two);
       bolts(g, [-xl, xl].flatMap(x => foot(g, x, y, zt, r, zb)), Z, 0.013);

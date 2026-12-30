@@ -28,7 +28,7 @@ import { pip } from './plot.js';
 import { partName, ROLE, roleOf, gearOf } from './indoor.js';
 import { devices } from './hybrid.js';
 import { rsGeom, rsRuns } from './rolling.js';
-import { styleOf, say, caps, len, ftin, level as levelText, dateText, scaleText, scalesFor, limits, pen, greyOf, mix, SCALES_METRIC, sheetLabel } from './drawstyle.js';
+import { styleOf, say, caps, len, ftin, level as levelText, dateText, scaleText, scalesFor, limits, pen, greyOf, mix, SCALES_METRIC, sheetLabel, phaseName } from './drawstyle.js';
 
 // ISO 216 A sizes and, for a sheet to ASME Y14.1, the ANSI sizes B to E (mm)
 export const SHEETS = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], E: [1117.6, 863.6], D: [863.6, 558.8], C: [558.8, 431.8], B: [431.8, 279.4] };
@@ -392,10 +392,6 @@ function drawSLD(S, d, opts) {
   return { svg, map };
 }
 
-// A phase's name on the drawings, as the yard's utility writes it: L1 L2 L3 (IEC), red white blue
-// (Australia), R S T (PLN)
-const PHN = { L: ['L1', 'L2', 'L3'], RWB: ['R', 'W', 'B'], RST: ['R', 'S', 'T'], ABC: ['A', 'B', 'C'] };
-export const phaseName = (d, i) => (PHN[d && d.draw && d.draw.phases] || PHN.L)[i] || 'L' + (i + 1);
 const CSS_CACHE = new Map();
 function printCss(st) {
   const key = JSON.stringify(st.col) + st.pal + st.pens + st.lw;

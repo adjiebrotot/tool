@@ -33,6 +33,7 @@
 import { Detail, bolts, placard } from './detail.js';
 import { rrect, circle, plate, steel, upn, pad as palm } from './shapes.js';
 import { def, SUPH, r2, interp, MAT, Geo, insR, clearanceN, pad, pedestal, legR } from './common.js';
+import { columnPlates, NUMBER } from './number-plates.js';
 import { LT_MOUNT, PHASE_SEL, LT_D, onPhase, tri } from './line.js';
 import { cvtDims, cvtStack } from './instr.js';
 import { ratingsOf } from '../classes.js';
@@ -303,10 +304,11 @@ def({
 
     /* Its own pedestal with a three-armed head, three post insulators bolted to it, and on the cap of each an
        aluminium leg up to a bottom cross arm */
-    function onPosts(y, zc) {
+    function onPosts(y, zc, k) {
       const zp = z0 + 0.04 + P.insH, at3 = tri(pedR, 0), rf = ri.rc * 1.2, rl = Math.min(0.04, rf * 0.6), rs = Math.min(rf - 0.018, rf * 0.8);
       const units = Math.max(1, Math.ceil(P.insH / 2.4 - 1e-9)), sq = (r, z) => at3.flatMap(([dx, dy]) => [0, 1, 2, 3].map(i => { const a = Math.PI / 4 + i * Math.PI / 2; return [dx + r * Math.cos(a), y + dy + r * Math.sin(a), z]; }));
       pedestal(g, 0, y, z0);
+      columnPlates(g, { x: 0, y, h: z0 }, k, { under: k === [1, 0, 2].find(i => onPhase(P.phases || 'all', i)) ? NUMBER : null });
       only2d(g.cyl(0, y, z0, R * 0.62, 0.04, 'steel'));
       // The head: a plate with its corners round the posts' feet, on ribs down the column
       const corner = rf + 0.03, hull = [0, 1, 2].flatMap(i => Array.from({ length: 6 }, (_, j) => { const t = i * 2 * Math.PI / 3 + (j / 5 - 0.5) * 2 * Math.PI / 3; return [at3[i][0] + corner * Math.cos(t), at3[i][1] + corner * Math.sin(t)]; }));
@@ -347,7 +349,7 @@ def({
         hung(y, zc);
         insBase = P.baseZ - 0.15;
       } else {
-        lowZ = onPosts(y, zc);
+        lowZ = onPosts(y, zc, k);
         insBase = z0;
       }
       const C = coil(y, zc);

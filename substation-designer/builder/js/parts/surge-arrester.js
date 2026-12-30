@@ -33,6 +33,7 @@ import { roundedRun, rounded } from '../geo.js';
 import { Detail, bolts, face, placard } from './detail.js';
 import { rrect, strip, lug, plate, pad as palm } from './shapes.js';
 import { def, SUPH, r2, interp, legR, legW, PLINTH, SUPPORT, Geo, support, pad } from './common.js';
+import { supportPlates } from './number-plates.js';
 import { saUr, SA_H, base } from './line.js';
 
 /* The housings the makers build, class by class, lightest first (m): to the longest it is made,
@@ -91,6 +92,8 @@ def({
     const g = new Geo(), d = new Detail(g), z0 = P.supH, term = [], n = Math.max(1, Math.round(P.units));
     const indiv = P.support === 'individual', only2d = q => { q.only2d = true; return q; };
     const sup = support(g, ctx, P, [0], z0);
+    // (its number clear of the surge counter, on +x where each stands on a column of its own)
+    supportPlates(g, ctx, P, sup, [0], z0, indiv ? { numbers: [-1] } : {});
     const H = rangeOf(P), porc = P.mat === 'porc', uh = P.h / n, { r, rc, f: Rf } = H;
     // The flanges at a joint between two units, on necks of radius a. The silicone is moulded up to
     // a moulded unit's flange; a hollow one is cemented into a collar that reaches cup along it.

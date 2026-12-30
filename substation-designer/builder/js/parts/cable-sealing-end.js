@@ -20,6 +20,7 @@ import { roundedRun, rounded, place } from '../geo.js';
 import { Detail, hatch, bolts, boltCircle, placard } from './detail.js';
 import { rrect, circle, lug, strip, upn, angle, ipe, plate, steel, pad as tpad } from './shapes.js';
 import { def, SUPH, r2, SUPPORT, MAT, PLINTH, Geo, insR, legW, clearanceN, support, anchors, pad, riser, interp } from './common.js';
+import { supportPlates } from './number-plates.js';
 import { cableText } from './line.js';
 
 /* Outside diameter (mm) of a single core XLPE cable with a copper wire screen, by Um and conductor
@@ -127,7 +128,8 @@ def({
     /* The platform: grating on beams across the bay (on one frame) or on a crosshead over each pedestal,
        bearers under the terminations' stands, rails and toe boards, and the ladder */
     function structure() {
-      support(g, ctx, rack ? { ...P, support: 'beam', post: false } : P, xs, indiv ? zp - arm : zp);
+      const top = indiv ? zp - arm : zp, sup = support(g, ctx, rack ? { ...P, support: 'beam', post: false } : P, xs, top);
+      supportPlates(g, ctx, P, sup, xs, top);
       const beam = indiv ? 0.037 : Math.max(0.2, legW(zp) * 0.7) / 2, S = upn(0.1);
       // A common platform over a wide phase spacing gets a leg under each beam at each phase too
       if (!indiv && !rack && yHi - yLo > 5) for (const y of ph.slice(1, -1)) for (const x of xs) {

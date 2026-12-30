@@ -27,6 +27,7 @@
 import { Detail, bolt, bolts, boltCircle, face, gland, hatch } from './detail.js';
 import { rrect, lug, strip, plate as sheet } from './shapes.js';
 import { def, SUPH, SUPPORT, MAT, Geo, support, legR, riser, pad as pier } from './common.js';
+import { supportPlates } from './number-plates.js';
 import { CREEP, cvtStack, cvtC, cvtDims, cvtEmu, flange, marshal, casting, housing } from './instr.js';
 import { secondaryBox, mountPlate } from './current-transformer.js';
 import { vtWindings } from './voltage-transformer.js';
@@ -69,6 +70,7 @@ def({
     const xb = a + 0.14, zg = z0 - 0.04, ri = { r: S.rs, rc: S.rc }, Rh = S.rs + 0.003, lo = Math.min(...ctx.ph), hi = Math.max(...ctx.ph);
     // A corona ring from 245 kV (GE fits an electrode from 245 kV, Pfiffner from 420 kV), a heavier tube from 420 kV
     const Rg = 0.25 + 0.0004 * c.Um, rg = c.Um >= 245, rt2 = c.Um >= 420 ? 0.05 : 0.04, zr = D.top - 0.06;
+    supportPlates(g, ctx, P, sup, [0], z0);
     ctx.ph.forEach((y, k) => {
       mountPlate(g, y, z0, S.W + 0.08, 0.02, rt);
       const hBox = Math.min(0.42, D.He * 0.72);

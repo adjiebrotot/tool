@@ -33,6 +33,7 @@
 import { Detail, bolt, bolts, boltCircle, dial, face, flangeDetail } from './detail.js';
 import { rrect, circle, lug, strip, upn, steel, plate as sheet, pad } from './shapes.js';
 import { def, SUPH, r2, SUPPORT, MAT, Geo, support, legR } from './common.js';
+import { supportPlates } from './number-plates.js';
 import { CREEP, ctInsH, ctTank, ctHead, flange, marshal, casting, housing, plate } from './instr.js';
 import { roundedRun } from '../geo.js';
 
@@ -297,6 +298,7 @@ def({
     const rc = Math.min(tank ? 0.14 + 0.012 * P.insH : (0.105 + 0.014 * P.insH) * (sf6 ? 1.15 : 1), Rh * 0.62), ri = { rc, r: rc + 0.05 }, tp = tank ? [1.12, 0.84] : [1.03, 0.97];
     const foot = rc * tp[0] * 1.33 + 0.046, neck = rc * tp[1] * 1.33, top = neck + 0.046;
     const sup = support(g, ctx, P, [0], z0), PL = 0.02;   // PL: the mounting plate under the feet
+    supportPlates(g, ctx, P, sup, [0], z0);
     const rt = P.support === 'individual' && P.supStyle !== 'lattice' ? legR(z0) * 0.82 : 0;
     const t0 = ctTank(c), Rt = t0.Rt, xi = tank ? Rt : 0.22 + 0.0004 * c.Um, zg = z0 - 0.04;
     ctx.ph.forEach((y, k) => {

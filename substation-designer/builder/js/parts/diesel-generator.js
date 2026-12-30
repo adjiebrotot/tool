@@ -235,6 +235,8 @@ def({
         const [x, y, z] = F.at(u, z0 + hd * 0.9, 0.024);
         const S = placard(g, [x, y, z], F.n, Math.min(0.3, w * 0.38), 0.075, 'access');
         F.box(d, u, z0 + hd * 0.9 - S.h / 2, S.w, S.h, 0.022, 0.002, 'sign');
+        // over it the set's name and number
+        if (hd > 1.3) placard(g, F.at(u, z0 + hd * 0.9 + S.h / 2 + 0.07, 0.026), F.n, Math.min(0.3, w * 0.38), 0.1, 'label', { back: 'alu' });
         // and under it the warning that the set starts by itself
         if (hd > 1.0) {
           const A = placard(g, F.at(u, z0 + hd * 0.9 - S.h / 2 - 0.14, 0.024), F.n, Math.min(0.3, w * 0.38), 0.2, 'autostart');

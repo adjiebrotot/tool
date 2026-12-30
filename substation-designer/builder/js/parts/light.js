@@ -13,6 +13,7 @@
 
 import { def, Geo } from './common.js';
 import { Detail, bolts } from './detail.js';
+import { columnPlates } from './number-plates.js';
 import { lamp, pole } from './pole.js';
 
 def({
@@ -57,6 +58,9 @@ def({
     }
     // The winch cable's gland and the lamps' cable down into the collar
     if (winch) bolts(g, [[0, r + 0.036, zl - 0.105], [0, r + 0.036, zl + 0.055]], [0, 1, 0], 0.009);
+
+    // Its number, either side of the pole
+    columnPlates(g, { x: 0, y: 0, h: H, half: z => M.r(z) * M.kN }, null, { under: ['tag', 0.3, 0.1] });
 
     // On the plan
     const mast = n > 1, R = mast ? 0.9 : 0.5, circ = Array.from({ length: 17 }, (_, i) => [R * Math.cos(i / 8 * Math.PI), R * Math.sin(i / 8 * Math.PI), 0.01]);

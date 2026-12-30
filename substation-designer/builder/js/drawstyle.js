@@ -101,6 +101,13 @@ export const TEMPLATES = [
   { id: 'half', name: 'Half-size prints', desc: 'Text a size up and bolder lines, so an A1 printed on A3 still reads', style: { tsize: 1.4, lw: 1.4 } },
 ];
 export const DEFAULT_TEMPLATE = 'abt';
+
+/* What the three phases are called on the drawings and on the phase plates of the 3D model, as the
+   yard's utility writes them: L1 L2 L3 (IEC), red white blue (Australia), R S T (PLN), A B C (North
+   America). CHOICES.phases holds the choice. */
+const PHN = { L: ['L1', 'L2', 'L3'], RWB: ['R', 'W', 'B'], RST: ['R', 'S', 'T'], ABC: ['A', 'B', 'C'] };
+export const phaseName = (d, i) => (PHN[d && d.draw && d.draw.phases] || PHN.L)[i] || 'L' + (i + 1);
+
 // The keys a template sets or clears
 export const LOOK_KEYS = ['std', 'lang', 'units', 'font', 'case', 'tsize', 'lw', 'pal', 'col', 'phases'].concat(STD_KEYS, LANG_KEYS);
 

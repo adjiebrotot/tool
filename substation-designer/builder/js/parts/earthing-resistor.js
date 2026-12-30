@@ -478,6 +478,8 @@ def({
     }
     const [px, pz] = ins ? [legX[0], 1.6] : [hl - Math.min(0.32, MOD * 0.25), two ? (zb1 + seam - 0.1) / 2 : zb];
     placard(g, [px, -(ins ? hw - 0.06 + bw / 2 : hw + tp) - 0.005, pz], [0, -1, 0], ins ? 0.15 : 0.19, ins ? 0.087 : 0.11, 'np', { back: 'steelw' });
+    // Its name and number at that end, on the other side
+    placard(g, [px, (ins ? hw - 0.06 + bw / 2 : hw + tp) + 0.005, pz], [0, 1, 0], 0.3, 0.1, 'label', { back: 'alu' });
 
     return { prims: g.p, term: { n: t }, entry, boxed: cable, foot: { x: Math.max(padR, hl + 0.6), y: hw + 0.3 } };
   },

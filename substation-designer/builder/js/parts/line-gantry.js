@@ -24,12 +24,15 @@
      ground in a guard pipe.
    - Both columns carry a danger notice, an anti-climb guard of barbed wire and two earth strips to
      the grid; one has step bolts (M16, 0.4 m apart, from 2.5 m) and a safety line.
-   Left out: the girder's camber (a few centimetres in a span), jumper suspension strings, phase
-   plates (their colours differ by country) and the welds. */
+   - The girder carries a plate for each phase over its string and the bay's name board, on both faces
+     (number-plates.js); the phases are lettered and coloured by the drawing's phase naming.
+   Left out: the girder's camber (a few centimetres in a span), jumper suspension strings and the
+   welds. */
 
 import { def, r2, Geo, clearanceN } from './common.js';
 import { Detail, bolt, bolts } from './detail.js';
 import { rrect } from './shapes.js';
+import { girderPlates } from './number-plates.js';
 import { tubularAt, strainLen, baseW, gantryCw, girderD, bundleN, bundleParts, lineStub, bundleSag, BUNDLE_SP } from './structures.js';
 import { linePull, gantryLoads, latticeGantry, postGantry, columnFittings, strainPlate, strainHole, peakHead, shackle, HOLE } from './gantry-steel.js';
 import { roundPole } from '../geo.js';
@@ -188,6 +191,7 @@ def({
     const fr = lat ? latticeGantry(g, { ...o, br: c.Um >= 245 ? 'x' : 'z' }) : postGantry(g, { ...o, h: P.style === 'hsec' });
     const face = lat ? cw / 2 : 0.2, N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe / 1000;
     // (one column stands in the way of the phase on its line: that one is dead-ended N clear of it, and goes round it)
+    girderPlates(g, { x: 0, face: P.style === 'hsec' ? 0.15 : face, zBot, d: lat ? gd : r2(bd), bars: P.style !== 'tubular', ph: ctx.ph, board: one ? null : 'bay', col: one ? fr.hx(zBot + bd / 2) : 0 });
     const past = one ? r2(fr.rb + N + c.cond / 2 + 0.03) : 0, e = Math.max(0.5, P.strL, past - face + (one ? 0.45 : 0));
     // Strings fall away from the beam at about 17 degrees, as line strings on a gantry do (the line
     // itself drops to the first tower). The gantry is a terminal support: the line is strained on

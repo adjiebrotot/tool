@@ -11,6 +11,7 @@
 
 import { def, Geo } from './common.js';
 import { Detail, bolts, gland, hatch } from './detail.js';
+import { columnPlates } from './number-plates.js';
 import { pole } from './pole.js';
 import { rrect, strip } from './shapes.js';
 
@@ -84,6 +85,9 @@ def({
     for (const y of [-0.08, 0, 0.08]) gland(g, xb, y, zb, 0.014);
     d.tube([[xb, 0, zb - 0.03], [xb, 0, zb - 0.2], [-(M.r(zb - 0.35) + 0.02), 0, zb - 0.38], [-(M.r(M.zp + 0.1) + 0.02), 0, M.zp + 0.06]], 0.013, 'cable');
     bolts(g, [[0, r + 0.012, zc]], [0, 1, 0], 0.008);
+
+    // Its number, either side of the pole
+    columnPlates(g, { x: 0, y: 0, h: H, half: z => M.r(z) * M.kN }, null, { under: ['tag', 0.3, 0.1] });
 
     // On the plan: a wedge the way it looks, and what it covers when asked
     const a = Math.min(P.fov, 180) * Math.PI / 360;

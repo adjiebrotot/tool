@@ -438,7 +438,12 @@ export function fittings(g, P, D, G, o) {
   }
 
   const { bays, ribs } = o.walls ? o.walls.p : wallBays(L), lvBays = o.walls ? o.walls.m.bays : bays, ribW = o.walls ? o.walls.hw + 0.09 : 0.15, off = o.walls ? o.walls.off : 0;
-  const near = y => (o.walls && ribs.length ? ribs : bays).reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a);
+  const barH = o.hn && !o.hvc ? o.hn.y : null, near = y => {
+    const all = o.walls && ribs.length ? ribs : bays, pick = l => l.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a), v = pick(all);
+    // (the next one along where the neutral's bar would run down over the plates)
+    const past = barH != null && Math.abs(v - barH) < 0.4 ? all.filter(b => Math.abs(b - barH) >= 0.4 && heads.every(h => Math.abs(b - h[1]) >= 0.75) && (o.wall || []).every(([u, w]) => Math.abs(b - u) >= w + 0.32)) : [];
+    return past.length ? pick(past) : v;
+  };
   // Rating plate on the +x wall, in the bay nearest where a reactor's stands: blue enamel, its
   // rows of figures and the connection diagram
   const rp = [W / 2 + 0.012, near(-L * 0.2), zb + 1.3];
@@ -446,9 +451,11 @@ export function fittings(g, P, D, G, o) {
   ratingPlate(g, [W / 2 + 0.004 + off, rp[1], zp], [1, 0, 0], 0.4, 0.54);
   // Over it, the transformer's name and tag, to be read from the road
   if (zt - zp >= 0.75) placard(g, [W / 2 + 0.002 + off, rp[1], zp + 0.42], [1, 0, 0], off ? 0.42 : 0.6, 0.2, 'label');
+  // and where the wall is high enough, its number alone in characters to be read across the yard
+  const numbered = zt - zp >= 1.05;
+  if (numbered) placard(g, [W / 2 + 0.006 + off, rp[1], zp + 0.72], [1, 0, 0], off ? 0.42 : 0.6, 0.3, 'unit', { back: 'alu' });
 
   // The neutral's bar, on the line the yard's lead takes: held off the wall where it runs beside it
-  const barH = o.hn && !o.hvc ? o.hn.y : null;
   if (o.hn && !o.noBar) neutralBar(g, G, W, 1, o.term.n, W / 2 + (o.hvc ? 1.2 : 0.45), !o.hvc);
   for (const n of lns) if (n.open) neutralBar(g, G, W, -1, n.term, W / 2 + 0.45, true);
   else {
@@ -654,7 +661,7 @@ export function fittings(g, P, D, G, o) {
     }
   }
 
-  let topValve = null;
+  let topValve = null, ladder = null;
   // Valves at the +y end of the -x wall: drain, sampling, bottom filter; a DGA monitor from 40 MVA
   {
     // In the wall's bays, clear of conservator legs on the ground
@@ -747,6 +754,7 @@ export function fittings(g, P, D, G, o) {
       yl = y; break;
     }
     if (yl != null) {
+      ladder = yl;
       const xl = W / 2 + 0.2, z0 = zb + 0.15, z1 = zc + 0.9;
       for (const s of [-1, 1]) {
         flat(g.box(xl, yl + s * 0.2, z0, 0.06, 0.02, z1 - z0, 'galv'));
@@ -764,6 +772,42 @@ export function fittings(g, P, D, G, o) {
       d.box(xl + 0.057, yl + 0.18, z0 + (zg - z0) * 0.5, 0.02, 0.04, 0.08, 'brass');
       placard(g, [xl + 0.054, yl, z0 + (zg - z0) * 0.62], [1, 0, 0], 0.3, 0.45, 'climb');
     }
+  }
+  /* The phases of the open bushings (TasNetworks: at the power transformer's own connections): a plate on
+     the wall under each, below the belt under the rim, moved aside from what comes down there. w the
+     winding it is of, so that it says the phase the yard lands on that bushing (plates.js). */
+  const zm = zt - 0.46, hp = 0.1225, lugs = [-1, 1].map(k => [k * (L / 2 - 0.35), 0.2]);
+  const phases = (s, ys, w, away) => {
+    const used = [], x = W / 2 + 0.006 + (o.walls && s > 0 ? off : 0);
+    const ok = v => Math.abs(v) < L / 2 - 0.3 && away.every(([b, r]) => Math.abs(v - b) >= r + hp) && used.every(b => Math.abs(v - b) > 0.3);
+    for (const y of ys) {
+      let v = null;
+      if (o.walls && off) v = ribs.filter(b => Math.abs(b - y) < 0.6 && ok(b)).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+      else for (let e = 0; e <= 0.45 && v == null; e += 0.01) v = [y - e, y + e].find(ok);
+      if (v == null) return;   // (all three or none: two plates and a gap would read as a missing one)
+      used.push(v);
+    }
+    used.forEach((v, i) => placard(g, [s * x, v, zm], [s, 0, 0], 0.225, 0.225, 'phase', { ph: i, wdg: w, back: 'alu' }));
+  };
+  // (what the unit's own pipes, breathers' too, bring down past the plates' height on that wall)
+  const pipes = s => g.p.flatMap(q => q.k !== 'tube' ? [] : q.pts.flatMap((b, i) => {
+    const a = q.pts[i - 1], over = (zm - (a ? a[2] : 0)) / ((a ? b[2] - a[2] : 0) || 1e-9), x = a && s * (a[0] + (b[0] - a[0]) * over) - W / 2;
+    return a && over >= 0 && over <= 1 && x > 0 && x < 0.5 ? [[a[1] + (b[1] - a[1]) * over, q.r + 0.015]] : [];
+  }));
+  const stiff = o.walls ? [] : ribs.map(y => [y, ribW / 2 + 0.01]), three = (y, S) => [-1, 0, 1].map(i => y + i * S);
+  if (!o.hvc && !o.bare) phases(1, three(0, P.hvS), 'hv', [...stiff, ...lugs, ...pipes(1), ...(zp + (numbered ? 0.87 : 0.52) > zm - 0.13 ? [[rp[1], 0.32]] : []), ...(o.wall || []), ...(barH != null ? [[barH, 0.1]] : []),
+    ...(heads.length ? [[heads[0][1], 0.1]] : []), ...(topValve != null ? [[topValve, 0.1]] : []), ...(ladder != null ? [[ladder, 0.23]] : [])]);
+  for (const R of rows) phases(-1, three(R.y, R.S), R.w || 'lv', [...stiff, ...lugs, ...pipes(-1), [yd + 0.03, 0.09], ...lns.filter(n => n.open).map(n => [n.y, 0.1]), ...legY.map(y => [y, 0.12]), ...spans.map(([a, b]) => [(a + b) / 2, (b - a) / 2])]);
+  // Its number again on the other side, over the marshalling cabinet beside the conduit
+  // (between two stiffeners, clear of the conduit and a neutral's bar down the wall)
+  if (!o.walls && M.w >= 0.9 && zt - 0.68 - ztop >= 0.4) {
+    const by = [...ribs.map(y => [y, ribW / 2 + 0.01]), [yd + 0.03, 0.09], ...lns.map(n => [n.y ?? n.term[1], 0.12])];
+    const clear = w => {
+      for (let e = 0; e <= 0.4; e += 0.02) for (const y of [-L / 2 + 0.53 - e, -L / 2 + 0.53 + e]) if (y - w / 2 > -L / 2 + 0.12 && by.every(([b, r]) => Math.abs(y - b) >= r + w / 2 + 0.02)) return y;
+      return null;
+    };
+    const w = [0.6, 0.45].find(v => clear(v) != null);
+    if (w) placard(g, [-W / 2 - 0.006, clear(w), ztop + 0.09 + w / 4], [-1, 0, 0], w, w / 2, 'unit', { back: 'alu' });
   }
   return { spot, heads, topValve };
 }

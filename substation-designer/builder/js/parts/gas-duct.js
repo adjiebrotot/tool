@@ -160,8 +160,9 @@ export function bond(g, x, zs, D) {
 /* A portal across a run along x, at x = 0 of its own frame: two posts, a beam under each enclosure at
    the heights zs. o: { style 'lattice' or 'tube', earth, no: heights with no cradle } */
 export const portalHalf = (D, zs, style) => D.R + 0.08 + (style === 'lattice' ? Math.min(0.5, Math.max(0.3, 0.22 + 0.045 * zs[zs.length - 1])) / 2 : 0.09 + 0.014 * zs[zs.length - 1]);
+export const portalTop = (D, zs) => zs[zs.length - 1] - D.r - SEAT - BEAM;   // how high its posts are
 export function portal(g, x, zs, D, { style = 'tube' } = {}) {
-  const top = zs[zs.length - 1] - D.r - SEAT - BEAM, y0 = portalHalf(D, zs, style), S = ipe(BEAM), d = new Detail(g);
+  const top = portalTop(D, zs), y0 = portalHalf(D, zs, style), S = ipe(BEAM), d = new Detail(g);
   let w = 0.1;
   for (const s of [-1, 1]) w = pedestal(g, x, s * y0, top, style);
   zs.forEach((z, i) => {
