@@ -1,6 +1,6 @@
 /* Solar Farm Site Optimiser: the builder's start. It joins the fields, the drawing, the panels
  * and the worker, and puts back what was last on the page. */
-import { S, on, emit, changed, undo, restore, save, setPersist, refresh, sync, settle, sought, landBox, choose, setSite, startTilt, saveSoon, blank } from './state.js';
+import { S, on, emit, changed, undo, restore, save, setPersist, refresh, sync, hold, release, unsettle, question, landBox, choose, setSite, startTilt, saveSoon, blank } from './state.js';
 import { $, $$, esc, toast, openDialog, closeDialog, wireDialogs, menu, dock, tabs, phone, debounce, pickFile, download, make, topDialog } from '../../../farm-kit/builder-shell.js';
 import { icon } from '../../../farm-kit/icons.js';
 import { mount as mountStage, map, live } from './stage.js';
@@ -57,8 +57,11 @@ $('#fkFootMore').onclick = () => { const o = $('#fkFoot').classList.toggle('is-o
 
 /* ── Fields ── */
 const SEG = $$('select[data-seg]'); function segs() { for (const s of SEG) if (!s._seg) s._seg = SharedSeg.fromSelect(s, { ariaLabel: (document.querySelector(`label[for="${s.id}"]`) || {}).textContent, labelOf: o => o.textContent }); }
-/* My own panel joins the list of panels while it is on. */
-function ownPanel() { const s = el('panel'), o = s.querySelector('option[value="own"]'), n = el('nameOwn').value.trim() || 'My panel'; if (isOn('ownOn')) { if (!o) { const q = new Option(n, 'own'); s.insertBefore(q, s.querySelector('option[value="all"]')); } else if (o.textContent !== n) o.textContent = n; else return; } else if (o) { const was = s.value === 'own'; o.remove(); if (was) s.value = 'one'; } else return; if (s._seg) { s._seg = null; s.parentNode.querySelectorAll('.seg-group').forEach(g => g.remove()); s.hidden = false; s.classList.remove('seg-src'); segs(); } }
+/* My own panel stands in the list all along, so a saved choice of it is never lost, and shows while it is on. */
+function ownPanel() {
+  const s = el('panel'), o = s.querySelector('option[value="own"]'), n = el('nameOwn').value.trim() || 'My panel', shown = isOn('ownOn'); if (o.textContent !== n) o.textContent = n;
+  if (!shown && s.value === 'own') s.value = 'one'; s.closest('.field-row').classList.toggle('sf-no-own', !shown);
+}
 const PICKS = new Set(['cover', 'pitch', 'panelMW']), quiet = new Set(['sheetTitle', 'project', 'siteName', 'sheetNo', 'revision', 'designed', 'checked', 'status', 'sheetDate', 'standard', 'paper', 'sheetScale', 'contourEvery', 'uKind', 'uAll', 'uSun', 'uPlane', 'uShade', 'uPanel', 'uPower', 'uYear']);
 $('#fkSide').addEventListener('input', e => { const t = e.target; if (t.closest('[data-no-persist]') && t.id !== 'pitch' && t.id !== 'gridMW2') return; if (t.type === 'search' || !t.id || t.dataset.f || t.id === 'gridAt' || t.tagName === 'SELECT' || t.type === 'checkbox') return; edited(t); });
 $('#fkSide').addEventListener('change', e => { const t = e.target; if (!t.id || t.dataset.f || t.id === 'gridAt' || t.id === 'place' || t.dataset.kind || t.dataset.line || (t.closest('[data-no-persist]') && t.id !== 'pitch' && t.id !== 'gridMW2')) return; if (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'date' || t.id === 'pitch') edited(t); });
@@ -87,11 +90,12 @@ export async function quick(key) {
 }
 function empty() { forget(); persist.load({ __fields: defaults, __extra: '' }); restore(blank()); after(); }
 /* What follows whenever another design comes onto the page. */
-function after(o = {}) { S.sel.clear(); live.vertex = null; S.fig = null; S.results = null; if (!S.P) setSite(...home()); ownPanel(); refresh(); sync(); emit('restored'); if (!o.first) undo.mark('open'); persist.schedule(); if (!S.doc.pick) sought(); pads(); view(S.doc.rings.length ? S.doc.pick ? 'plan' : 'map' : 'map'); fit(); gather().then(() => { if (S.doc.pick) settle(); }); if (!S.doc.rings.length) emit('fig'); saveSoon(); }
+let linked = null, opened = 0;
+function after(o = {}) { const was = linked, my = ++opened; linked = null; S.sel.clear(); live.vertex = null; S.fig = null; S.results = null; if (!S.P) setSite(...home()); ownPanel(); refresh(); sync(); emit('restored'); if (!o.first) undo.mark('open'); persist.schedule(); if (S.doc.pick && (was == null || question() === was)) hold(); else unsettle(); pads(); view(S.doc.rings.length ? S.doc.pick ? 'plan' : 'map' : 'map'); fit(); gather().then(() => { if (my === opened) release(); }); if (!S.doc.rings.length) emit('fig'); saveSoon(); }
 /* Where an empty map opens: on the reader's side of the world. */
 function home() { const o = -new Date().getTimezoneOffset() / 60; return o > 6 && o < 9 ? [112.7, -7.2] : o >= 9 ? [146, -33] : o > 3 ? [77, 22] : o > -2 ? [2, 46] : [-98, 38]; }
 function quickWindow() {
-  $('#fkStartBody').innerHTML = `<p class="sf-lead">Opens with its data stored, so nothing is downloaded. Everything can be changed after.</p><div class="sf-qs">${Object.entries(STORED).map(([k, q]) => `<button type="button" class="sf-q" data-q="${k}"><span class="sf-q-pic" data-pic="${k}"></span><b>${esc(q.name)}</b><small>${esc(q.place)}, ${esc(q.size)}</small><ul>${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></button>`).join('')}</div><div class="fk-acts sf-or"><button type="button" class="btn-secondary" data-empty>Start on empty land</button><button type="button" class="btn-secondary" data-file>${SharedIcon.svg('open')}Open a design, KML or GeoJSON</button></div>`; openDialog($('#fkStart'));
+  $('#fkStartBody').innerHTML = `<p class="sf-lead">Opens with its data stored, so nothing is downloaded. Everything can be changed after.</p><div class="sf-qs">${Object.entries(STORED).map(([k, q]) => `<button type="button" class="sf-q" data-q="${k}"><span class="sf-q-pic" data-pic="${k}"></span><b>${esc(q.name)}</b><small>${esc(q.place)}, ${esc(q.size)}</small><ul>${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></button>`).join('')}</div><div class="fk-acts sf-or"><button type="button" class="btn-secondary" data-empty>Start on empty land</button><button type="button" class="btn-secondary" data-file>${SharedIcon.svg('open')}Open a design, KML or GeoJSON file</button></div>`; openDialog($('#fkStart'));
   for (const k of Object.keys(STORED)) stored(k).then(f => { const e = $(`[data-pic="${k}"]`); if (e) e.innerHTML = picture(f); }).catch(() => {});
 }
 function picture(f) { const b = box(f.doc.rings), w = b[2] - b[0], h = b[3] - b[1], m = 0.06 * Math.max(w, h), d = r => 'M' + r.map(p => `${Math.round(p[0])} ${Math.round(-p[1])}`).join('L') + 'Z'; return `<svg viewBox="${b[0] - m} ${-b[3] - m} ${w + 2 * m} ${h + 2 * m}" aria-hidden="true"><path d="${f.doc.rings.map(d).join('')}" fill="color-mix(in srgb, var(--fk-panel-c) 22%, transparent)" stroke="var(--fk-land-c)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path d="${f.doc.keep.map(k => d(k.r)).join('')}" fill="color-mix(in srgb, var(--fk-no-c) 30%, transparent)" stroke="var(--fk-no-c)" vector-effect="non-scaling-stroke"/>${f.doc.grid ? `<circle cx="${f.doc.grid.x}" cy="${-f.doc.grid.y}" r="${0.025 * Math.max(w, h)}" fill="var(--fk-grid-c)"/>` : ''}</svg>`; }
@@ -105,7 +109,8 @@ el('sheetDate').value = ''; let restored = false; { const f = {}; for (const e o
 segs(); const persist = Persist.init(TOOL, { extra: { save, restore: d => { if (d && typeof d === 'object') { restore(d); restored = true; } } }, onRestore: () => { if (persist) after(); } }); setPersist(persist);
 const io = SharedScenario.mount(document.createElement('div'), { tool: TOOL, persist, onError: m => toast(m, { kind: 'error' }) }); $('#fkSave').onclick = () => { io.save(); };
 keys({ undo: () => step(true), redo: () => step(false), save: () => io.save(), fit, view }); on('share', () => { const b = $('#fkExportMenu [data-share-link], #fkExportMenu .btn-cluster button'); if ($('#fkExportMenu').hidden) $('#fkExport').click(); if (b) b.focus(); });
-agent({ quick, persist: () => persist, after });
+/* A link that starts from a stored site and changes what was asked of it is searched again; one that only draws it differently is not. */
+agent({ quick: async k => { const n = await quick(k); if (n) { linked = question(); for (const e of ['pointerdown', 'keydown', 'dragenter']) addEventListener(e, () => { linked = null; }, { once: true, capture: true }); } return n; } });
 menu($('#fkExport'), $('#fkExportMenu')); $('#fkExport').addEventListener('click', async () => { (await import('./export.js')).sharePicture(); }); const take = async k => { const m = await import('./export.js'); return m.take(k); }; document.addEventListener('click', e => { const b = e.target.closest('[data-export]'); if (b && !b.disabled) take(b.dataset.export); }); $('#takeAll').onclick = () => take('all');
 let drawn = false; on('thumbs', debounce(async () => { if ($('#tab-sheets').classList.contains('active') && S.fig && S.fig.pdc) { const m = await import('./export.js').catch(() => null); if (!m) return; if (!drawn) { drawn = true; sheets(); } m.thumbs(); } }, 300));
 

@@ -1,6 +1,6 @@
 // A document or a drawing as a PDF (page-pdf/): the check for each tool that saves one.
 //
-//   node _ref/pdf-check.mjs [mdtopdf] [epub-to-pdf-md] [gantt-chart-maker] [substation-designer]     all of them when none is named
+//   node _ref/pdf-check.mjs [mdtopdf] [epub-to-pdf-md] [gantt-chart-maker] [substation-designer] [solar-farm-optimiser]     all of them when none is named
 //   … --keep=<folder>       keep the files it makes
 //
 // It opens the tool as a reader would, presses ⬇ PDF and holds what comes to these:
@@ -62,6 +62,11 @@ const TOOLS = {
     name: view, path: 'substation-designer/builder',
     open: async p => { await p.waitForSelector('.sdb-tpl', { state: 'attached' }); await p.evaluate(() => document.querySelector('.sdb-tpl').click()); await p.waitForTimeout(800); await p.evaluate(v => document.querySelector('[data-view="' + v + '"]').click(), view); await p.waitForTimeout(600); },
     press: '[data-export=pdf]', file: /\.pdf$/, size: [2383.94, 1683.78], pages: n => n === 1, text: t => ['NOTES', view === 'plan' ? 'GENERAL ARRANGEMENT PLAN' : 'IEC 60617'].find(w => !t.includes(w)) || ''
+  })),
+  'solar-farm-optimiser': [['plan', 'plan-pdf', /-plan\.pdf$/, [3370.39, 2383.94], 1, ['NOTES', 'Scale 1:5000', 'Merredin']], ['cut and fill', 'cut-pdf', /-cut-and-fill\.pdf$/, [3370.39, 2383.94], 1, ['NOTES', 'CUT AND FILL PLAN', 'Merredin']], ['yield report', 'yield-pdf', /-energy-yield\.pdf$/, [595.28, 841.89], 0, ['Energy yield report', 'P50', 'P90']]].map(([name, job, file, size, pages, words]) => ({
+    name, path: 'solar-farm-optimiser/builder',
+    open: async p => { await p.waitForFunction(() => window.SFApp); await p.evaluate(() => { document.querySelector('#fkStart [data-close]')?.click(); return window.SFApp.quick('merredin'); }); await p.waitForFunction(j => window.SFApp.S.fig?.pdc && !window.SFApp.S.busy && !document.querySelector('[data-export=' + j + ']').disabled, job); },
+    press: '[data-export=' + job + ']', file, size, pages: n => pages ? n === pages : n > 3, pictures: job === 'yield-pdf', text: t => words.find(w => !t.includes(w)) || ''
   }))
 };
 

@@ -103,4 +103,13 @@ ${PARTS.filter(p => p.group === g.key).map(p => tile(p, '')).join('\n')}
   </main>
 ` + foot({ up, abbr: '../abbr.js', bmc: 'All the parts of a solar farm. The coffee is sold separately.' }));
 }
+/* ── The sitemap: every page of the tool in one block, where the paths sort (home first, then by path) ── */
+{
+  const at = join(dirname(fileURLToPath(import.meta.url)), '../../sitemap.xml'), was = readFileSync(at, 'utf8'), START = '  <!-- solar-farm-optimiser:start (written by solar-farm-optimiser/_build/pages.mjs) -->', END = '  <!-- solar-farm-optimiser:end -->';
+  const urls = [['', 0.8], ['builder/', 0.7], ['guides/', 0.7], ['ai/', 0.6], ['components/', 0.7], ...PARTS.map(p => [`components/${p.page}/`, 0.6])];
+  const block = `${START}\n${urls.map(([u, r]) => `  <url>\n    <loc>${HOME}${u}</loc>\n    <lastmod>${DATE}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${r}</priority>\n  </url>`).join('\n')}\n${END}`;
+  let now = was; const i = was.indexOf(START), next = was.indexOf('  <!-- substation-designer:start'); if (i < 0 && next < 0) throw new Error('no place for solar-farm-optimiser in sitemap.xml');
+  now = i >= 0 ? was.slice(0, i) + block + was.slice(was.indexOf(END) + END.length) : was.slice(0, next) + block + '\n' + was.slice(next);
+  if (now !== was) { if (CHECK) { console.log('out of date: sitemap.xml'); stale++; } else { writeFileSync(at, now); console.log('wrote sitemap.xml'); } }
+}
 if (CHECK && !stale) console.log('part pages up to date'); process.exit(stale ? 1 : 0);

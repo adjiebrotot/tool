@@ -41,11 +41,11 @@ export function head({ up, title, og = title, desc, url, type = 'article', css =
 <meta property="og:description" content="${attr(desc)}">
 <meta property="og:url" content="${url}">
 <meta property="og:site_name" content="Adjie Brotot Tools">
-<meta property="og:locale" content="en_AU">
 <meta property="og:image" content="${SITE}og/solar-farm-optimiser.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${TOOL}: the rows of a solar farm on its land, drawn by the tool">
+<meta property="og:image:alt" content="${TOOL}, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${attr(og)}">
 <meta name="twitter:description" content="${attr(desc)}">

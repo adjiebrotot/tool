@@ -73,3 +73,4 @@
 /* The first card of a panel sits as close to its top as on every other tab. */
 #viewForm > .field-group:first-child, #siteForm > .field-group:first-child, #designForm > .field-group:first-child { margin-top: 0; }
 #viewForm:not([hidden]) ~ #designForm > .field-group:first-child { margin-top: 14px; }
+.sf-no-own .seg-btn[data-val="own"] { display: none; }

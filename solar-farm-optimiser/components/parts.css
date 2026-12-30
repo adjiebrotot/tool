@@ -63,3 +63,4 @@ body:not(.light) .sfp { --sfp-panel: #8fb4f0; --sfp-line: #7fa6e6; --sfp-face: #
 }
 @media (max-width: 600px) { .sfp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { .sfp-tiles a:hover { transform: none; } }
+.sfp .cmp-hero { padding-top: 16px; }

@@ -214,6 +214,10 @@ export const PAGES = [
   // NASA POWER when it is rated. A CSV file cannot travel in a link.
   { page: 'dynamic-line-rating-simulator', url: '/dynamic-line-rating-simulator/', lang: 'en', notes: 'dynamic-line-rating-simulator/agent-notes.md',
     insertBefore: '<section class="layout">' },
+  // The solar farm builder: the settings are form fields, the land and what is drawn on it comes in json
+  // (builder/js/agent.js). A Quick Start opens a stored site; land outside one fetches its weather, heights and map.
+  { page: 'solar-farm-optimiser/builder', url: '/solar-farm-optimiser/builder/', lang: 'en', notes: 'solar-farm-optimiser/agent-notes.md',
+    insertBefore: '<!-- AI-CARD -->', quickStarts: sfQuickStarts, probe: sfProbe, solved: sfSolved },
 ];
 
 /* ── Probes (run in the page) ─────────────────────────────────────────────────
@@ -881,6 +885,40 @@ export function lfSolved() {
   const bus = a.model.el.filter(e => e.c === 'Bus'), br = a.model.el.filter(e => L.LF.BRANCH[e.c]);
   return bus.length > 0 && Object.keys(a.res.bus).length === bus.length && bus.every(b => a.res.bus[b.id]) &&
     Object.keys(a.res.br).length === br.length && br.every(e => a.res.br[e.id]);
+}
+
+// Solar Farm Site Optimiser: each stored site's fields, read from its file (qs/<key>.json), and what is drawn on it.
+export async function sfQuickStarts() {
+  const { STORED } = await import(new URL('js/stored.js', location.href).href);
+  const base = {};
+  SharedAgent.fields().forEach(f => {
+    const el = f.el;
+    if (f.type === 'c') base[f.key] = el.defaultChecked;
+    else if (el.tagName === 'SELECT') base[f.key] = (Array.from(el.options).find(o => o.defaultSelected) || el.options[0]).value;
+    else base[f.key] = el.defaultValue;
+  });
+  const items = [];
+  for (const [key, q] of Object.entries(STORED)) {
+    const f = await (await fetch(new URL('../qs/' + key + '.json', location.href))).json(), values = { ...base };
+    for (const [k, v] of Object.entries(f.set)) values[k] = typeof v === 'boolean' ? v : String(v);
+    const d = f.doc, lines = (d.lines || []).length;
+    items.push({ key, title: q.name + ', ' + q.place, values, extraLabel: 'Land',
+      extra: [q.size, d.keep && d.keep.length && d.keep.length + ' areas kept clear by hand', lines && lines + ' revenue lines'].filter(Boolean).join(', ') });
+  }
+  return { groups: [{ title: '', items }] };
+}
+// Solar Farm Site Optimiser: the land and what is drawn on it, beyond the fields.
+export function sfProbe() {
+  const d = window.SFApp && window.SFApp.S.doc;
+  if (!d) return {};
+  const ha = d.rings.reduce((s, r) => s + Math.abs(r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, 0) / 1e4;
+  return { qs: d.qs || null, name: d.name || '', pieces: d.rings.length, ha: Math.round(ha), grid: !!d.grid, keep: d.keep.map(k => k.name || ''),
+    lines: d.lines.map(l => l.scheme || l.name || l.type), buildOver: d.offKinds, parts: d.parts.map(p => p.kind), earthworks: d.works.map(w => w.kind) };
+}
+// Solar Farm Site Optimiser: true once the search the link asked for has finished and its layout is drawn.
+export function sfSolved() {
+  const S = window.SFApp && window.SFApp.S;
+  return !!(S && S.results && S.fig && S.fig.pdc > 0 && !S.searching && !S.busy && !S.stale);
 }
 
 // ED/UC Simulator: what each Quick Start network holds, by the visible name an el.<name>.<param> patch

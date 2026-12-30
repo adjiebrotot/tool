@@ -47,9 +47,15 @@ export function changed(tag, o = {}) {
   if (o.pick) S.doc.pick = { ...(S.doc.pick || {}), ...o.pick }; refresh(); sync(); if (persist) persist.schedule(); if (!o.silent) undo.mark(tag); emit('change', o); if (!o.quiet) emit('work', o); sought();
 }
 /* The search's own question: when it differs from the last one answered, Optimise has more to say. */
-const ask = () => { const j = S.job, { cover, ratio, tilt, ...D } = j.D; return JSON.stringify([D, j.C, j.M, j.L, j.S, j.P, j.E, j.K, j.battery, j.roads, j.land, j.works, isOn('lockCover') && cover, isOn('lockRatio') && ratio, isOn('lockTilt') && tilt, S.doc.parts.filter(p => p.lock).map(p => [p.id, p.x, p.y, p.turn]), !!S.doc.sun, !!S.doc.survey]); };
+const ask = (land = S.job.land) => { const j = S.job, { cover, ratio, tilt, ...D } = j.D; return JSON.stringify([D, j.C, j.M, j.L, j.S, j.P, j.E, j.K, j.battery, j.roads, land, j.works, isOn('lockCover') && cover, isOn('lockRatio') && ratio, isOn('lockTilt') && tilt, S.doc.parts.filter(p => p.lock).map(p => [p.id, p.x, p.y, p.turn]), !!S.doc.sun, !!S.doc.survey]); };
+/* The same question with whatever OpenStreetMap has answered so far left aside: an AI link asks it of a stored site. */
+export const question = () => ask({ ...S.job.land, found: null });
 let answered = null; export function settle() { answered = S.job ? ask() : null; S.stale = false; emit('stale'); }
-export function sought() { const v = !!(S.doc.rings.length && (answered == null || ask() !== answered)); if (v !== S.stale) { S.stale = v; emit('stale'); } }
+/* An opened design is up to date while its data loads: held is the question it came with. */
+let held = null; export function hold() { settle(); held = question(); }
+export function release() { const q = held; held = null; if (q == null) return; if (question() === q) settle(); else unsettle(); }
+export function unsettle() { held = null; answered = null; sought(); }
+export function sought() { if (held != null) return; const v = !!(S.doc.rings.length && (answered == null || ask() !== answered)); if (v !== S.stale) { S.stale = v; emit('stale'); } }
 
 /* Fields that show one figure two ways, and rows that belong to a choice. */
 export function sync(from) {

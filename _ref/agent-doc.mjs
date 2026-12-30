@@ -509,7 +509,7 @@ for (const T of TOOLS) {
   // A tool with an Indonesian page: its AI page in Indonesian too, on the id page's example.
   const idMain = idMainOf(T, ms);
   if (idMain) outputs.push([join(T.tool, 'ai', 'id', 'index.html'), aiPage(T, ms, idMain.demo, 'id')]);
-  hub.push({ T, models: ms, demo: main.demo, demoId: idMain && idMain.demo });
+  if (!T.unlisted) hub.push({ T, models: ms, demo: main.demo, demoId: idMain && idMain.demo });
 }
 if (hub.length) outputs.push([join('ai', 'index.html'), aiHub(hub)]);
 if (hub.some(x => x.demoId)) outputs.push([join('ai', 'id', 'index.html'), aiHub(hub, 'id')]);
