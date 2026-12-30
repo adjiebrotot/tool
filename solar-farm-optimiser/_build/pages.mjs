@@ -4,7 +4,7 @@
  *   node solar-farm-optimiser/_build/pages.mjs           write them
  *   node solar-farm-optimiser/_build/pages.mjs --check   write nothing; fail if one is out of date */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
-import { PARTS, GROUPS } from '../builder/js/parts/index.js'; import { icon } from '../../farm-kit/icons.js'; import { PICKS, drawingOf, sizeText, picture } from '../components/outline.js';
+import { PARTS, GROUPS } from '../builder/js/parts/index.js'; import { icon } from '../kit/icons.js'; import { PICKS, drawingOf, sizeText, picture } from '../components/outline.js';
 import { WORDS } from './parts-words.mjs'; import { planOf, placeOf } from './scenes.mjs'; import { HOME, SITE, TOOL, DATE, PERSON, GLYPH, esc, ld, crumbs, faqLd, head, top, foot } from './shell.mjs';
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'components'), CHECK = process.argv.includes('--check'); let stale = 0;
 /* title for search, and the note beside the coffee button */

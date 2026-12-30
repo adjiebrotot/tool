@@ -7,9 +7,9 @@
 import { S, changed, choose, newId, r2, pt, emit } from './state.js';
 import { PART } from './parts/index.js';
 import { sizeOf, outlineOf, isTable, isStation, across, pitchOf } from '../../sf-layout.js';
-import { inside, toSegment, box, rect, overlap, crossing, area, centroid } from '../../../farm-kit/land.js';
-import { TOOLS, outline as workOutline } from '../../../farm-kit/earthworks.js';
-import { toast } from '../../../farm-kit/builder-shell.js';
+import { inside, toSegment, box, rect, overlap, crossing, area, centroid } from '../../kit/land.js';
+import { TOOLS, outline as workOutline } from '../../kit/earthworks.js';
+import { toast } from '../../kit/builder-shell.js';
 
 export const tableId = (x, y) => 't:' + r2(x).toFixed(2) + ',' + r2(y).toFixed(2);
 /* The tables of the last answer, found by place. */

@@ -2,11 +2,11 @@
  * Everything is in metres on the land's plane. What is slow to trace is traced once for an
  * answer and kept as a path, so panning and zooming only paint. */
 import { S, on } from './state.js';
-import { SiteMap, cssInk, alpha, isDark } from '../../../farm-kit/site-map.js';
-import { $, fmt } from '../../../farm-kit/builder-shell.js';
-import { contours, heightAt, slopeAt } from '../../../farm-kit/heights.js';
-import { outline as workOutline } from '../../../farm-kit/earthworks.js';
-import { box, area, centroid, rect, WHY } from '../../../farm-kit/land.js';
+import { SiteMap, cssInk, alpha, isDark } from '../../kit/site-map.js';
+import { $, fmt } from '../../kit/builder-shell.js';
+import { contours, heightAt, slopeAt } from '../../kit/heights.js';
+import { outline as workOutline } from '../../kit/earthworks.js';
+import { box, area, centroid, rect, WHY } from '../../kit/land.js';
 import { PART, GROUPS } from './parts/index.js';
 import { item, outline, sizes, tableSize, tableNet } from './items.js';
 import { isTable, isStation, outlineOf, sizeOf, batterySize } from '../../sf-layout.js';

@@ -2,9 +2,9 @@
  * and the earthworks tools. A press picks a thing up, and a drag carries it onto the drawing. */
 
 import { PARTS, PART, GROUPS } from './parts/index.js';
-import { TOOLS } from '../../../farm-kit/earthworks.js';
-import { icon } from '../../../farm-kit/icons.js';
-import { $, $$, esc, make } from '../../../farm-kit/builder-shell.js';
+import { TOOLS } from '../../kit/earthworks.js';
+import { icon } from '../../kit/icons.js';
+import { $, $$, esc, make } from '../../kit/builder-shell.js';
 import { map, live } from './stage.js';
 import { start, place, stop, ghost, now, tip } from './tools.js';
 import { addPart } from './items.js';

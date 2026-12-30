@@ -1,7 +1,7 @@
 // Batteries: a day by hand, a year against a solver that sees every hour, and what the search chooses (T-B1 to T-B4).
 import { check, near, done, site, json, C, CASES, output, evening } from './lib.mjs';
-import * as B from '../../farm-kit/battery.js';
-import * as M from '../../farm-kit/money.js';
+import * as B from '../kit/battery.js';
+import * as M from '../kit/money.js';
 const Y = site('merredin').ctx.Y;
 
 { // One day, 100 MW of grid limit: 20 MWh in each of 8 daytime hours, nothing after, a 25 MW battery that takes 100 MWh.

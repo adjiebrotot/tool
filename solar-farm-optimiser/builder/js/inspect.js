@@ -3,10 +3,10 @@
 import { S, only, choose, emit, r2, pt } from './state.js';
 import { item, patch, lock, copy, turn, remove } from './items.js';
 import { PART, GROUPS } from './parts/index.js';
-import { icon } from '../../../farm-kit/icons.js';
-import { $, $$, esc, fmt } from '../../../farm-kit/builder-shell.js';
-import { TOOLS, finished, soilBill, outline } from '../../../farm-kit/earthworks.js';
-import { NOGO, area, box } from '../../../farm-kit/land.js';
+import { icon } from '../../kit/icons.js';
+import { $, $$, esc, fmt } from '../../kit/builder-shell.js';
+import { TOOLS, finished, soilBill, outline } from '../../kit/earthworks.js';
+import { NOGO, area, box } from '../../kit/land.js';
 import { live, map } from './stage.js';
 import { FOUND } from './tools.js';
 import { put, el } from './inputs.js';

@@ -1,8 +1,8 @@
 /* Solar Farm Site Optimiser: the Money tab. The result in today's money, the revenue lines,
  * the stored scheme rates, and a price that changes by the hour and the month. */
 import { S, on, changed, newId } from './state.js';
-import { TYPES, SCHEMES, clashes, moves } from '../../../farm-kit/money.js';
-import { $, $$, esc, fmt, openDialog, closeDialog, toast, debounce } from '../../../farm-kit/builder-shell.js';
+import { TYPES, SCHEMES, clashes, moves } from '../../kit/money.js';
+import { $, $$, esc, fmt, openDialog, closeDialog, toast, debounce } from '../../kit/builder-shell.js';
 import { el } from './inputs.js';
 import { stat, card } from './inspect.js';
 

@@ -2,8 +2,8 @@
  * so the page stays usable; Stop keeps the best design found so far. */
 import { S, on, emit, changed, settle, choose, undo, putPick } from './state.js';
 import { ask, stop, work } from './engine.js';
-import { WHY } from '../../../farm-kit/land.js';
-import { $, $$, esc, fmt, toast, openDialog, closeDialog, make, download } from '../../../farm-kit/builder-shell.js';
+import { WHY } from '../../kit/land.js';
+import { $, $$, esc, fmt, toast, openDialog, closeDialog, make, download } from '../../kit/builder-shell.js';
 import { isTable, isStation } from '../../sf-layout.js';
 import { M, usd, tone } from './money.js';
 import { stat, card } from './inspect.js';

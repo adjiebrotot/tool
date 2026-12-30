@@ -3,9 +3,9 @@
  * doc holds what the reader drew and chose beyond the plain fields. Places are metres on the
  * land's own plane (P), rounded to a centimetre. The rows and stations the tool places are not
  * kept: they are worked out again from the fields, doc.pick and doc.gone (section 11.5). */
-import { plane, box, centroid } from '../../../farm-kit/land.js';
+import { plane, box, centroid } from '../../kit/land.js';
 import { readJob, readPick, putPick, put, num, on as isOn, pick as pickField, pitchOf, coverOf, startTilt, el } from './inputs.js';
-import { Undo, debounce } from '../../../farm-kit/builder-shell.js';
+import { Undo, debounce } from '../../kit/builder-shell.js';
 
 export const blank = () => ({ v: 1, site: null, rings: [], keep: [], found: [], off: [], offKinds: [], grid: null, parts: [], gone: [], works: [], lines: [], pick: null, price: {}, sun: null, survey: null, next: 1, qs: null });
 export const S = { doc: blank(), P: null, job: null, pick: null, fig: null, land: null, wx: null, h: null, box: null, map: null, sel: new Set(), view: 'map', data: { wx: 'none', h: 'none', osm: 'none' }, why: {}, busy: false, searching: false, stale: false, results: null };

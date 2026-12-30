@@ -1,6 +1,6 @@
 /* Farm kit: a small DXF writer (R12, the version every CAD program reads), in metres on the real grid, so a drawing lands
  * in its place beside a survey. Layers, polylines at their own level, blocks for what repeats, and text. */
-import { lineTypes, dxfText } from '../substation-designer/builder/js/dxf-lines.js';
+import { lineTypes, dxfText } from '../../substation-designer/builder/js/dxf-lines.js';
 import { contours, heightAt } from './heights.js';
 import { changeOn } from './earthworks.js';
 import { rect, box } from './land.js';

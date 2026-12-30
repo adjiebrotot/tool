@@ -1,7 +1,7 @@
 // Table heights and soil worked out together, against every other answer there is, and what digging does to the cost (T-G5 to T-G7).
 import { check, done, site, figure, C, Y, H } from './lib.mjs';
 import * as R from '../sf-rows.js';
-import { rng } from '../../farm-kit/cable.js';
+import { rng } from '../kit/cable.js';
 const S = R.SOIL, s = site('merredin'), f = await figure(s);
 
 /* Lines of tables short enough to try every pair of heights and climbs. */

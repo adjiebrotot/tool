@@ -1,11 +1,11 @@
 /* Solar Farm Site Optimiser: what breaks a rule, what passed, and what to keep in mind.
  * Each finding: { kind: 'bad' | 'look' | 'ok' | 'note', name, text, act: [label, run] }. */
 import { S, on, emit, choose } from './state.js';
-import { WHY, inside, overlap, area } from '../../../farm-kit/land.js';
-import { clashes } from '../../../farm-kit/money.js';
+import { WHY, inside, overlap, area } from '../../kit/land.js';
+import { clashes } from '../../kit/money.js';
 import { outlineOf, isStation, sizeOf } from '../../sf-layout.js';
 import { PART } from './parts/index.js';
-import { $, esc, fmt, debounce } from '../../../farm-kit/builder-shell.js';
+import { $, esc, fmt, debounce } from '../../kit/builder-shell.js';
 import { el } from './inputs.js';
 import { usd } from './money.js';
 

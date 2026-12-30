@@ -4,6 +4,14 @@
   "terms": {},
   "skip": [
     {
+      "path": "kit/sheet.js",
+      "why": "Words printed on the drawings' own frame and title block"
+    },
+    {
+      "path": "kit/drawings.js",
+      "why": "Words printed on the drawings"
+    },
+    {
       "path": "builder/js/model.js",
       "why": "The notes printed on the drawings, read by people who never open the tool"
     },

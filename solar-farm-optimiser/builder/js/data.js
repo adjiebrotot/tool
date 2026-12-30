@@ -3,8 +3,8 @@
  * and the rest carries on without it. */
 import { S, emit, landBox, centre, changed } from './state.js';
 import { stored, covering } from './stored.js';
-import { plane, box, overpassQuery, parseOverpass, MIRRORS, inside, toSegment } from '../../../farm-kit/land.js';
-import { fetchHeights, browserTile, toPlane, readSurvey, surveyGrid } from '../../../farm-kit/heights.js';
+import { plane, box, overpassQuery, parseOverpass, MIRRORS, inside, toSegment } from '../../kit/land.js';
+import { fetchHeights, browserTile, toPlane, readSurvey, surveyGrid } from '../../kit/heights.js';
 import { ask } from './engine.js';
 import { pick } from './inputs.js';
 

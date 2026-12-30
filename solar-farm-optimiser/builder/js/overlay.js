@@ -1,12 +1,12 @@
 /* Solar Farm Site Optimiser: what floats over the drawing. The key figures, the legend, the
  * status line, and the words shown when a view has nothing to draw. */
 import { S, on, emit } from './state.js';
-import { $, esc, fmt, make } from '../../../farm-kit/builder-shell.js';
+import { $, esc, fmt, make } from '../../kit/builder-shell.js';
 import { map, legend } from './stage.js';
 import { section, scale, RISE } from './section.js';
 import { usd, tone } from './money.js';
-import { heightAt } from '../../../farm-kit/heights.js';
-import { changeAt } from '../../../farm-kit/earthworks.js';
+import { heightAt } from '../../kit/heights.js';
+import { changeAt } from '../../kit/earthworks.js';
 
 const kpi = $('#fkKpi'), leg = $('#fkLegend'), line = $('#fkStatus'), msg = $('#fkMsg');
 export function figures() {

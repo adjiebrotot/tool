@@ -1,9 +1,9 @@
 /* Solar Farm Site Optimiser: the site form. The land counted by what takes it, what the map
  * showed, the grid connection, the weather, and the reader's own sunlight and survey. */
 import { S, on, emit, changed, setSite, farGrid, r2, pt, newId, undo, blank, centre } from './state.js';
-import { NOGO, WHY, area, crossing, toEdge, inside, plane } from '../../../farm-kit/land.js';
+import { NOGO, WHY, area, crossing, toEdge, inside, plane } from '../../kit/land.js';
 import { gather, find, readShapes, readSun, readSurvey, year, forget } from './data.js';
-import { $, $$, esc, fmt, toast, pickFile, openDialog, closeDialog, debounce } from '../../../farm-kit/builder-shell.js';
+import { $, $$, esc, fmt, toast, pickFile, openDialog, closeDialog, debounce } from '../../kit/builder-shell.js';
 import { map } from './stage.js';
 import { stat, card } from './inspect.js';
 import { num, put } from './inputs.js';

@@ -1,7 +1,7 @@
 /* Solar Farm Site Optimiser: the Section view. Distance across, heights drawn three times. */
 import { S, on, emit, landBox } from './state.js';
-import { SiteMap, cssInk, alpha, isDark } from '../../../farm-kit/site-map.js';
-import { $, fmt, esc, make } from '../../../farm-kit/builder-shell.js';
+import { SiteMap, cssInk, alpha, isDark } from '../../kit/site-map.js';
+import { $, fmt, esc, make } from '../../kit/builder-shell.js';
 import { slice, facing, shaded, lines } from './slice.js';
 import { tableSize, item } from './items.js';
 export const RISE = 3; let deep = null, m = null, host = null, now = null, key = '', old = ''; const ink = cssInk, UP = 12;

@@ -1,9 +1,9 @@
 /* Solar Farm Site Optimiser: the layout as map files (KML, GeoJSON) and the figures as one CSV. */
 import { S } from './state.js';
 import { project, sizes, isoDate, VERSION } from './model.js';
-import { rect } from '../../../farm-kit/land.js';
+import { rect } from '../../kit/land.js';
 import { outlineOf } from '../../sf-layout.js';
-import { TYPES } from '../../../farm-kit/money.js';
+import { TYPES } from '../../kit/money.js';
 import { PART } from './parts/index.js';
 import { sources, steps } from './yield.js';
 

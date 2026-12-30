@@ -1,7 +1,7 @@
 /* Solar Farm Site Optimiser: the Sheets tab. The four things to take away, each with what it is
  * at the size it would come out, and the uncertainty behind the energy. */
 import { S, on, emit } from './state.js';
-import { $, $$, esc, fmt, debounce } from '../../../farm-kit/builder-shell.js';
+import { $, $$, esc, fmt, debounce } from '../../kit/builder-shell.js';
 import { num, txt, pick } from './inputs.js';
 
 /* What the drawings pick for this land: a scale and a sheet. export.js draws with the same ones. */

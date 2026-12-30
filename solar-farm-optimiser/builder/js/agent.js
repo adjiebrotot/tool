@@ -1,8 +1,8 @@
 /* Solar Farm Site Optimiser: what an AI link may set beyond the fields. json= carries the land in
  * longitude and latitude; it becomes the design's own places (metres on the land's plane). */
 import { blank, r2 } from './state.js';
-import { plane, area, crossing, NOGO } from '../../../farm-kit/land.js';
-import { TYPES, SCHEMES } from '../../../farm-kit/money.js';
+import { plane, area, crossing, NOGO } from '../../kit/land.js';
+import { TYPES, SCHEMES } from '../../kit/money.js';
 import { PART } from './parts/index.js';
 
 const pair = p => Array.isArray(p) && p.length > 1 && isFinite(+p[0]) && isFinite(+p[1]) && Math.abs(+p[0]) <= 180 && Math.abs(+p[1]) <= 84;

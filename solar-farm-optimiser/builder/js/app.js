@@ -1,8 +1,8 @@
 /* Solar Farm Site Optimiser: the builder's start. It joins the fields, the drawing, the panels
  * and the worker, and puts back what was last on the page. */
 import { S, on, emit, changed, undo, restore, save, setPersist, refresh, sync, hold, release, unsettle, question, landBox, choose, setSite, startTilt, saveSoon, blank } from './state.js';
-import { $, $$, esc, toast, openDialog, closeDialog, wireDialogs, menu, dock, tabs, phone, debounce, pickFile, download, make, topDialog } from '../../../farm-kit/builder-shell.js';
-import { icon } from '../../../farm-kit/icons.js';
+import { $, $$, esc, toast, openDialog, closeDialog, wireDialogs, menu, dock, tabs, phone, debounce, pickFile, download, make, topDialog } from '../../kit/builder-shell.js';
+import { icon } from '../../kit/icons.js';
 import { mount as mountStage, map, live } from './stage.js';
 import { handlers, keys, start, stop as stopTool, finish } from './tools.js';
 import { mountSection, build as buildSection, fit as fitSection } from './section.js';
@@ -19,7 +19,7 @@ import { gather, forget } from './data.js';
 import { STORED, stored } from './stored.js';
 import { work } from './engine.js';
 import { el, put, num, on as isOn, pick as field } from './inputs.js';
-import { box, plane, area, crossing } from '../../../farm-kit/land.js';
+import { box, plane, area, crossing } from '../../kit/land.js';
 import { agent } from './agent.js';
 
 const TOOL = 'solar-farm-optimiser', app = $('#fkApp'), stage = $('#fkStage'), three = $('#fkThree'), sec = make('<div class="fk-stage" id="fkSec" tabindex="0" aria-label="The section" hidden></div>'); stage.after(sec);

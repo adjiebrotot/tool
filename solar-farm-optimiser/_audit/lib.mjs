@@ -5,8 +5,8 @@ import { dirname, join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as C from '../sf-core.js';
 import * as Y from '../sf-layout.js';
-import * as L from '../../farm-kit/land.js';
-import * as H from '../../farm-kit/heights.js';
+import * as L from '../kit/land.js';
+import * as H from '../kit/heights.js';
 import { weatherOf, mapOf } from '../builder/js/stored.js';
 export { C, Y, L, H };
 

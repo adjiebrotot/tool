@@ -1,6 +1,6 @@
 /* Solar Farm Site Optimiser: the page's side of the worker. */
 import { S, emit, on } from './state.js';
-import { debounce } from '../../../farm-kit/builder-shell.js';
+import { debounce } from '../../kit/builder-shell.js';
 const w = new Worker(new URL('../../sf-worker.js', import.meta.url), { type: 'module' }), open = new Map(); let id = 0;
 w.onmessage = e => { const m = e.data, q = open.get(m.id); if (!q) return; if (m.say) { if (q.say) q.say(m.say); return; } open.delete(m.id); if (m.error) { console.error('Solar Farm worker:', m.stack || m.error); q.no(Object.assign(new Error(m.error), { worker: true })); } else q.ok(m.gone ? undefined : m.ok); };
 w.onerror = e => { const q = [...open.values()]; open.clear(); q.forEach(x => x.no(new Error(e.message || 'The worker stopped.'))); };

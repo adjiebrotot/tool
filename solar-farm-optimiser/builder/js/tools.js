@@ -3,9 +3,9 @@ import { S, on, emit, changed, choose, pt, r2, newId, setSite, landBox } from '.
 import { map, live, handles, HANDLE, ink, dim } from './stage.js';
 import { item, hit, move, turn, patch, lock, copy, remove, addPart, addWork, goodRing, outline, sizes, within, own, tableNet, tableSize } from './items.js';
 import { PART } from './parts/index.js';
-import { $, $$, fmt, toast, esc, phone } from '../../../farm-kit/builder-shell.js';
-import { toSegment, area, crossing, bearing, bearingText, rect } from '../../../farm-kit/land.js';
-import { TOOLS } from '../../../farm-kit/earthworks.js';
+import { $, $$, fmt, toast, esc, phone } from '../../kit/builder-shell.js';
+import { toSegment, area, crossing, bearing, bearingText, rect } from '../../kit/land.js';
+import { TOOLS } from '../../kit/earthworks.js';
 import { isTable, isStation, sizeOf, pitchOf } from '../../sf-layout.js';
 import { gather } from './data.js';
 

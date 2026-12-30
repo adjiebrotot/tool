@@ -9,8 +9,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import * as L from '../../farm-kit/land.js';
-import * as H from '../../farm-kit/heights.js';
+import * as L from '../kit/land.js';
+import * as H from '../kit/heights.js';
 import '../../re-weather.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), CACHE = join(HERE, 'cache'), OUT = join(HERE, '..', 'qs'), REW = globalThis.REW; mkdirSync(CACHE, { recursive: true });
@@ -67,7 +67,7 @@ async function bake(q) {
   const near = 500, far = [b[0] - near, b[1] - near, b[2] + near, b[3] + near], hit = r => { const k = L.box([r]); return k[0] < far[2] && k[2] > far[0] && k[1] < far[3] && k[3] > far[1]; }, touch = p => p[0] > far[0] - 400 && p[0] < far[2] + 400 && p[1] > far[1] - 400 && p[1] < far[3] + 400;
   const plant = q.skip ? ring : null, found = L.parseOverpass(await osm(q)).map(f => ({ ...f, r: f.r.map(g => g.map(p => P.to(...p).map(v => +v.toFixed(1)))) })).filter(f => f.id !== q.skip && !(typeof f.id === 'string' && q.skip && f.id.includes(String(q.skip))) && f.r.some(hit) && !(plant && f.k === 'building' && L.inside(plant, ...f.r[0][0])))
     .map(f => f.line ? { ...f, r: f.r.map(g => { let i = g.findIndex(touch), j = g.length - 1; while (j > 0 && !touch(g[j])) j--; return i < 0 ? g.slice(0, 2) : g.slice(Math.max(0, i - 1), j + 2); }) } : f);
-  const { SCHEMES } = await import('../../farm-kit/money.js'), lines = (q.schemes || []).map((id, i) => { const s = SCHEMES.find(v => v.id === id); return { id: i + 1, name: s.name.replace(/ \([^)]*\)$/, ''), scheme: id, ...structuredClone(s.line) }; });
+  const { SCHEMES } = await import('../kit/money.js'), lines = (q.schemes || []).map((id, i) => { const s = SCHEMES.find(v => v.id === id); return { id: i + 1, name: s.name.replace(/ \([^)]*\)$/, ''), scheme: id, ...structuredClone(s.line) }; });
   const doc = { site: { lon: q.lon, lat: q.lat }, rings: [ring], keep: keep.map((r, i) => ({ id: 'K' + (i + 1), r })), grid: { x: grid[0], y: grid[1] }, lines, pick: q.pick };
   const file = { v: 1, key: q.key, name: q.name, place: q.place, lat, lon, yr: q.yr, zone: q.zone, box, wx, map, source: src, found, set: q.set, doc };
   const s = JSON.stringify(file); writeFileSync(join(OUT, q.key + '.json'), s); console.log(q.key, (s.length / 1024).toFixed(0) + ' KB', 'map', M.W + '×' + M.H, 'zoom', M.z, src.name, 'land', (Math.abs(L.area(ring)) / 1e4).toFixed(1) + ' ha', 'found', found.length, lat, lon, box.join());

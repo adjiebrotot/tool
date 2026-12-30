@@ -1,6 +1,6 @@
 // Cut and fill: volumes by hand and by a second method, the soil's balance, and locked ground (T-G1 to T-G4, T-G8).
 import { check, near, done, site, figure, H } from './lib.mjs';
-import * as G from '../../farm-kit/earthworks.js';
+import * as G from '../kit/earthworks.js';
 import * as R from '../sf-rows.js';
 const S = R.SOIL, grid = (f, W = 81, cell = 5) => ({ x0: 0, y0: 0, cell, W, H: W, z: Float32Array.from({ length: W * W }, (_, i) => f((i % W) * cell, Math.floor(i / W) * cell)) });
 

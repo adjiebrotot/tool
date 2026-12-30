@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { S, on, emit } from './state.js';
-import { $, $$, fmt, debounce } from '../../../farm-kit/builder-shell.js';
-import { FarmView } from '../../../farm-kit/view3d.js';
+import { $, $$, fmt, debounce } from '../../kit/builder-shell.js';
+import { FarmView } from '../../kit/view3d.js';
 import { solidModel, project, siteText } from './model.js';
-import { rect } from '../../../farm-kit/land.js';
+import { rect } from '../../kit/land.js';
 
 /* From the side fixed panels face, so their glass is seen. */
 const from = (d, m) => m.fig.pick.mount === 'fixed' && m.side > 0 ? [d[0], d[1], -d[2]] : d;
