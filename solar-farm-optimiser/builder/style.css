@@ -29,11 +29,13 @@
 /* ---- Results ------------------------------------------------------------------------------- */
 .sf-answer { margin: 0 0 14px; padding: 13px 18px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--fk-good) 13%, var(--panel)); color: color-mix(in srgb, var(--fk-good) 82%, var(--text)); font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
 .sf-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0 0 6px; }
-.sf-kpis .kpi-card { margin: 0; padding: 10px 13px; min-width: 0; }
-.sf-kpis .kpi-value { font-size: 1.25rem; white-space: nowrap; }
+.sf-kpis .kpi-card { margin: 0; padding: 10px 13px; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--accent) 3%, var(--panel)); }
+.sf-kpis .kpi-label { font-size: .8rem; font-weight: 600; color: var(--muted); }
+.sf-kpis .kpi-value { font-size: 1.25rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.sf-kpis .kpi-sub { font-size: .76rem; line-height: 1.4; color: var(--muted); }
 .sf-kpis .kpi-value.is-good { color: var(--fk-good); } .sf-kpis .kpi-value.is-bad { color: var(--fk-err); }
 .sf-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 6px 28px; align-items: start; }
-.sf-two h3 { margin: 16px 0 8px; font-size: 1rem; }
+.sf-two h3 { margin: 16px 0 8px; font-size: 1rem; color: var(--text); }
 .sf-table { width: 100%; font-variant-numeric: tabular-nums; font-size: .86rem; }
 .sf-table td, .sf-table th { padding: 8px 10px; text-align: right; } .sf-table td:first-child, .sf-table th:first-child { text-align: left; font-weight: 700; }
 .sf-table tr.is-pick td { background: color-mix(in srgb, var(--fk-good) 13%, var(--panel)); font-weight: 700; }

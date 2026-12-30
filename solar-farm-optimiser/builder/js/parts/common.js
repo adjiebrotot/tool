@@ -21,4 +21,4 @@ export function tableFacts(p, S) {
   return out;
 }
 export const batteryFields = [[num('mw', 'Power', 'MW', 0.1, 5000), num('mwh', 'Energy', 'MWh', 0.1, 50000)]];
-export function batteryFacts(p, S) { const B = S.job.battery, c = (p.mwh || 0) * 1000 * B.energy + (p.mw || 0) * 1000 * B.power, f = S.fig && S.fig.battery, out = [['Hours', fmt((p.mwh || 0) / (p.mw || 1), 1) + ' h'], ['Build cost', 'US$' + fmt(c / 1e6, 2) + 'M']]; if (f) { out.push(['All batteries, to the evening', fmt(f.moved / 1000, 1) + ' GWh a year']); } return out; }
+export function batteryFacts(p, S) { const B = S.job.battery, c = (p.mwh || 0) * 1000 * B.energy + (p.mw || 0) * 1000 * B.power, f = S.fig && S.fig.battery, out = [['Hours', fmt((p.mwh || 0) / (p.mw || 1), 1) + ' h'], ['Build cost', 'US$' + fmt(c / 1e6, 2) + 'M']]; if (f) out.push(['Sent out by all batteries', fmt((f.stored - f.lost) / 1000, 1) + ' GWh a year'], ['Daytime power kept for the evening', fmt(f.moved / 1000, 1) + ' GWh']); return out; }

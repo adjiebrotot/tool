@@ -28,7 +28,7 @@ const jobs = {
   async figure(m, id) {
     const my = turn, alive = () => my === turn, tick = breath(alive), { job, pick } = m, base = job.parts.filter(p => p.base), key = JSON.stringify([pick, base, job.land, job.D.table, job.K, job.roads, job.E.dig, job.P, ctx.h && ctx.h.stamp, ctx.Y && ctx.Y.id]);
     if (!ctx.placed || ctx.placed.key !== key) { ctx.placed = { key, v: place(ctx, job, pick) }; await tick(); }
-    if (m.cold) ctx.warm = null; const f = await figure(ctx, job, overlay(ctx.placed.v, job), { tick, keep: true }); f.land = g(job, pick.mount); f.holds = ctx.placed.v.holds; f.short = ctx.placed.v.short; f.asked = pick; return f;
+    if (m.cold) ctx.warm = null; ctx.quick = false; const f = await figure(ctx, job, overlay(ctx.placed.v, job), { tick, keep: true }); f.land = g(job, pick.mount); f.holds = ctx.placed.v.holds; f.short = ctx.placed.v.short; f.asked = pick; f.quick = ctx.quick; return f;
   },
   async optimise(m, id) {
     stopped = false; const my = turn; let t = performance.now(), last = null;

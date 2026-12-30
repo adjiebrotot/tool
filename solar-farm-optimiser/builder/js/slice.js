@@ -2,12 +2,12 @@
  * Section view, the drawings and the audit share it. Distances run along the line from its
  * west or north end; levels are metres above datum. */
 import { heightAt } from '../../../farm-kit/heights.js';
-import { changeAt } from '../../../farm-kit/earthworks.js';
+import { changeOn } from '../../../farm-kit/earthworks.js';
 import { isTable } from '../../sf-layout.js';
 const RAD = Math.PI / 180;
 /* o: { fig, h, job, dir 'we' | 'ns', at (north of a west-east line, east of the other), from, to, step } */
 export function slice(o) {
-  const { fig, h, job, dir, at } = o, T = fig.T, np = T.np, P = job.P, m = fig.pick.mount, fx = m === 'fixed', we = dir === 'we', L = job.D.table.L, half = (np - 1) / 2, [w, l] = o.size, step = o.step || 2, ground = [], tables = [], pads = [], z1 = (x, y) => heightAt(h, x, y) + (fig.soil ? changeAt(fig.soil, x, y) : 0), len = Math.abs(o.to - o.from), P0 = d => we ? [o.from + d, at] : [at, o.from - d], D = (x, y) => we ? x - o.from : o.from - y;
+  const { fig, h, job, dir, at } = o, T = fig.T, np = T.np, P = job.P, m = fig.pick.mount, fx = m === 'fixed', we = dir === 'we', L = job.D.table.L, half = (np - 1) / 2, [w, l] = o.size, step = o.step || 2, ground = [], tables = [], pads = [], z1 = (x, y) => heightAt(h, x, y) + (fig.soil ? changeOn(fig.soil, x, y) : 0), len = Math.abs(o.to - o.from), P0 = d => we ? [o.from + d, at] : [at, o.from - d], D = (x, y) => we ? x - o.from : o.from - y;
   for (let d = 0; d <= len + 1e-6; d += step) { const [x, y] = P0(d); ground.push([d, heightAt(h, x, y), z1(x, y)]); }
   const across = we ? !fx : fx; // the line crosses the rows
   for (let i = 0; i < T.n; i++) {
@@ -28,7 +28,9 @@ export function shaded(a, b, W, th, side, up = 12) { // the share of table a tha
   if (!side || !b) return 0; const s = [Math.cos(up * RAD) * side, Math.sin(up * RAD)], p = [-s[1] * side, s[0] * side].map((v, i) => i ? Math.abs(v) : v), t = [Math.cos(th * RAD), -Math.sin(th * RAD)], e = Math.abs(t[0] * p[0] + t[1] * p[1]) * W / 2, ca = a.z * p[1], cb = (b.d - a.d) * p[0] + b.z * p[1], o = Math.min(ca, cb) + e - (Math.max(ca, cb) - e); return cb < ca ? Math.max(0, o) / (2 * e || 1) : Math.min(1, Math.max(0, o === 2 * e ? 1 : (cb + e - (ca - e)) / (2 * e || 1)));
 }
 /* The lines on offer: across the rows and along them by every station. */
+/* A north to south line runs along the row next to the station, where there is something to see: the pad stands between two rows. */
+function beside(fig, s) { const T = fig.T; let b = s.x, d = 60; for (let i = 0; i < T.n; i++) if (Math.abs(T.y[i] - s.y) < 45) { const m = Math.abs(T.x[i] - s.x); if (m > s.padW / 2 && m < d) { d = m; b = T.x[i]; } } return b; }
 export function lines(fig, fixed) {
-  const s = fig.stations.slice(0, 40), out = s.map(q => ({ dir: 'we', by: q.name, x: q.x, y: q.y })); return [...out, ...s.map(q => ({ dir: 'ns', by: q.name, x: q.x, y: q.y }))].map((q, i) => ({ ...q, key: q.dir + ':' + q.by, name: `${i + 1}: ${q.dir === 'we' ? 'west to east' : 'north to south'}, by ${q.by}`, no: i + 1 }));
+  const s = fig.stations.slice(0, 40), out = s.map(q => ({ dir: 'we', by: q.name, x: q.x, y: q.y })); return [...out, ...s.map(q => ({ dir: 'ns', by: q.name, x: beside(fig, q), y: q.y }))].map((q, i) => ({ ...q, key: q.dir + ':' + q.by, name: `${i + 1}: ${q.dir === 'we' ? 'west to east' : 'north to south'}, by ${q.by}`, no: i + 1 }));
 }
 export { isTable };

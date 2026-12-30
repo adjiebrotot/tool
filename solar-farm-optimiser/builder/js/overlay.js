@@ -23,7 +23,7 @@ let at = null; const deg = (v, a, b) => `${fmt(Math.abs(v), 5)}° ${v < 0 ? b : 
 export function status(p) {
   if (p !== undefined) at = p; const v = S.view; if (v === '3d') { line.textContent = ''; return; } if (v === 'sec') { const q = section(); line.textContent = q ? `1:${fmt(near(scale()))} along, 1:${fmt(near(scale() / RISE))} up` : ''; return; }
   if (!map || !S.P) { line.textContent = ''; return; } const o = [`1:${fmt(near(map.scale()))}`]; if (at) { if (v === 'map') { const q = S.P.back(...at); o.push(`${deg(q[1], 'N', 'S')}, ${deg(q[0], 'E', 'W')}`); } else o.push(`${fmt(at[0] + S.P.e0).replace(/,/g, ' ')} E, ${fmt(at[1] + S.P.n0).replace(/,/g, ' ')} N`); if (v !== 'map' && S.h) { const z = heightAt(S.h, ...at), d = v === 'earth' && S.fig && S.fig.soil && S.fig.soil.D ? changeAt(S.fig.soil, ...at) : null; if (isFinite(z) && z) o.push(d == null ? `level ${fmt(z, 1)} m` : `level ${fmt(z + d, 2)} m, depth ${fmt(Math.abs(d) < 0.005 ? 0 : d, 2)}`); } }
-  line.textContent = o.join('  ');
+  line.innerHTML = o.map(t => `<span>${esc(t)}</span>`).join('');
 }
 /* ── Nothing to show yet ── */
 export function message() {

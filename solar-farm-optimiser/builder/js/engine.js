@@ -8,9 +8,12 @@ export const ask = (type, load, say) => new Promise((ok, no) => { open.set(++id,
 export const stop = all => w.postMessage({ type: 'stop', all });
 
 /* The figures of the design on the page, after every change. The last answer wins. */
-let seq = 0; const run = debounce(async o => {
-  const my = ++seq; if (!S.doc.rings.length) { S.fig = S.land = null; S.busy = false; emit('fig'); return; }
+let seq = 0, calm = 0; const run = debounce(async o => {
+  const my = ++seq; clearTimeout(calm); if (!S.doc.rings.length) { S.fig = S.land = null; S.busy = false; emit('fig'); return; }
   S.busy = true; emit('busy'); try { const l = await ask('land', { job: S.job }); if (my !== seq) return; if (l) { S.land = l; emit('land'); } if (!S.wx || S.searching) { if (!S.wx) { S.fig = null; emit('fig'); } return; }
-    const f = await ask('figure', { job: S.job, pick: S.pick }); if (my !== seq || !f) return; S.fig = f; S.at = Date.now(); emit('fig'); } catch (e) { if (my === seq) { S.fig = null; emit('fig'); emit('trouble', e); } } finally { if (my === seq) { S.busy = false; emit('busy'); } }
+    const f = await ask('figure', { job: S.job, pick: S.pick }); if (my !== seq || !f) return; S.fig = f; S.at = Date.now(); emit('fig'); if (f.quick) calm = setTimeout(settled, 1500, my); } catch (e) { if (my === seq) { S.fig = null; emit('fig'); emit('trouble', e); } } finally { if (my === seq) { S.busy = false; emit('busy'); } }
 }, 60);
+/* An edit starts from the heights the last design had, which is quick and lands within a few cubic metres. Once the edits stop, the
+   ground is worked out from nothing, so a design gives the same figures however it was reached, and whoever opens its link. */
+async function settled(my) { if (my !== seq || S.searching) return; const f = await ask('figure', { job: S.job, pick: S.pick, cold: true }).catch(() => null); if (f && my === seq && !S.searching) { S.fig = f; S.at = Date.now(); emit('fig'); } }
 on('work', o => run(o)); export const work = run;

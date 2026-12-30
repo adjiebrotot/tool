@@ -214,7 +214,7 @@ export async function figure(ctx, job, placed, o = {}) {
         let lo = -0.5, hi = 0.5, g2 = shaped(0); for (let i = 0; i < 18; i++) { const md = (lo + hi) / 2; g2 = shaped(md); if (net(g2) > 0) lo = md; else hi = md; } r = R.solve({ ...base, g: g2 }); r.ground = g2;
       } else {
         const w = ctx.warm, key = [pitch.toFixed(3), m, E.rule, n > 0].join(), wl = !o.full && w && w.key === key ? warmth(w, T, flat) : null;
-        r = await R.digBest({ ...base, S, full: o.full, extra, last: wl, soil: wl ? w.soil : null }, tick); if (o.keep) ctx.warm = { key, soil: r.soil, at: new Map(T.map((t, i) => [Math.round(t.x * 4) * 1e6 + Math.round(t.y * 4), [r.c[i], r.a[i], r.up[i]]])) };
+        r = await R.digBest({ ...base, S, full: o.full, extra, last: wl, soil: wl ? w.soil : null }, tick); if (o.keep) ctx.quick = !!wl; if (o.keep) ctx.warm = { key, soil: r.soil, at: new Map(T.map((t, i) => [Math.round(t.x * 4) * 1e6 + Math.round(t.y * 4), [r.c[i], r.a[i], r.up[i]]])) };
         // A table that costs more in soil than it can earn is left out.
         const own = -(k.build * tableBuild(job, pick, kW0) + k.dc * kW0 / 1000 + k.ha * F.haPerTable(D, pitch, job.roads)) + worth; let drop = 0; for (let i = 0; i < n; i++) if (r.up[i]) { let c = 0; for (let q = 0; q < np; q++) c += Math.abs(gp[i * np + q] - r.ground[i * np + q]) * areaPost * S.cut; if (own > 0 && c * k.build > own) { r.up[i] = 0; drop++; for (let q = 0; q < np; q++) r.ground[i * np + q] = gp[i * np + q]; } } if (drop) r = R.finish({ ...base, S, c: r.c, a: r.a, up: r.up, fin: r.ground, dE: r.dE, cost: r.cost, soil: r.soil });
         for (let i = 0; i < n; i++) if (r.up[i] && !flat.up[i]) extraTables++;

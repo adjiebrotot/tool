@@ -143,6 +143,8 @@ h1.fk-title span { text-wrap: balance; }
 .fk-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: .68rem; font-weight: 800; background: var(--warning-bg); color: var(--warning-text); }
 .fk-badge.is-err { background: var(--error-bg); color: var(--error-text); }
 .fk-panels { overflow-y: auto; overscroll-behavior: contain; display: block; }
+.fk-page .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.fk-page .toggle-label { min-width: 0; font-size: .9rem; font-weight: 600; line-height: 1.35; }
 .fk-panels > .ctrl-panel { padding: 14px 14px 22px; }
 
 /* ---- Left: the parts and the drawing tools --------------------------------------------------------- */
@@ -238,8 +240,14 @@ h1.fk-title span { text-wrap: balance; }
 @media print { .fk-ad { display: none !important; } }
 
 /* ---- Status, toasts, footer --------------------------------------------------------------------------- */
+.fk-depth { position: absolute; z-index: 11; left: calc(var(--fk-pal-w) + 24px); right: calc(var(--fk-side-w) + 24px); bottom: 70px; padding: 9px 14px 8px; }
+.fk-depth b { display: block; margin-bottom: 4px; font-size: .8rem; }
+.fk-depth svg { display: block; width: 100%; height: 62px; }
+.fk-depth text { font: 500 10.5px 'DM Mono', monospace; fill: var(--fk-soft); }
+.fk-app[data-view="sec"] .fk-legend { bottom: 184px; }
 .fk-status { position: absolute; z-index: 12; left: calc(var(--fk-pal-w) + 24px); bottom: 38px; padding: 3px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--panel) 86%, transparent); color: var(--muted); font-size: .72rem; font-family: var(--fk-mono); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 .fk-status:empty { display: none; }
+.fk-status span + span { margin-left: 1.4em; }
 .fk-toasts { position: fixed; z-index: 9500; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
 .fk-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 7px 6px 7px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid var(--accent2); background: var(--panel-raised); color: var(--text); box-shadow: var(--shadow-lg); font-size: .85rem; line-height: 1.4; opacity: 0; transform: translateY(8px); transition: opacity var(--motion-base), transform var(--motion-base); }
 .fk-toast.show { opacity: 1; transform: none; }
@@ -311,7 +319,9 @@ body.fk-modal-open .fk-nav { position: relative; z-index: 9001; }
   .fk-dock-head { cursor: default; }
   .fk-grip, .fk-dock-fold { display: none; }
   .fk-dock { left: 0; right: 0; top: auto; bottom: 52px; width: auto; max-height: none; height: calc(50% - 26px); border-radius: var(--radius-xl) var(--radius-xl) 0 0; border-bottom: 0; }
-  .fk-dock.is-folded { display: none; }
+  .fk-dock, .fk-dock.is-folded { display: none; }
+  .fk-dock.is-open { display: flex; }
+  .fk-dock.is-open > .fk-dock-body { display: block; }
   .fk-side .fk-dock-head { display: none; }
   .fk-pal-item { cursor: pointer; padding: 6px 8px; }
   .fk-phone { display: flex !important; }

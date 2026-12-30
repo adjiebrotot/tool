@@ -89,6 +89,11 @@ export function volumes(g) {
   return { cut: cut * k, fill: fill * k, deep, high, worked: n * k };
 }
 export function changeAt(g, x, y) { const i = Math.floor((x - g.x0) / g.cell), j = Math.floor((y - g.y0) / g.cell); return i < 0 || j < 0 || i >= g.W || j >= g.H ? 0 : g.D[j * g.W + i]; }
+/* The same change read between the cells' centres, for a line drawn over the ground: one value a cell would put a ripple on a flat pad. */
+export function changeOn(g, x, y) {
+  const u = (x - g.x0) / g.cell - 0.5, v = (y - g.y0) / g.cell - 0.5, i = Math.floor(u), j = Math.floor(v), at = (a, b) => a < 0 || b < 0 || a >= g.W || b >= g.H ? 0 : g.D[b * g.W + a], q = [at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)], du = u - i, dv = v - j;
+  return (q[0] * (1 - du) + q[1] * du) * (1 - dv) + (q[2] * (1 - du) + q[3] * du) * dv;
+}
 /* Soil brought in and taken away, and the bill (M5). */
 export function soilBill(v, S) {
   const left = S.pack * v.cut - v.fill, away = left > 0 ? left / S.pack : 0, bring = left < 0 ? -left : 0;
