@@ -55,9 +55,12 @@ app.map = createMap(stage, {
 app.data = createData(app); app.E = createEngine(app); app.plan = createPlan(app); app.edit = createEdit(app); app.windows = createWindows(app); app.sec = createSection(app, $('wfSection'));
 
 function project() { const at = app.d.at || app.look || FALLBACK; app.proj = FL.proj(at[0], at[1], app.d.zone || undefined); }
+// Whether a figure or the key in a lower corner lies over a corner of the land or a turbine
+const covered = P => { const o = stage.getBoundingClientRect(), C = [...document.querySelectorAll('.fk-tile')].map(c => c.getBoundingClientRect()).filter(c => c.width && c.top > innerHeight / 2), M = app.map; return C.some(c => P.some(q => { const x = M.sx(q[0]) + o.left, y = M.sy(q[1]) + o.top; return x > c.left - 6 && x < c.right + 6 && y > c.top - 6 && y < c.bottom + 6; })); };
+const corners = () => [...app.d.rings.flat(), ...app.d.items.filter(q => q.k === 'wt').map(q => [q.x, q.y])], at_ = () => { const V = app.map.V; return [V.s, V.x, V.y].join(); }; let fitted = '';
 app.fit = () => {
   if (app.view === 'section') { app.sec.fit(); return; } if (app.view === '3d') { app.v3 && app.v3.fit(); return; }
-  const d = app.d, r = d.rings.slice(); if (d.hub) r.push([[d.hub.x, d.hub.y]]); d.items.forEach(q => r.push(q.p || [[q.x, q.y]])); if (r.length) app.map.fit(FL.box(r), app.inset()); else { const c = app.proj.fwd(...(app.look || FALLBACK)); app.map.centre(c[0], c[1], app.look ? 0.05 : 0.0022); }
+  const d = app.d, r = d.rings.slice(); if (d.hub) r.push([[d.hub.x, d.hub.y]]); d.items.forEach(q => r.push(q.p || [[q.x, q.y]])); if (r.length) { const i = app.inset(), P = corners(), M = app.map; M.fit(FL.box(r), i); if (innerWidth >= 768) for (let n = 0; n < 6 && covered(P); n++) { i.b += 28; M.fit(FL.box(r), i); } fitted = at_(); } else { const c = app.proj.fwd(...(app.look || FALLBACK)); app.map.centre(c[0], c[1], app.look ? 0.05 : 0.0022); }
 };
 app.zoomTo = q => { const c = q.p ? FL.centre(q.p) : [q.x, q.y], i = app.inset(), s = Math.max(app.map.V.s, 0.25); app.map.V.s = s; app.map.centre(c[0] - (i.l - i.r) / 2 / s, c[1] + (i.t - i.b) / 2 / s); };
 app.setPlace = p => { // a place found by name or coordinates
@@ -251,6 +254,8 @@ function cards() {
   if (v === 'section') left = app.sec.info && app.sec.depth ? `<div class="fk-tile fk-card wf-depthcard">${app.sec.depth}</div>` : '';
   if ((app.d.rings.length || app.d.items.length) && !R && v === 'plan') left = left || '';
   const setIn = (id, h) => { const e = $(id); if (e.innerHTML_ !== h) { e.innerHTML_ = h; e.innerHTML = h; } }; setIn('wfLeft', left); setIn('wfRight', legend()); setIn('wfRose', rose);
+  // The figures came after the fit, over the land: fit once more, if the reader has not moved the drawing since
+  if (fitted && innerWidth >= 768 && !stage.hidden) { const was = fitted; if (was === at_() && covered(corners())) { fitted = ''; app.fit(); fitted = ''; } }
 }
 app.legend = () => cards();
 function load() { const b = app.data.loading, n = { map: 'homes and roads', heights: 'heights', wide: 'heights around', wind: 'eleven years of wind' }, L = b.map(k => n[k]).filter((q, i, a) => a.indexOf(q) === i); $('wfLoad').hidden = !L.length; $('wfLoad').textContent = L.length ? 'Reading ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]) + '…' : ''; }

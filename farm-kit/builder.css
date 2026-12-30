@@ -370,3 +370,5 @@ body.fk-modal .fk-nav { position: relative; z-index: 9001; }
 @media (min-width: 768px) { .fk-tabs .ctrl-tab.is-phone, .fk-thumb { display: none; } }
 @media (prefers-reduced-motion: reduce) { .fk-toast { transition: none; } }
 @media print { .fk-ad { display: none !important; } }
+/* Beside its buttons a phone has no room for the tool's name: the mark alone, and the name for a screen reader */
+@media (max-width: 560px) { .fk-brand { flex: 0 0 auto; display: grid; place-items: center; min-width: 40px; } h1.fk-title { font-size: 0; } h1.fk-title svg { width: 20px; height: 20px; margin: 0; } }

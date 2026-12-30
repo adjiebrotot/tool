@@ -7,7 +7,7 @@ const turbs = d => d.items.filter(q => q.k === 'wt' && !q.ghost);
 export default {
   tool: 'wind-farm-optimiser/builder#energy-yield-report', button: 'wfRepYield', run: null, wait: 60000, ink: 20,
   sections: ['Summary', 'Wind', 'Turbine and Layout', 'Losses Step by Step', 'Energy of Each Turbine', 'How Sure It Is', 'What It Cannot Do', 'Disclaimer'],
-  before: () => { localStorage.setItem('abt:ctrl:/wind-farm-optimiser/builder/', '1'); localStorage.setItem('abt:tour:wind-farm-optimiser', '1'); },
+  before: () => { localStorage.setItem('abt:ctrl:/wind-farm-optimiser/builder/', '1'); localStorage.setItem('wind-farm-tour-v1-seen', '1'); },
   ready: () => !!window.WindFarm && WindFarm.started && !WindFarm.E.busy && !!(WindFarm.E.R && WindFarm.E.R.n || !WindFarm.d.items.length),
   open: async k => { const c = document.querySelector('.fk-dlg-close'); if (c) c.click(); await WindFarm.openQuick(k, true); await new Promise(r => setTimeout(r, 200)); },
   show: () => { const m = document.getElementById('wfMenu'), b = document.getElementById('wfExport'); if (m.hidden) b.click(); },
@@ -44,7 +44,7 @@ export default {
       t.mode === 'rough' && [1, 'a third either way', grp(t.sold * 2 / 3000) + ' to ' + grp(t.sold * 4 / 3000)], t.mode === 'none' && [1, 'no energy at all (T-R4)', /^(?!.*\d GWh)/], t.mode === 'none' && [5, 'nor of a turbine (T-R4)', /^(?!.*\d GWh)/],
       t.wake > 0.0005 && [1, 'the loss to wakes, by both methods', t.up != null && t.up - t.wake > 0.0005 ? pc(t.wake) + ' to ' + pc(t.up) : keep > 0.9995 && !(t.over > 0) ? 'All of it goes to wakes' : pc(t.wake)],
       t.road > 0.5 && [3, 'the road (T-D8)', grp(t.road / 1000, 1) + ' km of road'], t.cut + t.fill > 1 && [3, 'cut and fill (T-D8)', grp(Math.round(t.cut)) + ' m³ of cut and ' + grp(Math.round(t.fill)) + ' m³ of fill'], t.near && [3, 'the two closest', grp(Math.round(t.near.m)) + ' m apart'],
-      ok && t.n > 1 && [5, 'the energy of the weakest place', t.kinds > 1 ? 'more for each MW' : grp(Math.min(...t.each.map(q => q[0])) / 1000, 1) + ' GWh'],
+      ok && t.n > 1 && [5, 'the energy of the weakest place', t.kinds > 1 ? 'more for each MW' : Math.max(...t.each.map(q => q[0])) / Math.min(...t.each.map(q => q[0])) - 1 < 0.003 ? 'All turbines give about the same.' : grp(Math.min(...t.each.map(q => q[0])) / 1000, 1) + ' GWh'],
       [1, 'the CSV says the same', t.csv.some(r => r === 'Turbines|' + t.n) && (ok ? t.csv.some(r => r === 'P50, GWh a year|' + (t.sold / 1000).toFixed(2)) : !t.csv.some(r => /P90, GWh/.test(r))) ? /./ : 'another figure in the CSV'],
     ].filter(Boolean);
   },
