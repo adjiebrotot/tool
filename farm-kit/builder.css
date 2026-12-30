@@ -297,13 +297,15 @@ body.fk-modal .fk-nav { position: relative; z-index: 9001; }
 .fk-dlg-foot .btn-secondary, .fk-dlg-foot .btn-primary { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---- Narrower screens ------------------------------------------------------------------------- */
-@media (max-width: 1400px) {
-  .fk-brand-sub { display: none; }
-  .fk-app { --fk-pal-w: 244px; --fk-side-w: 364px; }
-  .fk-tb-text span { display: none; }
+/* Beside the toolbar there is no room for the words of Tour, Guide and Use in AI: their pictures stay */
+@media (min-width: 1421px) and (max-width: 1840px) { .fk-nav .pf-tour-word { display: none; } .fk-nav .btn-theme:is([data-pf-tour-launch], [data-pf-guide-link], [data-abt-ai-link]) { padding: 0 9px; } }
+@media (max-width: 1580px) {
+  .fk-brand-sub, .fk-tb-text span { display: none; }
   .fk-tb-text { padding: 0 8px; }
 }
-@media (max-width: 1340px) {
+@media (min-width: 1421px) and (max-width: 1580px) { .fk-nav .nav-long { display: none; } .fk-nav .nav-short { display: inline; } }
+@media (max-width: 1420px) { .fk-app { --fk-pal-w: 244px; --fk-side-w: 364px; } }
+@media (max-width: 1420px) {
   .fk-app { --fk-top: 118px; }
   .fk-top { flex-wrap: wrap; }
   .fk-toolbar { order: 3; }

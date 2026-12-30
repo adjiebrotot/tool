@@ -3,7 +3,7 @@
 // S.mark('...') names the moments the guide's steps refer to, in order (the list under a demo has
 // one item per mark); S.focus(part) zooms in on what a step is about, S.focus() shows all of it.
 // Check them all with  node _ref/guide-check.mjs wind-farm-optimiser
-export const TOOL = { path: '../builder/', seen: [], ready: (win) => win.WindFarm && win.WindFarm.started };
+export const TOOL = { path: '../builder/', seen: ['wind-farm-tour-v1-seen'], ready: (win) => win.WindFarm && win.WindFarm.started };
 
 const W = (S) => S.win.WindFarm;
 /* The example farm, opened as a reader would from Quick start. */

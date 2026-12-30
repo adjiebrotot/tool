@@ -78,6 +78,8 @@ export const TOOLS = [
     use: 'routing a new overhead transmission or power line between two substations or points at least cost: the corridor, route length, angle points and cost over land use (farmland, forest, towns, roads, existing lines) from OpenStreetMap, with land prices, an easement width and avoided areas.' },
   { tool: 'dynamic-line-rating-simulator', domain: 'Engineering', research: 'the coordinates of the substations or line the user names (OpenStreetMap), the conductor strung on it (the network operator\'s line data or the conductor maker\'s datasheet: diameter, AC resistance at two temperatures), its design (maximum) temperature, and the static rating weather the operator uses in that country', main: 'dynamic-line-rating-simulator', name: 'Dynamic Line Rating Simulator',
     use: 'the ampacity (current rating) of an overhead line conductor by IEEE 738 and CIGRE TB 601, and its dynamic line rating (DLR) hour by hour from NASA POWER weather at the line or the user\'s own CSV: static against dynamic rating, firm rating, hours below static, the duration curve, and the conductor temperature under a load (steady state or transient).' },
+  { tool: 'wind-farm-optimiser', domain: 'Engineering', research: 'the land\'s corners and the grid connection only as the user gives them or as a named property\'s published outline has them; the average wind speed and its height (a mast, or the Global Wind Atlas), the distance to homes the planning authority there asks for, the price such farms get for energy in that market, and a turbine price or grid connection cost where the user has a quote', main: 'wind-farm-optimiser/builder', name: 'Wind Farm Site Optimiser',
+    use: 'laying out an onshore wind farm on a piece of land: where the turbines go (micrositing), hub height, turbine type and battery size for the lowest net present cost, wake losses and yearly energy (AEP) by the TurbOPark and Gaussian wake models, distances to homes, roads and power lines, access roads, crane pads, medium voltage cable and cut and fill, with plan and earthworks drawings (PDF, DXF), a 3D view and an energy yield report.' },
 ];
 
 export const toolOf = page => page.split('/')[0];
@@ -355,9 +357,12 @@ function demoRows(M, demo, lang = 'en') {
   for (const [k, v] of demo.pairs) {
     if (k === 'v' || k === 'note' || k === 'json' || k === 'run' || k.startsWith('why.')) continue;
     const f = M.byKey[k];
-    let label = k === 'qs' ? 'Quick Start' : f ? (f.label || k) : k;
+    // A key with no field on the page: the words PAGES.names gives it.
+    const named = !f && M.P.names && M.P.names[k];
+    let label = k === 'qs' ? 'Quick Start' : f ? (f.label || k) : named ? named[0] : k;
     let value = k === 'qs' ? v : f && f.options ? ((f.options.find(o => o.value === v) || {}).label || v)
       : f && f.money && Number.isFinite(Number(v)) ? Number(v).toLocaleString(LOCALE[lang], { maximumFractionDigits: 4 }) : shown(v, lang);
+    if (named && named[1]) value += ' ' + named[1];
     if (f && !f.options) {
       // A unit another field sets (setupCost with setupCostType): that field's choice, as it opens.
       const by = (f.pairs || []).map(x => M.byKey[x]).find(x => x && x.options);

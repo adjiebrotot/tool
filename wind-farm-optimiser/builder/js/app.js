@@ -44,7 +44,7 @@ app.wakers = id => { if (app.wakeOf && app.wakeOf.R === app.E.R && app.wakeOf.id
 app.since = () => { const R = app.E.R, b = app.base; return R && b ? { npc: Math.abs(R.npc - b.npc) < 5000 ? 0 : R.npc - b.npc, gwh: (R.sold - b.sold) / 1000 } : null; };
 
 /* ── The free part of the drawing, between the panels ── */
-app.inset = () => { const phone = innerWidth < 768, p = $('wfPal'), s = $('wfSide'), top = innerWidth <= 1340 ? 184 : 146, open = (el, side) => (phone || el.classList.contains('is-folded') || el.classList.contains('is-free') ? 20 : el.offsetWidth + 30 + side); return { l: open(p, 0), r: open(s, 0), t: phone ? 150 : top, b: phone ? ($('wfSide').classList.contains('is-folded') && $('wfPal').classList.contains('is-folded') ? 90 : innerHeight * 0.52) : 46 }; };
+app.inset = () => { const phone = innerWidth < 768, p = $('wfPal'), s = $('wfSide'), top = innerWidth <= 1420 ? 184 : 146, open = (el, side) => (phone || el.classList.contains('is-folded') || el.classList.contains('is-free') ? 20 : el.offsetWidth + 30 + side); return { l: open(p, 0), r: open(s, 0), t: phone ? 150 : top, b: phone ? ($('wfSide').classList.contains('is-folded') && $('wfPal').classList.contains('is-folded') ? 90 : innerHeight * 0.52) : 46 }; };
 
 /* ── The map ── */
 app.map = createMap(stage, {
@@ -77,9 +77,9 @@ app.redraw = () => { if (app.view === 'section') { cancelAnimationFrame(app.secD
 app.onData = () => { app.plan.forget(); load(); if (app.waiting && !app.data.loading.length) { app.waiting = false; setTimeout(() => app.windows.optimise(), 60); } if (!app.data.loading.length || app.data.S.G) app.E.run(); refresh(); };
 app.onResult = () => { const R = app.E.R; if (app.baseNext && R && app.found) { app.baseNext = false; app.base = app.found.base = { npc: R.npc, sold: R.sold }; keepFound(); } refresh(); if (app.view === '3d' && app.v3) app.v3.update(); };
 app.onBusy = on => { stage.setAttribute('aria-busy', on); $('wfCanvas').classList.toggle('is-busy', on); };
-/* What the last search was given: while it differs, Optimise wears the ring of a result out of date */
+/* What the last search was given: while it differs, Optimise wears the ring of a result out of date. A saved design keeps it too (asked) */
 const askedFor = () => { const d = app.d, { name, place, sheet, items, next, v, zone, src, ...q } = d; void name; void place; void sheet; void items; void next; void v; void zone; void src; return JSON.stringify([{ ...q, hubs: { ...d.hubs, at: d.hubs.opt ? 0 : d.hubs.at }, tech: { ...d.tech, type: d.tech.all ? '' : d.tech.type } }, d.items.filter(o => o.k !== 'wt' || o.lock || o.ghost)]); };
-const stale = () => !app.windows.live && !app.windows.needs().length && (app.found ? app.found.asked && app.found.asked !== hash(askedFor()) : !own(app.d).length);
+const stale = () => !app.windows.live && !app.windows.needs().length && (!own(app.d).length || (app.found ? app.found.asked : app.foundFor || hash(askedFor())) !== hash(askedFor()));
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); };
 app.asked = () => hash(askedFor());
 app.onRun = on => { $('wfGo').disabled = on; if (!on) $('wfGo').focus({ preventScroll: true }); };
@@ -315,21 +315,21 @@ app.report = ToolReport.attach({ tool: 'wind-farm-optimiser/builder', report: 'e
 $('wfRepYield').addEventListener('click', () => { $('wfMenu').hidden = true; $('wfExport').setAttribute('aria-expanded', 'false'); });
 
 /* ── Opening ── */
-app.empty = () => { app.data.clear(); app.d = fresh(); app.sel = null; app.found = app.base = null; app.look = null; app.compare(false); project(); app.hist.commit(); app.E.R = null; app.show('map'); app.fit(); refresh(); };
+app.empty = () => { app.data.clear(); app.d = fresh(); app.sel = null; app.found = app.base = app.foundFor = null; app.look = null; app.compare(false); project(); app.hist.commit(); app.E.R = null; app.show('map'); app.fit(); refresh(); };
 app.openQuick = async (key, quiet) => {
   $('wfLoad').hidden = false; $('wfLoad').textContent = 'Opening…'; let q; try { q = await app.data.quick(key); } catch (e) { console.warn('[Wind farm]', e); toast('That site could not be opened. Check the connection.', 'bad'); load(); return false; } if (!q) return false; load();
-  app.d = unpack(q.design); app.d.src = key; app.quickBase = JSON.parse(JSON.stringify(app.d)); app.found = q.found || null; app.base = q.found ? q.found.base || null : null; app.sel = null; app.compare(false); project(); app.hist.commit(); app.E.run(); app.show('plan'); app.fit(); refresh(); if (!quiet) toast(q.name + ' opened.'); return true;
+  app.d = unpack(q.design); app.d.src = key; app.quickBase = JSON.parse(JSON.stringify(app.d)); app.found = q.found || null; app.foundFor = null; app.base = q.found ? q.found.base || null : null; app.sel = null; app.compare(false); project(); app.hist.commit(); app.E.run(); app.show('plan'); app.fit(); refresh(); if (!quiet) toast(q.name + ' opened.'); return true;
 };
 /* A saved state, from the cache, a file or a link. o: { d, view, ui } */
 async function open(o) {
-  const src = o && o.d && o.d.src; app.d = unpack(o && o.d); app.sel = null; app.found = app.base = null; project();
+  const src = o && o.d && o.d.src; app.d = unpack(o && o.d); app.sel = null; app.found = app.base = null; app.foundFor = (o && typeof o.asked === 'string' && o.asked.slice(0, 24)) || null; project();
   if (src && src !== app.data.S.quick) { try { const q = await app.data.quick(src); app.quickBase = unpack(q.design); app.quickBase.src = src; } catch (e) { app.d.src = null; } } else if (!src && app.data.S.quick) app.data.clear();
   if (o && o.ui) for (const k in app.ui) if (k in o.ui) app.ui[k] = o.ui[k];
   silent = true; app.hist.commit(); app.hist.clear(); silent = false; const f = await kept('found'); if (f && f.sig && f.sig === sigOf()) { app.found = f.f; app.base = f.f.base || null; }
   if (app.d.wind.own) { const w = await kept('own-wind'); if (w && w.name === app.d.wind.own.name) app.data.S.own = w.pack; } const s = await kept('survey'); if (s && s.sig === JSON.stringify(app.d.at) && app.d.at) app.data.S.survey = s.r;
   app.E.run(); app.show(o && o.view ? o.view : app.d.items.length ? 'plan' : 'map'); app.fit(); app.data.need(); refresh();
 }
-app.open = open; app.snapshot = () => ({ d: pack(app.d), view: app.view === '3d' ? 'plan' : app.view, ui: { colour: app.ui.colour, snap: app.ui.snap, snapMap: app.ui.snapMap, labels: app.ui.labels, windDir: app.ui.windDir, earthShow: app.ui.earthShow, contour: app.ui.contour, roads: app.ui.roads } });
+app.open = open; app.snapshot = () => ({ d: pack(app.d), asked: (app.found ? app.found.asked : app.foundFor) || undefined, view: app.view === '3d' ? 'plan' : app.view, ui: { colour: app.ui.colour, snap: app.ui.snap, snapMap: app.ui.snapMap, labels: app.ui.labels, windDir: app.ui.windDir, earthShow: app.ui.earthShow, contour: app.ui.contour, roads: app.ui.roads } });
 
 /* ── Buttons ── */
 const pal = dock($('wfPal'), () => { status(); }), sideDock = dock($('wfSide'), () => { status(); });
@@ -352,7 +352,7 @@ addEventListener('resize', () => { status(); viewbar(); app.redraw(); });
 
 /* ── Start ── */
 let first = null, started = false;
-app.persist = Persist.init('windfarm', { extra: { save: () => app.snapshot(), restore: o => { if (started) app.opening = open(o); else first = o; } }, onRestore: () => {}, debounce: 600 });
+app.persist = Persist.init('windfarm', { extra: { save: () => app.holding || app.snapshot(), restore: o => { if (started) app.opening = open(o); else first = o; } }, onRestore: () => {}, debounce: 600 });
 if (window.SharedShare) SharedShare.state({ save: () => app.persist.snapshot(), load: s => { app.persist.load(s); return app.opening; } });
 export const boot = (async () => {
   project(); const c = await (await fetch(new URL('../../turbines.json', import.meta.url))).json(); app.catalogue = c.turbines; app.catalogueRead = c.read; app.ready = true; started = true; app.map.size();
@@ -360,4 +360,6 @@ export const boot = (async () => {
   app.started = true; document.documentElement.classList.add('wf-ready'); return app;
 })();
 app.boot = boot;
-void turbs; void closeDialog; void STREET;
+// What the tour reaches for (tour.js)
+app.docks = { pal, side: sideDock, tab: side, palTab: palTabs }; app.panel = panel; app.closeDialog = closeDialog; app.isEmpty = () => isEmpty(app.d);
+void turbs; void STREET;
