@@ -385,7 +385,7 @@ lReal: What real farms still miss
   Number (% after it). 0 to 50. Default 5.
   What metered farms still fall short of a design figure once every other loss is counted. Set 0
   only when the user wants to compare with a design report.
-  Tip on the page: Measured on 1,926 US farms. Set 0 to compare with a design report.
+  Tip on the page: Measured on 1,595 US farms. Set 0 to compare with a design report.
 lGlass: Glass, sky light
   Number (% after it). 0 to 20. Default 4.
 lSun: Glass, at a slant
@@ -558,7 +558,7 @@ uKind: Taken from
 uAll: Whole uncertainty
   Number (% after it). 0 to 40. Default 13.
   One standard step of the yearly energy, used for P75 and P90 when uKind=whole.
-  Tip on the page: One standard step. 1,926 metered US farms gave 13%, open sunlight included.
+  Tip on the page: One standard step. 1,595 metered US farms gave 13%, open sunlight included.
 uSun: Sunlight
   Number (% after it). 0 to 40. Default 4.
 uPlane: Light on the panel
