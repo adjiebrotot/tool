@@ -1,0 +1,35 @@
+{
+  "en": [
+    {
+      "q": "Which data does it use, and how good is it?",
+      "a": [
+        "Sunlight, air temperature and wind come hour by hour from NASA POWER. Ground heights come from Mapterhorn, an open height map, and roads, water, trees and buildings from OpenStreetMap.",
+        "On that data the yearly energy lands within 15% at three farms in four. A year of sunlight measured on the site and a survey of the ground make it better, and the builder loads both."
+      ]
+    },
+    {
+      "q": "Can I use the drawings for construction?",
+      "a": [
+        "No, they compare layouts on open data. A survey, soil tests, a flood study, the network's own connection study and an engineer's design come first. The plan and the DXF carry real map coordinates, so a designer can start from them."
+      ]
+    },
+    {
+      "q": "Can it include renewable energy credits?",
+      "a": [
+        "Yes. Under Money, add a revenue line: a price for each MWh, a payment for each MW a year, a credit paid up front or a share of the build cost. Seven real schemes come filled in, from Australia, the United States and Indonesia, each with its source and date. The builder warns when two of them can't be claimed together."
+      ]
+    },
+    {
+      "q": "When is a battery worth it?",
+      "a": [
+        "When the evening price is well above the daytime one. In the Merredin example the day pays US$60 a MWh, and a 25 MW battery of 100 MWh starts to pay for itself a little above US$200 in the evening. Type your own prices, set Battery to Best size, and the builder says which size pays, or that none does."
+      ]
+    },
+    {
+      "q": "What does net present cost mean?",
+      "a": [
+        "Everything the farm costs over its life, less everything it earns, in today's money. A minus sign means it earns more than it costs. Money in later years counts for less, by the discount rate you type, which starts at 7% a year."
+      ]
+    }
+  ]
+}

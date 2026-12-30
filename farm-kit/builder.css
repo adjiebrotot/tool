@@ -298,11 +298,18 @@ body.fk-modal-open .fk-nav { position: relative; z-index: 9001; }
 /* ---- Narrower screens ------------------------------------------------------------------------------------- */
 @media (max-width: 1460px) { .fk-tb-text span { display: none; } .fk-tb-text { padding: 0 7px; } }
 @media (max-width: 1360px) {
-  .fk-app { --fk-dock-top: 118px; --fk-pal-w: 240px; --fk-side-w: 360px; }
+  .fk-app { --fk-dock-top: 130px; --fk-pal-w: 240px; --fk-side-w: 360px; }
   .fk-top { flex-wrap: wrap; }
   .fk-toolbar { order: 3; margin: 0 auto; }
-  .fk-menu { top: 108px; }
+  .fk-menu { top: 130px; }
   .fk-foot-item.is-more { display: none; }
+}
+/* The bars stand in the middle of the drawing that shows, between the panels; where that is too narrow, above them. */
+@media (min-width: 768px) and (max-width: 1460px) { .fk-viewbar, .fk-drawbar, .fk-alert.warning { left: calc(50% + (var(--fk-pal-w) - var(--fk-side-w)) / 2); } }
+@media (min-width: 768px) and (max-width: 1270px) {
+  .fk-viewbar { left: 50%; max-width: calc(100% - 24px); }
+  .fk-palette:not(.is-free) { top: calc(var(--fk-dock-top) + 46px); max-height: calc(100% - var(--fk-dock-top) - 90px); }
+  .fk-side:not(.is-free) { top: calc(var(--fk-dock-top) + 46px); }
 }
 @media (max-width: 1100px) {
   .fk-viewbar { max-width: calc(100% - 24px); }

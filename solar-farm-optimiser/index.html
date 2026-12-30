@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar Farm Site Optimiser: layout, yield and cost</title>
+<meta name="description" content="Draw your land on a map and find the solar farm with the lowest net present cost: rows, inverters, battery, cable, cut and fill, in 3D, plan and yield report.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/solar-farm-optimiser/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Solar Farm Site Optimiser">
+<meta property="og:description" content="Draw your land on a map and find the solar farm with the lowest net present cost: rows, inverters, battery, cable, cut and fill, in 3D, plan and yield report.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/solar-farm-optimiser/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Solar Farm Site Optimiser: the rows of a solar farm on its land, drawn by the tool">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solar Farm Site Optimiser">
+<meta name="twitter:description" content="Draw your land on a map and find the solar farm with the lowest net present cost: rows, inverters, battery, cable, cut and fill, in 3D, plan and yield report.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Solar Farm Site Optimiser",
+  "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/",
+  "description": "Draw your land on a map, choose the grid connection, and find the solar farm layout with the lowest net present cost. It lays out the rows, inverter stations, battery and cable routes on the real ground, works out the cut and fill, and gives the farm in 3D, a plan, a cut and fill drawing, a DXF and an energy yield report with P50, P75 and P90.",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-30",
+  "screenshot": "https://tool.adjiebrotots.com/og/solar-farm-optimiser.jpg",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "inLanguage": "en",
+  "alternateName": [
+    "Solar Farm Layout Optimiser",
+    "Solar Farm Designer"
+  ],
+  "keywords": "solar farm layout, solar farm design software, row spacing, ground cover ratio, solar tracker layout, cut and fill solar farm, energy yield report, P50 P90, solar farm net present cost",
+  "featureList": [
+    "Site boundary, heights and kept-clear ground from open maps",
+    "Search over panels, mounting, inverters, spacing, tilt, size and battery",
+    "Inverter stations, circuits and cable routes",
+    "Cut and fill with pads, post heights and slope limits",
+    "3D view, plan, cut and fill drawing, DXF, KML, GeoJSON",
+    "Energy yield report with losses, P50, P75 and P90"
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  },
+  "hasPart": [
+    {
+      "@type": "CollectionPage",
+      "name": "Parts of a solar farm",
+      "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/components/"
+    },
+    {
+      "@type": "TechArticle",
+      "name": "How to use the Solar Farm Site Optimiser",
+      "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/guides/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Solar Farm Site Optimiser",
+      "item": "https://tool.adjiebrotots.com/solar-farm-optimiser/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/solar-farm-optimiser/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which data does it use, and how good is it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sunlight, air temperature and wind come hour by hour from NASA POWER. Ground heights come from Mapterhorn, an open height map, and roads, water, trees and buildings from OpenStreetMap.\n\nOn that data the yearly energy lands within 15% at three farms in four. A year of sunlight measured on the site and a survey of the ground make it better, and the builder loads both."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use the drawings for construction?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No, they compare layouts on open data. A survey, soil tests, a flood study, the network's own connection study and an engineer's design come first. The plan and the DXF carry real map coordinates, so a designer can start from them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can it include renewable energy credits?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Under Money, add a revenue line: a price for each MWh, a payment for each MW a year, a credit paid up front or a share of the build cost. Seven real schemes come filled in, from Australia, the United States and Indonesia, each with its source and date. The builder warns when two of them can't be claimed together."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When is a battery worth it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "When the evening price is well above the daytime one. In the Merredin example the day pays US$60 a MWh, and a 25 MW battery of 100 MWh starts to pay for itself a little above US$200 in the evening. Type your own prices, set Battery to Best size, and the builder says which size pays, or that none does."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does net present cost mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Everything the farm costs over its life, less everything it earns, in today's money. A minus sign means it earns more than it costs. Money in later years counts for less, by the discount rate you type, which starts at 7% a year."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<link rel="stylesheet" href="../shared.css?v=20261227">
+<link rel="stylesheet" href="components/parts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container sfl sfp">
+  <nav class="sfl-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="https://tool.adjiebrotots.com/">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+  </nav>
+
+  <main>
+    <section class="sfl-hero" aria-labelledby="sflTitle">
+      <div class="sfl-copy">
+        <h1 id="sflTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3.5 15.8 20.5 7.6"/><path stroke="var(--accent2)" d="M12 11.7V20"/></svg>Solar Farm Site Optimiser</h1>
+        <p class="sfl-lead">Draw your land, choose the grid connection, and find the solar farm with the lowest net present cost.</p>
+        <a class="btn-primary sfl-cta" href="builder/">Open Builder</a>
+        <p class="sfl-alt">or read <a href="guides/">the guide</a></p>
+      </div>
+      <!-- Drawn by the tool: _build/capture.mjs -->
+      <figure class="sfl-stage">
+        <div class="sfl-shot sfl-3d"><img src="img/hero-3d.webp" width="1400" height="860" alt="A 100 MW solar farm in 3D on its real ground: rows of trackers, inverter stations and the cable between them" fetchpriority="high"><span class="sfl-chip">3D in steps</span></div>
+        <div class="sfl-shot sfl-plan"><img src="img/hero-plan.webp" width="560" height="704" alt="The plan of the same farm, with its boundary, rows and circuits" loading="lazy"><span class="sfl-chip">Plan</span></div>
+        <div class="sfl-shot sfl-cut"><img src="img/hero-cut.webp" width="700" height="471" alt="Part of its cut and fill drawing: contours, levels and the depth dug or filled around a station" loading="lazy"><span class="sfl-chip">Cut and fill</span></div>
+        <div class="sfl-shot sfl-rep"><img src="img/hero-report.webp" width="700" height="529" alt="The first page of its energy yield report, with P50, P75, P90 and the losses" loading="lazy"><span class="sfl-chip"><span class="sfl-long">Energy </span>yield report</span></div>
+      </figure>
+    </section>
+
+    <ol class="sfl-steps" aria-label="How it works">
+      <li><span class="sfl-n" aria-hidden="true">1</span><div><h2>Draw the land</h2><p>Trace it on the map, place the grid connection and mark the ground to keep clear.</p></div></li>
+      <li><span class="sfl-n" aria-hidden="true">2</span><div><h2>Pick and place</h2><p>Choose panels, inverters and a battery, or let it try them all. Move any part by hand.</p></div></li>
+      <li><span class="sfl-n" aria-hidden="true">3</span><div><h2>Take the drawings</h2><p>The farm in 3D in three steps, a plan, a cut and fill drawing and an energy yield report.</p></div></li>
+    </ol>
+
+    <section class="card sfl-sec" aria-labelledby="sflParts">
+      <div class="sfl-head"><h2 id="sflParts">What you can place</h2><a href="components/">All 15 parts →</a></div>
+      <ul class="sfp-tiles">
+        <li class="sfp-g-panel"><a href="components/tracker-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 15.5 20 7.5M12 11.5V20"/></svg><span>Tracker table</span></a></li>
+        <li class="sfp-g-panel"><a href="components/fixed-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 15.5 20 6.5M9 12.8V20M16 8.8V20"/></svg><span>Fixed table</span></a></li>
+        <li class="sfp-g-panel"><a href="components/east-west-table/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 15 12 8l9 7M12 8v12"/></svg><span>East-west table</span></a></li>
+        <li class="sfp-g-panel"><a href="components/block-of-tables/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="3.6" height="16"/><rect x="10.2" y="4" width="3.6" height="16"/><rect x="16.4" y="4" width="3.6" height="16"/></svg><span>Block of tables</span></a></li>
+        <li class="sfp-g-inv"><a href="components/central-inverter-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7 12c1.2-3 2.8-3 4 0s2.8 3 5 0"/></svg><span>Central inverter station</span></a></li>
+        <li class="sfp-g-inv"><a href="components/string-inverter/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="3.5" width="10" height="17" rx="1.5"/><path d="M10 8.5h4M10 12h4"/></svg><span>String inverter</span></a></li>
+        <li class="sfp-g-inv"><a href="components/transformer-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8.4" r="4.4"/><circle cx="12" cy="15.6" r="4.4"/></svg><span>Transformer station</span></a></li>
+        <li class="sfp-g-bat"><a href="components/battery-at-a-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M21.2 10.5v3M8 10v4M12 10v4"/></svg><span>Battery at a station</span></a></li>
+        <li class="sfp-g-bat"><a href="components/battery-yard/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="7.4" height="5.6" rx="1"/><rect x="13.1" y="5" width="7.4" height="5.6" rx="1"/><rect x="3.5" y="13.4" width="7.4" height="5.6" rx="1"/><rect x="13.1" y="13.4" width="7.4" height="5.6" rx="1"/></svg><span>Battery yard at the grid</span></a></li>
+        <li class="sfp-g-grid"><a href="components/grid-connection/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 6.5 20.5M12 3l5.5 17.5M8 8h8M6 12.5h12M8.3 15.5h7.4"/></svg><span>Grid connection</span></a></li>
+        <li class="sfp-g-grid"><a href="components/switching-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7.5 15.5 16 8.5"/></svg><span>Switching station</span></a></li>
+        <li class="sfp-g-grid"><a href="components/medium-voltage-cable/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17h5l7-10h6"/></svg><span>Medium voltage cable</span></a></li>
+        <li class="sfp-g-site"><a href="components/access-road/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 3.5 4.5 20.5M15.5 3.5l4 17M12 5v3M12 11v3M12 17v3"/></svg><span>Access road</span></a></li>
+        <li class="sfp-g-site"><a href="components/fence-and-gate/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4.5v15M12 4.5v15M18 4.5v15M3 9h18M3 15h18"/></svg><span>Fence and gate</span></a></li>
+        <li class="sfp-g-site"><a href="components/weather-station/"><svg class="gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8v12.5M5 6.5h14"/><circle cx="5" cy="6.5" r="1.8"/><circle cx="19" cy="6.5" r="1.8"/></svg><span>Weather station</span></a></li>
+      </ul>
+    </section>
+
+    <section class="card sfl-sec" aria-labelledby="sflHow">
+      <div class="sfl-head"><h2 id="sflHow">The guide, step by step</h2><a href="guides/">The whole guide →</a></div>
+      <ul class="sfl-how">
+        <li><a href="guides/#draw"><img src="guides/media/land-light.webp" data-shot="guides/media/land" alt="" loading="lazy" width="1280" height="800"><b>Draw the land</b><span>Boundary, grid connection and kept-clear ground</span></a></li>
+        <li><a href="guides/#technology"><img src="guides/media/technology-light.webp" data-shot="guides/media/technology" alt="" loading="lazy" width="1280" height="800"><b>Choose the technology</b><span>What each panel and inverter changes</span></a></li>
+        <li><a href="guides/#ground"><img src="guides/media/ground-light.webp" data-shot="guides/media/ground" alt="" loading="lazy" width="1280" height="800"><b>Shape the ground</b><span>When cut and fill pays, and when it doesn’t</span></a></li>
+        <li><a href="guides/#results"><img src="guides/media/results-light.webp" data-shot="guides/media/results" alt="" loading="lazy" width="1280" height="800"><b>Read the results</b><span>Net present cost and its range</span></a></li>
+      </ul>
+    </section>
+
+    <!-- Display ad (Display 3): between the two content cards, below the hero and its Open Builder button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="card sfl-sec" aria-labelledby="sflChecks">
+      <div class="sfl-head"><h2 id="sflChecks">Checked as you draw</h2><a href="guides/#checks">How each check works →</a></div>
+      <ul class="sfl-checks">
+        <li><h3>Tables</h3><p>Overlaps, parts outside the land, kept-clear ground</p></li>
+        <li><h3>Slope and posts</h3><p>Climb along a table, steps between rows, post length</p></li>
+        <li><h3>Inverters and cable</h3><p>Loading of each station and each circuit</p></li>
+        <li><h3>Batteries</h3><p>Joined to an inverter, with something to earn</p></li>
+        <li><h3>Soil</h3><p>Cut against fill, and what is left over</p></li>
+        <li><h3>Grid limit</h3><p>Output in every hour of the year</p></li>
+      </ul>
+    </section>
+
+    <section class="card sfl-sec" aria-labelledby="sflSure">
+      <h2 id="sflSure">How sure the numbers are</h2>
+      <ul class="sfl-sure">
+        <li><p class="sfl-big">±15%</p><h3>Yearly energy</h3><p>Three metered farms in four fall inside it</p></li>
+        <li><p class="sfl-big">Within 1%</p><h3>Best spacing</h3><p>Shown as a range of layouts that are equally good</p></li>
+        <li><p class="sfl-big">−10 to −64</p><h3>Net present cost, US$ million</h3><p>For the 100 MW example, whose figure is −37</p></li>
+      </ul>
+    </section>
+
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <details>
+      <summary><h3>Which data does it use, and how good is it?</h3></summary>
+      <p>Sunlight, air temperature and wind come hour by hour from NASA POWER. Ground heights come from Mapterhorn, an open height map, and roads, water, trees and buildings from OpenStreetMap.</p>
+      <p>On that data the yearly energy lands within 15% at three farms in four. A year of sunlight measured on the site and a survey of the ground make it better, and the builder loads both.</p>
+    </details>
+    <details>
+      <summary><h3>Can I use the drawings for construction?</h3></summary>
+      <p>No, they compare layouts on open data. A survey, soil tests, a flood study, the network's own connection study and an engineer's design come first. The plan and the DXF carry real map coordinates, so a designer can start from them.</p>
+    </details>
+    <details>
+      <summary><h3>Can it include renewable energy credits?</h3></summary>
+      <p>Yes. Under Money, add a revenue line: a price for each MWh, a payment for each MW a year, a credit paid up front or a share of the build cost. Seven real schemes come filled in, from Australia, the United States and Indonesia, each with its source and date. The builder warns when two of them can't be claimed together.</p>
+    </details>
+    <details>
+      <summary><h3>When is a battery worth it?</h3></summary>
+      <p>When the evening price is well above the daytime one. In the Merredin example the day pays US$60 a MWh, and a 25 MW battery of 100 MWh starts to pay for itself a little above US$200 in the evening. Type your own prices, set Battery to Best size, and the builder says which size pays, or that none does.</p>
+    </details>
+    <details>
+      <summary><h3>What does net present cost mean?</h3></summary>
+      <p>Everything the farm costs over its life, less everything it earns, in today's money. A minus sign means it earns more than it costs. Money in later years counts for less, by the discount rate you type, which starts at 7% a year.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></p>
+    <div class="sfl-made">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="sfl-flag">
+      <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<script src="../shared.js?v=20261225" defer></script>
+<script src="abbr.js" defer></script>
+<script src="../dropdown.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<script src="guides/shots.js" defer></script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Found the cheapest farm on your land? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

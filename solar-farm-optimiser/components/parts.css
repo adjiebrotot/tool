@@ -47,11 +47,11 @@ body:not(.light) .sfp { --sfp-panel: #8fb4f0; --sfp-line: #7fa6e6; --sfp-face: #
 
 /* ---- Tiles: a part's own icon and name -------------------------------------------------------- */
 .sfp-tiles { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.sfp .sfp-tiles a, .sfl .sfp-tiles a { display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; box-sizing: border-box; padding: 16px 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text) !important; text-decoration: none; text-align: center; transition: border-color var(--motion-fast), transform var(--motion-fast); }
-.sfp .sfp-tiles a:hover, .sfl .sfp-tiles a:hover { border-color: var(--accent); transform: translateY(-2px); }
-.sfp-tiles .gico { width: 44px; height: 44px; }
+.sfp .sfp-tiles a { display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; box-sizing: border-box; padding: 16px 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text) !important; text-decoration: none; text-align: center; transition: border-color var(--motion-fast), transform var(--motion-fast); }
+.sfp .sfp-tiles a:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sfp-tiles .gico { box-sizing: border-box; width: 52px; height: 52px; padding: 10px; border-radius: var(--radius-lg); color: var(--sfp-g); background: color-mix(in srgb, var(--sfp-g) 13%, transparent); }
 .sfp-tiles span { font-size: .88rem; font-weight: 700; line-height: 1.3; }
-.sfp-g-panel .gico { color: var(--sfp-line); } .sfp-g-inv .gico { color: var(--sfp-inv); } .sfp-g-bat .gico { color: var(--sfp-bat); } .sfp-g-grid .gico { color: var(--sfp-grid); } .sfp-g-site .gico { color: var(--sfp-site); }
+.sfp-g-panel { --sfp-g: var(--sfp-line); } .sfp-g-inv { --sfp-g: var(--sfp-inv); } .sfp-g-bat { --sfp-g: var(--sfp-bat); } .sfp-g-grid { --sfp-g: var(--sfp-grid); } .sfp-g-site { --sfp-g: var(--sfp-site); }
 .sfp-more { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
 @media (max-width: 860px) {

@@ -1,0 +1,107 @@
+/* =============================================================================================
+   Solar Farm Site Optimiser: the main page (the front door to builder/, components/ and guides/).
+   One idea first: draw your land, get the farm. Then how it works, what it places, how to use it,
+   what it checks, how sure the numbers are and the questions. The pictures are drawn by the tool
+   (_build/capture.mjs). The parts' tiles come from components/parts.css. Colours come only from the
+   site tokens. Class prefix: .sfl-
+   ============================================================================================= */
+
+.sfl { max-width: 1120px; }
+.sfl a:not(.btn-theme):not(.btn-primary) { color: var(--accent-strong); text-decoration: none; }
+
+/* ---- Top row ------------------------------------------------------------------------------ */
+.sfl-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+
+/* ---- Hero: the promise and the button beside what comes out --------------------------------- */
+.sfl-hero { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 36px; align-items: center; min-height: min(68vh, 560px); padding: 24px 0 40px; }
+.sfl-copy h1 { margin: 0 0 14px; font-size: clamp(2rem, 3.6vw, 2.75rem); line-height: 1.12; font-weight: 700; letter-spacing: -.01em; }
+.sfl-copy h1 .tool-glyph { vertical-align: -.12em; margin-right: .22em; }
+.sfl-lead { margin: 0 0 28px; font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.5; color: var(--text); max-width: 26em; }
+.sfl .sfl-cta { display: inline-flex; align-items: center; justify-content: center; min-width: 15rem; padding: 14px 28px; font-size: 1.15rem; text-decoration: none; }
+.sfl-alt { margin: 12px 0 0; font-size: .95rem; color: var(--text); }
+.sfl .sfl-alt a { font-weight: 700; }
+
+/* Four pictures drawn by the tool, overlapping: the farm in 3D above, the plan, the cut and fill and
+   the report along its lower edge. Positions are fractions of the stage, so it keeps its shape. */
+.sfl-stage { position: relative; margin: 0; min-width: 0; aspect-ratio: 1 / .72; }
+.sfl-shot { position: absolute; margin: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: #fff; box-shadow: 0 10px 30px color-mix(in srgb, var(--text) 14%, transparent), 0 2px 6px color-mix(in srgb, var(--text) 8%, transparent); }
+.sfl-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.sfl-3d { right: 0; top: 0; width: 89%; height: 78%; z-index: 1; }
+.sfl-3d img { object-position: center; }
+.sfl-plan { left: 0; bottom: 0; width: 28.5%; height: 49%; z-index: 2; }
+.sfl-cut { left: 31.5%; bottom: 0; width: 34.5%; height: 32.5%; z-index: 3; }
+.sfl-rep { right: 0; bottom: 0; width: 31%; height: 32.5%; z-index: 3; }
+.sfl-chip { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--border); color: var(--text); font-size: .72rem; font-weight: 700; line-height: 1.5; pointer-events: none; }
+.sfl-chip::first-letter { text-transform: uppercase; }
+@media (prefers-reduced-motion: no-preference) {
+  .sfl-shot { animation: sfl-in .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .sfl-plan { animation-delay: .15s; }
+  .sfl-cut { animation-delay: .25s; }
+  .sfl-rep { animation-delay: .35s; }
+  @keyframes sfl-in { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+}
+
+/* ---- The three steps, then one card for each thing a reader looks for ----------------------- */
+.sfl-steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sfl-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
+.sfl-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--text-inv); font-weight: 700; font-size: .9rem; }
+.sfl-steps h2 { margin: 2px 0 2px; font-size: 1rem; font-weight: 700; }
+.sfl-steps p { margin: 0; font-size: .88rem; line-height: 1.45; color: var(--muted); }
+.sfl-sec { padding: 22px 26px; margin-bottom: 18px; }
+.sfl-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 12px; }
+.sfl-head h2, .sfl-sec > h2 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.sfl .sfl-head a { font-weight: 700; font-size: .92rem; }
+.sfl .sfp-tiles { margin-top: 0; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.sfl .sfp-tiles a { padding: 14px 6px 12px; }
+.sfl .sfp-tiles span { font-size: .8rem; line-height: 1.25; }
+.sfl-how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sfl-how a { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text) !important; transition: border-color var(--motion-fast), transform var(--motion-fast); }
+.sfl-how a:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sfl-how img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); }
+.sfl-how b { padding: 10px 12px 0; font-size: .95rem; line-height: 1.25; }
+.sfl-how span { padding: 2px 12px 12px; font-size: .84rem; line-height: 1.4; color: var(--muted); }
+.sfl-checks, .sfl-sure { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sfl-checks li { padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--panel); }
+.sfl-checks h3, .sfl-sure h3 { margin: 0 0 2px; color: var(--text); font-size: .95rem; font-weight: 700; }
+.sfl-checks p, .sfl-sure p { margin: 0; font-size: .86rem; line-height: 1.45; color: var(--muted); }
+.sfl-sure { margin-top: 10px; gap: 10px 26px; }
+.sfl-sure .sfl-big { margin: 0 0 4px; font-size: 1.6rem; line-height: 1.2; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* The questions, from faq.json (node _ref/faq-bake.mjs), folded as a Quick Utility's are */
+.qu-faq { padding: 22px 26px; margin-bottom: 18px; }
+.qu-faq h2 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 700; }
+.qu-faq details { border-top: 1px solid var(--border); }
+.qu-faq summary { display: flex; align-items: baseline; gap: 10px; padding: 11px 2px; cursor: pointer; list-style: none; }
+.qu-faq summary::-webkit-details-marker { display: none; }
+.qu-faq summary::before { content: ""; flex: none; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(-45deg); }
+.qu-faq details[open] > summary::before { transform: translateY(-3px) rotate(45deg); }
+.qu-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-sm); }
+.qu-faq summary h3 { margin: 0; font-size: .98rem; font-weight: 600; line-height: 1.4; }
+.qu-faq summary:hover h3 { color: var(--accent-strong); }
+.qu-faq p { max-width: 78ch; margin: 4px 0 14px 18px; font-size: .92rem; line-height: 1.65; color: var(--muted); }
+
+footer { padding: 6px 4px 24px; }
+
+/* ---- Footer --------------------------------------------------------------------------------- */
+.sfl-made { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 4px; align-items: center; }
+.sfl-made .sfl-flag { grid-row: 1 / 3; height: 36px; width: auto; object-fit: contain; }
+.sfl-made div { display: flex; align-items: center; gap: 10px; }
+.sfl-made div img { height: 16px; width: auto; flex-shrink: 0; border-radius: 3px; }
+.sfl-made span { color: var(--muted); font-size: .76rem; }
+
+@media (max-width: 900px) {
+  .sfl-hero { grid-template-columns: minmax(0, 1fr); gap: 28px; min-height: 0; padding: 12px 0 28px; }
+  .sfl .sfp-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sfl-how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sfl-steps { grid-template-columns: minmax(0, 1fr); }
+  .sfl-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .sfl.container { padding: 16px; }
+  .sfl .sfl-cta { width: 100%; min-width: 0; }
+  .sfl-sec { padding: 18px; }
+  .sfl .sfp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sfl-checks, .sfl-sure { grid-template-columns: minmax(0, 1fr); }
+  .sfl-chip { left: 5px; top: 5px; padding: 1px 7px; font-size: .64rem; }
+  .sfl-long { display: none; }
+}
