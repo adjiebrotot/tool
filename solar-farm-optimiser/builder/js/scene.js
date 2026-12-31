@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { S, on, emit } from './state.js';
 import { $, $$, fmt, debounce } from './dom.js';
 import { FarmView } from './view3d.js';
+import { ready } from '../../../farm-kit/daylight.js';
 import { solidModel, project, siteText } from './model.js';
 import { rect } from '../../sf-land.js';
 
@@ -14,31 +15,27 @@ const LOOK = { iso: [-0.55, 0.62, 0.82], top: [0, 1, 0.001], s: [0, 0.42, 1], n:
 export const steps = () => S.job.E.dig || S.doc.works.length ? [0, 1, 2] : [0, 2];
 export async function open(host) {
   let v = null, ctl = null, made = null, look = 'iso', step = 2, moved = false, pad = [0, 0, 0, 0], tags = document.createElement('div'); tags.className = 'sf-tags'; host.append(tags);
-  let frame = 0, settle = 0, moving = false;
+  let frame = 0, settle = 0, warm = false;
   function draw() {
-    if (frame || !v || S.view !== '3d') return;
+    if (!warm || frame || !v || S.view !== '3d') return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (S.view !== '3d' || !v) return;
-      const distance = v.cam.position.distanceTo(ctl.target);
-      v.cam.near = Math.max(0.15, Math.min(60, distance / 400));
-      v.cam.updateProjectionMatrix();
       v.draw();
       names();
+      clearTimeout(settle); settle = setTimeout(() => { if (v && v.settle()) draw(); }, 160);
     });
   }
   function size() {
     if (!v) return;
-    const w = host.clientWidth, h = host.clientHeight;
-    const pixels = moving ? 900000 : 2400000;
-    v.size(w, h, Math.min(2, devicePixelRatio || 1, Math.sqrt(pixels / (w * h))));
+    v.size(host.clientWidth, host.clientHeight, Math.min(2, devicePixelRatio || 1));
     v.pads(...pad);
   }
   const names = () => { const show = v && step === 2 && $('#names3d').checked ? S.fig.stations : []; if (tags.childElementCount !== show.length) tags.innerHTML = show.map(s => `<span>${s.name}</span>`).join(''); show.forEach((s, i) => { const [x, y, ok] = v.spot(s.x, s.y, 6), e = tags.children[i]; e.hidden = !ok; e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }); };
   const fit = () => { if (!v) return; ctl.target.copy(v.frame(look === 'iso' ? from(LOOK.iso, v.m) : LOOK[look])); ctl.maxDistance = v.span * 6; ctl.update(); moved = false; draw(); };
   function build(keep) {
     const model = solidModel();
-    const options = { rise: +$('#lift3d').value || 3, cells: small() ? 240 : 420, pixels: small() ? 1536 : 2560 };
+    const options = { rise: +$('#lift3d').value || 3, cells: small() ? 240 : 420, pixels: small() ? 1536 : 3072, wake: draw };
     const old = keep && v ? [v.cx, v.cy] : null;
     if (v) v.rebuild(model, options);
     else {
@@ -47,17 +44,10 @@ export async function open(host) {
       v = new FarmView(c, model, options);
       ctl = new OrbitControls(v.cam, c);
       ctl.maxPolarAngle = 1.53;
-      ctl.minDistance = 15;
+      ctl.minDistance = 5;
       ctl.zoomToCursor = true;
       ctl.addEventListener('change', draw);
-      ctl.addEventListener('start', () => {
-        clearTimeout(settle);
-        moved = true;
-        if (!moving) { moving = true; size(); draw(); }
-      });
-      ctl.addEventListener('end', () => {
-        settle = setTimeout(() => { moving = false; size(); draw(); }, 140);
-      });
+      ctl.addEventListener('start', () => { moved = true; });
     }
     made = S.fig;
     size();
@@ -69,14 +59,15 @@ export async function open(host) {
       ctl.update();
       draw();
     } else fit();
+    if (!warm) ready(v.r, v.scene, v.cam).then(() => { warm = true; draw(); });
   }
   function go(k) { step = k; S.step3 = k; if (v) v.show(k); $$('#step3d .seg-btn').forEach(b => { const o = +b.dataset.step === k; b.classList.toggle('active', o); b.setAttribute('aria-pressed', o); b.hidden = !steps().includes(+b.dataset.step); }); draw(); emit('step3'); }
   $('#step3d').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) go(+b.dataset.step); }); $('#look3d').addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; look = b.dataset.look; $$('#look3d .seg-btn').forEach(q => { q.classList.toggle('active', q === b); q.setAttribute('aria-pressed', q === b); }); fit(); }); $('#lift3d').addEventListener('change', () => { build(false); emit('step3'); }); $('#names3d').addEventListener('change', draw);
   $('#png3d').addEventListener('click', async () => { if (!v) return; const m = await import('./export.js'), c = self.picture(); m.save(await new Promise(r => c.toBlob(r, 'image/png')), m.file(['3d-raw-land', '3d-cut-and-fill', '3d-finished'][step], 'png')); });
   on('fig', debounce(() => { if (S.view === '3d' && S.fig && S.fig !== made) build(true); }, 60)); new ResizeObserver(() => { if (S.view === '3d') { size(); draw(); } }).observe(host);
-  const self = { show() { if (!S.fig) return; const fresh = !v || S.fig !== made; if (fresh) build(!!v); else { size(); draw(); } emit('step3'); }, rest() { cancelAnimationFrame(frame); clearTimeout(settle); moving = false; frame = 0; }, theme() { draw(); }, pads(p) { const same = p.join() === pad.join(); pad = p; if (v) { v.pads(...p); if (!same && !moved) fit(); else draw(); } }, fit, zoom(f) { if (!v) return; moved = true; const d = v.cam.position.clone().sub(ctl.target).multiplyScalar(1 / f); v.cam.position.copy(ctl.target).add(d); ctl.update(); draw(); }, get view() { return v; }, get step() { return step; },
+  const self = { show() { if (!S.fig) return; const fresh = !v || S.fig !== made; if (fresh) build(!!v); else { size(); draw(); } emit('step3'); }, rest() { cancelAnimationFrame(frame); clearTimeout(settle); if (v) v.plant.rest(); frame = 0; }, theme() { draw(); }, pads(p) { const same = p.join() === pad.join(); pad = p; if (v) { v.pads(...p); if (!same && !moved) fit(); else draw(); } }, fit, zoom(f) { if (!v) return; moved = true; const d = v.cam.position.clone().sub(ctl.target).multiplyScalar(1 / f); v.cam.position.copy(ctl.target).add(d); ctl.update(); draw(); }, get view() { return v; }, get step() { return step; },
     /* What is on the screen, whole, without the panels over it. */
-    picture() { const w = host.clientWidth, h = host.clientHeight, p = pad; v.pads(0, 0, 0, 0); v.size(w, h, 2); v.draw(); const c = onto(v.r.domElement, w * 2, h * 2, true), x = c.getContext('2d'); if (step === 2 && $('#names3d').checked) { x.font = '700 22px Arial, sans-serif'; x.textAlign = 'center'; for (const s of S.fig.stations) { const [a, b, ok] = v.spot(s.x, s.y, 6); if (!ok) continue; const q = x.measureText(s.name).width + 16; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(a * 2 - q / 2, b * 2 - 32, q, 30); x.fillStyle = '#14213d'; x.fillText(s.name, a * 2, b * 2 - 10); } } pad = p; size(); draw(); return c; } };
+    picture() { const w = host.clientWidth, h = host.clientHeight, p = pad; v.pads(0, 0, 0, 0); v.size(w, h, 2); v.draw(true); const c = onto(v.r.domElement, w * 2, h * 2, true), x = c.getContext('2d'); if (step === 2 && $('#names3d').checked) { x.font = '700 22px Arial, sans-serif'; x.textAlign = 'center'; for (const s of S.fig.stations) { const [a, b, ok] = v.spot(s.x, s.y, 6); if (!ok) continue; const q = x.measureText(s.name).width + 16; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(a * 2 - q / 2, b * 2 - 32, q, 30); x.fillStyle = '#14213d'; x.fillText(s.name, a * 2, b * 2 - 10); } } pad = p; size(); draw(); return c; } };
   return self;
 }
 /* A 3D picture on its sky, as a plain canvas. */
@@ -85,9 +76,9 @@ function onto(src, w, h, sky) { const c = Object.assign(document.createElement('
 /* ── The three steps as pictures ── the whole farm on the left, close up at one station on the right. */
 const NAME = ['Raw land', 'After cut and fill', 'After installation'];
 export function pairs(w = 1500, h = 868) {
-  const m = solidModel(), f = S.fig, list = steps(), out = list.map(k => ({ k })), st = f.stations.length ? f.stations.reduce((a, s) => { const n = near(s, 130); return !a || n > a.n ? { s, n } : a; }, null).s : null, run = (o, view, tag) => { const c = document.createElement('canvas'), v = new FarmView(c, m, o); v.size(w, h, 1); try { view(v); list.forEach((k, i) => { v.show(k); v.draw(); out[i][tag] = onto(c, w, h, tag === 'close'); out[i][tag + 'At'] = tag === 'whole' ? { grid: m.grid && v.spot(m.grid.x, m.grid.y, 18), edge: v.spot(...edge(m), 0) } : { st: st && v.spot(st.x, st.y, 3) }; }); return { rise: v.R, every: v.every }; } finally { v.dispose(); } };
+  const m = solidModel(), f = S.fig, list = steps(), out = list.map(k => ({ k })), st = f.stations.length ? f.stations.reduce((a, s) => { const n = near(s, 130); return !a || n > a.n ? { s, n } : a; }, null).s : null, run = (o, view, tag) => { const c = document.createElement('canvas'), v = new FarmView(c, m, o); v.size(w, h, 1); try { view(v); list.forEach((k, i) => { v.show(k); v.draw(true); out[i][tag] = onto(c, w, h, tag === 'close'); out[i][tag + 'At'] = tag === 'whole' ? { grid: m.grid && v.spot(m.grid.x, m.grid.y, 18), edge: v.spot(...edge(m), 0) } : { st: st && v.spot(st.x, st.y, 3) }; }); return { rise: v.R, every: v.every }; } finally { v.dispose(); } };
   function near(s, r) { const T = f.T; let n = 0; for (let j = 0; j < T.n; j++) if (Math.abs(T.x[j] - s.x) < r && Math.abs(T.y[j] - s.y) < r) n++; return n; }
-  const a = run({ rise: 3, bold: 2.4, cells: 460, wire: 7, edge: 9 }, v => v.frame(from([-0.62, 0.72, 0.72], m)), 'whole'); let b = null; if (st) { const q = 175; b = run({ rise: 4, win: [st.x - q, st.y - q, st.x + q, st.y + q], every: 0.25, cells: 330, pixels: 2048, wire: 1.2, edge: 1.4 }, v => { const at = v.at(st.x, st.y, v.level(st.x, st.y)); v.cam.fov = 38; v.frame(from([-0.62, 0.42, 0.78], m), at, rect(st.x, st.y, 170, 170).map(p => v.at(p[0], p[1], v.level(p[0], p[1])))); }, 'close'); }
+  const a = run({ rise: 3, bold: 2.4, cells: 460, wire: 3.4, edge: 3.6 }, v => v.frame(from([-0.62, 0.72, 0.72], m)), 'whole'); let b = null; if (st) { const q = 175; b = run({ rise: 4, win: [st.x - q, st.y - q, st.x + q, st.y + q], every: 0.25, cells: 330, pixels: 2048, wire: 3, edge: 3 }, v => { const at = v.at(st.x, st.y, v.level(st.x, st.y)); v.cam.fov = 38; v.frame(from([-0.62, 0.42, 0.78], m), at, rect(st.x, st.y, 170, 170).map(p => v.at(p[0], p[1], v.level(p[0], p[1])))); }, 'close'); }
   return { out, whole: a, close: b, st, m, w, h };
 }
 const edge = m => m.rings[0].reduce((a, p) => p[0] + p[1] > a[0] + a[1] ? p : a);

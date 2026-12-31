@@ -9,22 +9,20 @@
      S.land(model, built)        the ground; model: { G, round, rings, B, roads }, built: draw it cut and filled
      S.look({ eye, at })         S.fit(kind)   S.show()   S.pause()
      S.world                     a group the tool fills with its own meshes
+     S.plant                     what stands on it, by name (plant.js): transformers, fences, containers
      S.picture(w, h)             a canvas of what the camera sees */
-import { grain, grit, paintLandscape, surroundings } from './landscape.js';
+import { T, Orbit, BGU, L2, loadThree } from '../substation-designer/builder/js/mesh.js';
+import { paintLandscape, surroundings } from './landscape.js';
+import { daylight, ready, soil, stone, track } from './daylight.js';
+import { createPlant } from './plant.js';
 import { terrain } from './terrain.js';
 
-let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
-export function loadThree() {
-  if (T) return Promise.resolve(T);
-  if (!loading) loading = Promise.all([import('three'), import('three/addons/controls/OrbitControls.js'), import('three/addons/utils/BufferGeometryUtils.js'), import('three/addons/lines/LineSegments2.js'), import('three/addons/lines/LineSegmentsGeometry.js'), import('three/addons/lines/LineMaterial.js')])
-    .then(([t, o, b, s, g, m]) => { T = t; Orbit = o.OrbitControls; BGU = b; L2 = { Seg: s.LineSegments2, Geo: g.LineSegmentsGeometry, Mat: m.LineMaterial }; return T; }).catch(e => { loading = null; throw e; });
-  return loading;
-}
+export { loadThree };
 const FH = () => window.FarmHeights, FL = () => window.FarmLand;
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const LOOKS = {
-  day: { sky: ['#86B4DF', '#E1ECF2'], in: '#A7A273', out: '#B0AB96', line: '#4E4A2C', cut: '#B8492B', fill: '#2A69AE', stone: '#CFC7B8', road: '#D9D1C2', hemi: 1.67, sun: 2.06, slab: '#CDBB8C' },
-  night: { sky: ['#0B1526', '#26364F'], in: '#6E6C4C', out: '#605E54', line: '#1B1A10', cut: '#D2694A', fill: '#4C8FD8', stone: '#A8A296', road: '#B5AEA1', hemi: 1.15, sun: 1.2, slab: '#7D7154' },
+  day: { sky: ['#6FA3D6', '#DCE8F0'], in: '#8E8955', out: '#948A6E', line: '#3E3B22', cut: '#B8492B', fill: '#2A69AE', stone: '#A79C88', road: '#AC9F87', way: '#EFE6D2', slab: '#CDBB8C' },
+  night: { sky: ['#0B1526', '#26364F'], in: '#76724A', out: '#746C58', line: '#1B1A10', cut: '#D2694A', fill: '#4C8FD8', stone: '#9C9382', road: '#A09580', way: '#CFC6B2', slab: '#7D7154' },
 };
 
 /* ── Shapes ── */
@@ -42,14 +40,14 @@ export const join = list => { const l = list.filter(Boolean).map(g => { const q 
 
 export async function createScene(host, opt = {}) {
   await loadThree();
-  const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = T.PCFSoftShadowMap;
+  const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
   host.textContent = ''; host.appendChild(R.domElement); const over = document.createElement('canvas'); over.className = 'fk-three-over'; host.appendChild(over);
   R.domElement.tabIndex = 0; R.domElement.setAttribute('aria-label', opt.label || '3D view');
   const S = { up: 2, T, scene: new T.Scene(), world: new T.Group(), R, el: R.domElement, live: false, spin: null, after: null, names: null, slab: false, big: 1 };
   const cam = S.cam = new T.PerspectiveCamera(38, 1, 1, 60000); cam.up.set(0, 0, 1); const ctl = S.ctl = new Orbit(cam, R.domElement);
-  Object.assign(ctl, { enableDamping: false, minDistance: 25, maxDistance: 45000, maxPolarAngle: Math.PI * 0.495, zoomSpeed: 1.1, screenSpacePanning: false });
-  const hemi = new T.HemisphereLight(0xffffff, 0xb5b09c, 1), sun = new T.DirectionalLight(0xfff8ec, 2), DIR = new T.Vector3(-0.3, -0.78, 0.66).normalize(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6;
-  S.scene.add(hemi, sun, sun.target, S.world); const ground = new T.Group(), lines = new T.Group(); S.scene.add(ground, lines);
+  Object.assign(ctl, { enableDamping: false, minDistance: 6, maxDistance: 45000, maxPolarAngle: Math.PI * 0.495, zoomSpeed: 1.1, screenSpacePanning: false });
+  const light = S.light = daylight(R, S.scene, { up: 'z', dir: new T.Vector3(-0.42, -0.72, 0.72) }), sun = light.sun;
+  S.scene.add(S.world); const ground = new T.Group(), lines = new T.Group(); S.scene.add(ground, lines);
   let L = LOOKS.day, M = null, o0 = [0, 0, 0], dirty = true, raf = 0, W = 0, H = 0, lineFor = '';
   const X = x => x - o0[0], Y = y => y - o0[1], Z = S.Z = z => (z - o0[2]) * S.up; S.at = (x, y, z) => new T.Vector3(X(x), Y(y), Z(z == null ? S.level(x, y) : z)); S.from = v => [v.x + o0[0], v.y + o0[1]];
   S.level = (x, y) => (M ? (M.built && M.B ? M.B.at(x, y) : inG(x, y) ? FH().at(M.G, x, y) : M.round ? FH().at(M.round, x, y) : FH().at(M.G, x, y)) : 0);
@@ -59,7 +57,7 @@ export async function createScene(host, opt = {}) {
       group.remove(child);
       child.traverse(q => {
         if (q.geometry && !q.userData.shared) q.geometry.dispose();
-        if (q.isInstancedMesh) q.dispose();
+        if (q.isInstancedMesh) q.dispose(); if (q.userData.plant) q.userData.plant.dispose();
         if (q.material && !q.material.userData.shared) {
           if (q.material.map) q.material.map.dispose();
           if (q.material.aoMap) q.material.aoMap.dispose();
@@ -68,7 +66,7 @@ export async function createScene(host, opt = {}) {
       });
     }
   }
-  const lam = (c, o) => new T.MeshLambertMaterial({ color: c, ...o }), MAT = {};
+  const MAT = {};
   S.mat = (k, make) => {
     if (!MAT[k]) { MAT[k] = make(); MAT[k].userData.shared = true; }
     return MAT[k];
@@ -140,11 +138,9 @@ export async function createScene(host, opt = {}) {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(P, 3));
     g.setAttribute('uv', new T.BufferAttribute(UV, 2));
-    const material = lam(0xffffff, { polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4 });
-    if (C) {
-      g.setAttribute('color', new T.BufferAttribute(C, 3));
-      material.vertexColors = true;
-    } else {
+    let map = null;
+    if (C) g.setAttribute('color', new T.BufferAttribute(C, 3));
+    else {
       const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
       const px = Math.min(2048, R.capabilities.maxTextureSize) / Math.max(nx - 1, ny - 1);
       canvas.width = Math.max(1, Math.round((nx - 1) * px));
@@ -158,11 +154,11 @@ export async function createScene(host, opt = {}) {
         ctx.fill();
       }
       paintLandscape(ctx, m.features || [], win);
-      grain(ctx);
-      material.map = new T.CanvasTexture(canvas);
-      material.map.colorSpace = T.SRGBColorSpace;
-      material.aoMap = grit(T, win[2] - win[0], win[3] - win[1]);
+      map = new T.CanvasTexture(canvas);
+      map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
     }
+    // A pad on the slab is a sixth of a millimetre: no grain there, and less of it under the colours of cut and fill
+    const material = soil({ map, colors: !!C, grain: S.slab ? 0 : C ? 0.35 : 0.8, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4 });
     // Keep tiles about a kilometre wide even with a coarse height source.
     const cells = Math.max(9, Math.min(48, 3 * Math.round(320 / s)));
     M.select = terrain(T, g, nx, ny, patches, cells);
@@ -181,8 +177,8 @@ export async function createScene(host, opt = {}) {
     const mesh = new T.Mesh(g, material);
     mesh.receiveShadow = true;
     ground.add(mesh);
-    if (!S.slab && !S.shade && m.features) {
-      M.context = surroundings(T, m.features, win, (x, y) => S.at(x, y).toArray());
+    if (!S.slab && m.features) {
+      M.context = surroundings(S.shade ? [] : m.features, win, (x, y) => S.at(x, y).toArray(), { homes: m.homes, wake: () => wake() });
       ground.add(M.context);
     }
     if (S.slab) ground.add(sides(G, i0, i1, j0, j1)); else if (m.round) ground.add(beyond(m.round, G));
@@ -201,7 +197,7 @@ export async function createScene(host, opt = {}) {
   function sides(G, i0, i1, j0, j1) {
     const P = [], low = Z(M.r[0]) - 0.018 * Math.max(i1 - i0, j1 - j0) * G.cell, edge = []; for (let i = i0; i <= i1; i++) edge.push([i, j0]); for (let j = j0 + 1; j <= j1; j++) edge.push([i1, j]); for (let i = i1 - 1; i >= i0; i--) edge.push([i, j1]); for (let j = j1 - 1; j >= j0; j--) edge.push([i0, j]);
     const V = q => [X(G.x0 + q[0] * G.cell), Y(G.y0 + q[1] * G.cell), Z(G.z[q[1] * G.nx + q[0]])]; for (let k = 1; k < edge.length; k++) { const a = V(edge[k - 1]), b = V(edge[k]); P.push(...a, a[0], a[1], low, ...b, b[0], b[1], low, ...b, a[0], a[1], low); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return new T.Mesh(g, lam(L.slab, { side: T.DoubleSide }));
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return new T.Mesh(g, new T.MeshStandardMaterial({ color: L.slab, roughness: 1, side: T.DoubleSide }));
   }
   function beyond(F, G) {
     const P = [], uv = [], I = [], x1 = G.x0 + (G.nx - 1) * G.cell, y1 = G.y0 + (G.ny - 1) * G.cell, in_ = (x, y) => x > G.x0 + 1 && x < x1 - 1 && y > G.y0 + 1 && y < y1 - 1;
@@ -228,47 +224,19 @@ export async function createScene(host, opt = {}) {
     canvas.width = canvas.height = 1024;
     ctx.fillStyle = L.out;
     ctx.fillRect(0, 0, 1024, 1024);
-    if (!S.shade) {
-      paintLandscape(ctx, M.features || [], [F.x0, F.y0, F.x0 + spanX, F.y0 + spanY]);
-      grain(ctx);
-    }
+    if (!S.shade) paintLandscape(ctx, M.features || [], [F.x0, F.y0, F.x0 + spanX, F.y0 + spanY]);
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
-    return new T.Mesh(g, lam(0xffffff, { map, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 12 }));
+    return new T.Mesh(g, soil({ map, grain: 0.5, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 12 }));
   }
   // A strip along a road's finished levels, and a line over it that still shows from far away
   function road(list, to) {
-    const P = [], I = [], uv = [];
-    for (const r of list) {
-      const s = r.st, w = r.w / 2, n0 = P.length / 3;
-      let length = 0;
-      for (let i = 0; i < s.length; i++) {
-        const a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)];
-        const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / l * w, ny = (b.x - a.x) / l * w;
-        P.push(X(s[i].x + nx), Y(s[i].y + ny), Z(s[i].g) + 0.08, X(s[i].x - nx), Y(s[i].y - ny), Z(s[i].g) + 0.08);
-        if (i) {
-          const q = n0 + 2 * i;
-          I.push(q - 2, q - 1, q + 1, q - 2, q + 1, q);
-          length += Math.hypot(s[i].x - a.x, s[i].y - a.y);
-        }
-        uv.push(0, length / 8, 1, length / 8);
-      }
-    }
-    if (!P.length) return;
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    g.setIndex(I);
-    g.computeVertexNormals();
-    const map = grit(T, 8, 8, 8), ctx = map.image.getContext('2d');
-    for (const [x, width] of [[0, 18], [53, 32], [171, 32], [238, 18]]) {
-      ctx.fillStyle = 'rgba(100,88,62,.2)';
-      ctx.fillRect(x, 0, width, 256);
-    }
-    const m = new T.Mesh(g, lam(L.road, { map, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, side: T.DoubleSide }));
+    const g = track(list.filter(r => r.st.length > 1).map(r => ({ w: r.w, st: r.st.map(q => [X(q.x), Y(q.y), Z(q.g) + 0.05]) })));
+    if (!g) return;
+    const m = new T.Mesh(g, stone(L.road, S.slab ? { grain: 0 } : {}));
     m.receiveShadow = true;
     to.add(m);
-    const far = fat(list.flatMap(r => pairs(r.st.map(q => [X(q.x), Y(q.y), Z(q.g) + 1]))), S.slab ? 2.4 : 1.8, S.slab ? '#FFFFFF' : L.road, to, 1); if (far) far.userData.far = S.slab ? 0 : 1800;
+    const far = fat(list.flatMap(r => pairs(r.st.map(q => [X(q.x), Y(q.y), Z(q.g) + 1]))), S.slab ? 2.4 : 2, S.slab ? '#FFFFFF' : L.way, to, 1); if (far) far.userData.far = S.slab ? 0 : 1800;
   }
   const pairs = p => { const o = []; for (let i = 1; i < p.length; i++) o.push(...p[i - 1], ...p[i]); return o; };
   const drape = (r, shut) => { const l = shut ? r.concat([r[0]]) : r, o = []; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 25)); for (let k = i === 1 ? 0 : 1; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; o.push([X(x), Y(y), Z(S.level(x, y)) + 1.2]); } } return pairs(o); };
@@ -301,7 +269,7 @@ export async function createScene(host, opt = {}) {
     clearTimeout(S.due);
     S.due = setTimeout(() => {
       if (!S.live) return;
-      if (moving) { moving = false; S.size(); if (S.spin) R.shadowMap.needsUpdate = true; }
+      if (moving) { moving = false; if (S.spin) R.shadowMap.needsUpdate = true; }
       S.contours();
       if (S.onStep) S.onStep();
       wake();
@@ -317,7 +285,7 @@ export async function createScene(host, opt = {}) {
   };
   ctl.addEventListener('start', () => {
     clearTimeout(S.due);
-    if (!moving) { moving = true; S.size(); }
+    moving = true;
   });
   ctl.addEventListener('change', () => wake());
   ctl.addEventListener('end', settled);
@@ -326,41 +294,33 @@ export async function createScene(host, opt = {}) {
   // The sky is a dome round the camera: pale at the horizon, where the far ground fades into it
   let dome = null;
   function skin() {
-    if (!dome) { const g = new T.SphereGeometry(1, 24, 40); g.rotateX(Math.PI / 2); dome = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, depthWrite: false, depthTest: false, fog: false })); dome.renderOrder = -10; dome.frustumCulled = false; S.scene.add(dome); }
+    if (!dome) { const g = new T.SphereGeometry(1, 24, 40); g.rotateX(Math.PI / 2); dome = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false })); dome.renderOrder = -10; dome.frustumCulled = false; S.scene.add(dome); }
     const p = dome.geometry.attributes.position, c = [], lo = hex(L.sky[1]), hi = hex(L.sky[0]); for (let i = 0; i < p.count; i++) { const t = Math.max(0, Math.min(1, (p.getZ(i) - 0.03) / 0.6)); c.push(...mix(lo, hi, Math.pow(t, 0.7))); } dome.geometry.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-    dome.visible = !S.slab; S.scene.background = new T.Color(S.slab || L.sky[1]); S.scene.fog = S.slab ? null : new T.Fog(L.sky[1], 5000, 26000); hemi.intensity = L.hemi; sun.intensity = L.sun;
+    dome.visible = !S.slab; S.scene.background = new T.Color(S.slab || L.sky[1]); S.scene.fog = S.slab ? null : new T.Fog(L.sky[1], 5000, 26000); light.theme(L === LOOKS.night ? 'night' : 'day');
   }
   S.theme = k => { L = S.L = LOOKS[k] || LOOKS.day; skin(); };
-  S.size = (w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt((moving ? 900000 : 2400000) / (w * h)))) => {
+  S.size = (w = host.clientWidth, h = host.clientHeight, dpr = Math.min(2, devicePixelRatio || 1)) => {
     if (!w || !h || (w === W && h === H && S.dpr === dpr)) return;
     W = w; H = h; R.setDrawingBufferSize(w, h, dpr); cam.aspect = w / h; cam.updateProjectionMatrix(); over.width = w * dpr; over.height = h * dpr; over.style.width = w + 'px'; over.style.height = h + 'px'; S.dpr = dpr; [ground, S.world].forEach(g => g.traverse(q => { if (q.material && q.material.isLineMaterial) q.material.resolution.set(w, h); })); wake(); };
   let shadowAt = 0;
-  function draw(ctx, dpr, changed = true) {
-    const d = cam.position.distanceTo(ctl.target); cam.near = Math.max(0.5, Math.min(60, d / 400)); cam.far = Math.max(40000, d * 4); cam.updateProjectionMatrix(); if (S.scene.fog) { S.scene.fog.near = 1500 + d; S.scene.fog.far = 11000 + d; }
-    // Never under the ground
-    if (M && M.G) { const p = S.from(cam.position), z = Z(S.level(p[0], p[1])) + 1.6; if (cam.position.z < z) { cam.position.z = z; cam.lookAt(ctl.target); } }
-    const size = Math.max(180, Math.min(1600, d * 0.9)), q = sun.shadow.camera;
-    const shadows = d < 5000 && S.world.children.length > 0;
-    if (shadows && (!sun.castShadow || Math.abs(q.right - size) > size * 0.15 ||
-      sun.target.position.distanceTo(ctl.target) > size * 0.2 || R.shadowMap.needsUpdate)) {
-      sun.target.position.copy(ctl.target);
-      sun.position.copy(ctl.target).addScaledVector(DIR, 4000);
-      q.left = q.bottom = -size; q.right = q.top = size;
-      q.near = 100; q.far = 9000;
-      q.updateProjectionMatrix();
-      R.shadowMap.needsUpdate = true;
-    } else if (!shadows) {
-      sun.target.position.set(0, 0, 0);
-      sun.position.copy(DIR).multiplyScalar(4000);
-    }
-    sun.castShadow = shadows;
+  // now: a picture is being taken, so whatever is not meshed yet has to be
+  function draw(ctx, dpr, changed = true, now = false) {
+    const d = cam.position.distanceTo(ctl.target); cam.near = Math.max(0.3, Math.min(60, d / 90)); cam.far = Math.max(40000, d * 4); cam.updateProjectionMatrix(); if (S.scene.fog) { S.scene.fog.near = 1500 + d; S.scene.fog.far = 11000 + d; }
+    // Never under the ground, and what stands beside the eye is never cut away
+    if (M && M.G) { const p = S.from(cam.position), z = Z(S.level(p[0], p[1])) + 1.6; if (cam.position.z < z) { cam.position.z = z; cam.lookAt(ctl.target); } cam.near = Math.max(0.2, Math.min(cam.near, (cam.position.z - z + 1.6) * 0.25)); cam.updateProjectionMatrix(); }
     if (changed) {
       if (M && M.select) M.select(cam, S.shade || S.slab ? Infinity : 1150);
-      if (M && M.context) M.context.visible = d < 9000;
+      if (M && M.context) { M.context.visible = d < 9000; if (M.context.visible) M.context.userData.look(cam.position, R.domElement.height, now); }
       ground.children.forEach(c => { if (c.userData.far != null) c.visible = d > c.userData.far; });
       if (dome) { dome.position.copy(cam.position); dome.scale.setScalar(cam.far * 0.5); }
       if (S.before) S.before(d);
+      S.plant.update(cam.position, R.domElement.height, now);
     }
+    // What throws a shadow: the tool's own plant, and the trees and houses round it
+    const shadows = d < 5000 && (S.world.children.length > 0 || S.plant.count > 0 || !!(M && M.context));
+    if (shadows) light.follow(ctl.target, Math.max(70, Math.min(1600, d * 0.95)), 280, !sun.castShadow || R.shadowMap.needsUpdate);
+    else { sun.target.position.set(0, 0, 0); sun.position.copy(light.dir).multiplyScalar(4000); }
+    if (sun.castShadow !== shadows) sun.castShadow = shadows;
     // Reuse the shadow map while orbiting. A moving blade only needs a
     // refresh when its shadow is large enough to see.
     if (shadows && animating() && !moving && performance.now() - shadowAt > 65) {
@@ -373,11 +333,18 @@ export async function createScene(host, opt = {}) {
   }
   S.toScreen = v => { const q = v.clone().project(cam); return q.z > 1 || q.z < -1 ? null : [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H, v.distanceTo(cam.position)]; };
   const octx = over.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let last = 0, angle = 0.35, slow = 0;
+  let last = 0, angle = 0.35, slow = 0, warm = false;
   const animating = () => S.spin && S.visibleRotor && !calm.matches && slow < 8;
   function tick(t) {
     raf = 0;
     if (!S.live || document.hidden) return;
+    // The first picture waits for its shaders, compiled beside the page rather than in its way
+    if (!warm) {
+      if (warm === null) return;
+      warm = null; if (S.before) S.before(cam.position.distanceTo(ctl.target)); S.plant.update(cam.position, R.domElement.height);
+      ready(R, S.scene, cam).then(() => { warm = true; wake(); });
+      return;
+    }
     const changed = dirty;
     dirty = false;
     const elapsed = t - last;
@@ -403,12 +370,12 @@ export async function createScene(host, opt = {}) {
   S.pause = () => {
     S.live = false;
     moving = false;
-    clearTimeout(S.due);
+    clearTimeout(S.due); S.plant.rest();
     if (raf) cancelAnimationFrame(raf);
     raf = last = 0;
   };
-  S.picture = (w, h, look) => { const was = { W, H, dpr: S.dpr, e: cam.position.clone(), t: ctl.target.clone() }, on = S.live; S.live = false; S.size(w, h, 1); if (look) look(); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(octx, 1); const x = c.getContext('2d'); x.drawImage(R.domElement, 0, 0, w, h); x.drawImage(over, 0, 0, w, h); cam.position.copy(was.e); ctl.target.copy(was.t); S.size(was.W || host.clientWidth, was.H || host.clientHeight, was.dpr); ctl.update(); S.live = on; wake(); return c; };
+  S.picture = (w, h, look) => { const was = { W, H, dpr: S.dpr, e: cam.position.clone(), t: ctl.target.clone() }, on = S.live; S.live = false; S.size(w, h, 1); if (look) look(); const c = document.createElement('canvas'); c.width = w; c.height = h; draw(octx, 1, true, true); const x = c.getContext('2d'); x.drawImage(R.domElement, 0, 0, w, h); x.drawImage(over, 0, 0, w, h); cam.position.copy(was.e); ctl.target.copy(was.t); S.size(was.W || host.clientWidth, was.H || host.clientHeight, was.dpr); ctl.update(); S.live = on; wake(); return c; };
   // Which of these places was pressed: the nearest on the picture within so many pixels
   S.press = (fn) => { let a = null; R.domElement.addEventListener('pointerdown', e => { a = [e.clientX, e.clientY]; }); R.domElement.addEventListener('pointerup', e => { if (!a || Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 5) return; const r = R.domElement.getBoundingClientRect(); fn(e.clientX - r.left, e.clientY - r.top); }); };
-  S.empty = empty; new ResizeObserver(() => { if (S.live) S.size(); }).observe(host); S.theme('day'); S.size(); return S;
+  S.empty = empty; S.plant = createPlant({ wake: () => wake() }); S.scene.add(S.plant.group); new ResizeObserver(() => { if (S.live) S.size(); }).observe(host); S.theme('day'); S.size(); return S;
 }
