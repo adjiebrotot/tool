@@ -44,7 +44,8 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | `nothing` | The same layouts in the builder, and the keyboard in the cable editor after a reset |
 | `widths` | The top row at 14 widths, 390 to 1920 px |
 | `ghost` | A cable and every component, drawn where it would land while it is carried, and laid there |
-| `files` `links` | Save and open bring back the same design and ampacity; the pictures of a chart and of the Crossing view; the about page's links to the ready layouts |
+| `files` `links` | Save and open bring back the same design and ampacity; the pictures of a chart and of the Crossing view; the about page's links to the ready layouts; the Share link and the AI link, opened again and undone |
+| `keysof` | 300 designs, each written as an AI link's keys and laid out again from them |
 | `sea` | A circuit laid buried, partly buried and in the water, the table of formulas beside each answer, a design from before opening unchanged |
 | `hold` | The supports of open air: picked, drawn down to the ground, solved and compared, and a design from before them |
 | `phone` | 390 px wide |

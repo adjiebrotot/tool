@@ -41,6 +41,9 @@
     "blk.",
     "graph."
    ],
+   "named": [
+    "blk."
+   ],
    "json": true,
    "run": false,
    "quickStarts": [

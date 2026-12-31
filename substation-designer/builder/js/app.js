@@ -52,13 +52,14 @@ import { isOpen, settle, deviations } from './findings.js';
 import * as CN from './conductors.js';
 import { onSld } from './parts/connection.js';
 import { roundOne, byPlant } from './noisewalls.js';
+import { wire, linkOf, LINKED } from './agent.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
 const HIST = 80;
 
 const app = {
-  d: blankDesign(), S: null, sel: null, view: 'plan', sec: '', rev: 0, qb: null,
+  d: blankDesign(), S: null, sel: null, view: 'plan', sec: '', rev: 0, qb: null, from: null,
   undo: [], redo: [], last: null,
   // A selection set (group.js): two or more owners picked together on the plan; empty otherwise
   multi: [],
@@ -374,6 +375,7 @@ app.load = function (design, label, opts = {}) {
     }
     app.sel = null;
     if (opts.qb) app.qb = opts.qb;
+    app.from = opts.from || null;   // the options it was built from, which an AI link names (agent.js)
   }, { force: true, view: opts.view || 'plan', fit: true, track: false });
   if (had) toast(label, 'ok', true); else toast(label);
 };
@@ -1688,6 +1690,18 @@ reports.push(
   tellRep('sdbRepLightning', 'substation-lightning-protection-report', ['report-eq.js', 'report-lightning.js'], 'lightningReport', { when: () => PM.isEmpty(app.d) || !rsSummary(app.S, app.d).n, why: 'No live conductor stands outdoors.' }),
   tellRep('sdbRepFacts', 'substation-fact-sheet', ['report-facts.js'], 'factSheet', bare));
 
+/* Links: the whole design packed (SharedShare), or its options by name, which a chatbot can read and change */
+async function copyLink(t, said) { try { await navigator.clipboard.writeText(t); toast(said); } catch (e) { window.prompt('Copy this link:', t); } }
+for (const b of menu.querySelectorAll('[data-link]')) b.addEventListener('click', async () => {
+  menuOpen(false);
+  const less = app.d.under ? ' without the traced picture.' : '.';
+  try {
+    app.settle();
+    if (b.dataset.link === 'ai') await copyLink(linkOf(app), 'AI link copied' + less);
+    else await copyLink(await SharedShare.shareLink(document.querySelector('[data-share="tool"]')), 'Link copied' + less);
+  } catch (e) { console.error(e); toast('The link could not be made: ' + (e && e.message ? e.message : e), 'error'); }
+});
+
 // Footer
 $('sdbFootMore').addEventListener('click', () => { const f = $('sdbFoot'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); $('sdbFootMore').setAttribute('aria-expanded', on ? 'true' : 'false'); });
 
@@ -1722,10 +1736,26 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---- Start ---- */
+let up = false;   // the page is drawn: what is kept is laid over it, not started from
+const kept = obj => {
+  const o = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  app.qb = o(obj.qb); app.from = o(obj.from); app.sec = typeof obj.sec === 'string' ? obj.sec : '';
+};
+/* A Share link, an AI link or its Undo, over the design there is, as one undo step */
+function reopen(obj) {
+  if (!obj || !obj.d || typeof obj.d !== 'object') return;
+  if (start.isOpen) start.close();
+  if (app.drawStyle && app.drawStyle.isOpen()) app.drawStyle.close();
+  const v = ['plan', 'sec', '3d', 'sld'].includes(obj.view) ? obj.view : 'plan';
+  app.commit('Open the link', () => { app.d = PM.settleWatch(normalise(obj.d), layout); app.sel = null; app.multi = []; kept(obj); },
+    { force: true, view: v === '3d' ? 'plan' : v, fit: true, track: false });
+  if (v === '3d') openView('3d');
+  save();
+}
 if (window.Persist && typeof Persist.init === 'function') {
   try {
     persist = Persist.init(NS, {
-      extra: { save: () => ({ d: withPicture(app.d), view: app.view, sec: app.sec, qb: app.qb }), restore: obj => { restored = obj; } },
+      extra: { save: () => ({ d: withPicture(app.d), view: app.view, sec: app.sec, qb: app.qb, from: app.from }), restore: obj => { if (up) reopen(obj); else restored = obj; } },
       onRestore: () => {},
       debounce: 600,
     });
@@ -1734,11 +1764,18 @@ if (window.Persist && typeof Persist.init === 'function') {
 let first = true;
 if (restored && restored.d && typeof restored.d === 'object') {
   app.d = PM.settleWatch(normalise(restored.d), layout);
-  app.qb = restored.qb && typeof restored.qb === 'object' ? restored.qb : null;
-  app.sec = typeof restored.sec === 'string' ? restored.sec : '';
+  kept(restored);
   first = PM.isEmpty(app.d) && !app.d.under;
 }
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });
-if (first) start.open();
+if (first && !LINKED) start.open();
+up = true;
+app.persist = persist;
+wire(app);
+/* A Share link carries the design and its view. The picture traced over is too big for one and stays here. */
+if (window.SharedShare) SharedShare.state({
+  save: () => { const s = persist.snapshot(), x = s.__extra; if (x.d.under) { x.d = Object.assign({}, x.d); delete x.d.under; } return s; },
+  load: s => persist.load(s),
+});
 if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(document);

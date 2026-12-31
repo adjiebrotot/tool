@@ -83,6 +83,10 @@ export const TOOLS = [
     use: 'designing a solar farm on a real piece of land: the layout with the best net present cost or the most MW that pays, with row spacing, panel to grid ratio, trackers or fixed or east-west tables, panel type, central or string inverters, battery size, roads, cables and cut and fill, the yearly energy (P50, P75, P90) from NASA POWER weather, and the plan, DXF and yield report.' },
   { tool: 'wind-farm-optimiser', domain: 'Engineering', research: 'the land\'s corners and the grid connection only as the user gives them or as a named property\'s published outline has them; the average wind speed and its height (a mast, or the Global Wind Atlas), the distance to homes the planning authority there asks for, the price such farms get for energy in that market, and a turbine price or grid connection cost where the user has a quote', main: 'wind-farm-optimiser/builder', name: 'Wind Farm Site Optimiser',
     use: 'laying out an onshore wind farm on a piece of land: where the turbines go (micrositing), hub height, turbine type and battery size for the lowest net present cost, wake losses and yearly energy (AEP) by the TurbOPark and Gaussian wake models, distances to homes, roads and power lines, access roads, crane pads, medium voltage cable and cut and fill, with plan and earthworks drawings (PDF, DXF), a 3D view and an energy yield report.' },
+  { tool: 'cable-designer-simulator', domain: 'Engineering', research: 'the cable\'s construction (a maker\'s data sheet: conductor area and diameter, insulation and jacket thickness, sheath or screen, armour), the soil\'s thermal resistivity and temperature where the route is (a survey the user has, else the country\'s table in IEC 60287-3-1), and the depth, spacing, bonding and load only as the user gives them', main: 'cable-designer-simulator/builder', name: 'Cable Designer & Simulator',
+    use: 'the current rating (ampacity) of power cables: LV to 525 kV AC and HVDC cables built layer by layer, circuits buried in soil, ducts, a duct bank or backfill, in open air, a tunnel or the seabed (subsea and export cables), solved by finite elements and by IEC 60287, with sheath losses and bonding, daily cycles (IEC 60853), emergency overload, short circuit (IEC 60949), a crossing with another circuit or a steam pipe, and the magnetic and electric fields.' },
+  { tool: 'substation-designer', domain: 'Engineering', research: 'the voltages, transformer ratings and the number of lines and cables only as the user gives them; the network operator\'s usual busbar scheme, LV voltage and transformer size at that voltage; the plot\'s corners only as the user gives them or as a published outline has them; the soil\'s electrical resistivity where the user has a survey', main: 'substation-designer/builder', name: 'Substation Designer',
+    use: 'designing the layout of an electrical substation, outdoor AIS or indoor GIS, from 33 to 550 kV: the busbar scheme (single, double, main and transfer, breaker and a half, double breaker, ring), line, cable and transformer bays, the LV yard or switchroom, the land it needs, drawn as a single line diagram, a plan, sections and a 3D model, checked against the clearances of IEC 61936-1 or AS 2067, lightning shielding and the earth grid, with PDF, DXF and GLB to download.' },
 ];
 // What the hub and llms.txt name: every tool but an unlisted one.
 export const LISTED = TOOLS.filter(T => !T.unlisted);
@@ -154,7 +158,9 @@ function pageData(M) {
       ...(M.P.virtual || []).filter(v => !M.byKey[v.key]).map(v => ({ key: v.key, label: v.key, group: '', kind: 'number', min: num(v.min), max: num(v.max), default: v.value })),
     ],
     lists: M.compact.filter(k => !(M.P.virtual || []).some(v => v.key === k)),
-    families: M.P.families || [], json: !!M.notes.sections['json'],
+    families: M.P.families || [],
+    ...namedOf(M),
+    json: !!M.notes.sections['json'],
     run: /\brun=0\b/.test(JSON.stringify(M.notes.sections)),
     quickStarts: qs,
   };
@@ -261,6 +267,13 @@ export function canonical(pairs) {
   return out;
 }
 export const canonicalLink = (base, pairs) => buildLink(base, canonical(pairs));
+// The families whose keys name a part and one of its settings, as Compact lists writes them (`el.<name>.<param>=...`):
+// build_link.py asks those for both. A family's other keys are whole as they stand (scene.rho, dur.1.2).
+function namedOf(M) {
+  const lines = M.notes.sections['compact lists'] || '';
+  const named = (M.P.families || []).filter(pre => new RegExp('`' + pre.replace('.', '\\.') + '<[^>`]+>\\.<').test(lines));
+  return named.length ? { named } : {};
+}
 // The example's link pairs as a build_link.py spec.
 export function specOf(page, pairs) {
   const spec = { page, set: {}, why: {} };

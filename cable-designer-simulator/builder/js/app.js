@@ -17,11 +17,12 @@ import { QUICKSTARTS, TEMPLATES, template } from './templates.js';
 import { CROSS, PART_NAME } from './schema.js';
 import * as M from './model.js';
 import * as F from './project.js';
+import { wire, linkOf, LINKED } from './agent.js';
 
 const $ = id => document.getElementById(id), NS = 'cable-designer-simulator', phone = () => window.innerWidth <= 767;
 const VIEWS = { lay: 'Layout', T: 'Thermal', B: 'Magnetic', E: 'Electric', X: 'Crossing' }, WANT = { T: 'the temperatures', B: 'the magnetic field', E: 'the electric field', J: 'the current in the metal', X: 'the temperature along the route' };
 const OPT = { snap: 'auto', dims: true, grid: true, mesh: false, iso: 0, flow: false, flux: true, phase: 0, lin: false, ef: 'E', hour: null, zp: 1, lim: null };
-const app = window.CDS = { d: M.blank(), P: [], sel: null, cable: null, multi: [], view: 'lay', res: null, field: null, findings: [], run: null, opt: { ...OPT }, failed: null, refit: false };
+const app = window.CDS = { d: M.blank(), P: [], sel: null, cable: null, multi: [], view: 'lay', res: null, field: null, findings: [], run: null, opt: { ...OPT }, failed: null, refit: false, due: false };
 
 /* ---- Said in passing ---- */
 function toast(msg, kind, act) { const t = h('div', { class: 'cds-toast' + (kind ? ' cds-toast-' + kind : '') }, h('span', { class: 'cds-toast-msg', text: msg }), act ? h('button', { type: 'button', class: 'btn-secondary', text: act[0], onclick: () => { t.remove(); act[1](); } }) : null), box = $('cdsToasts'); while (box.children.length > 2) box.firstChild.remove(); box.append(t); requestAnimationFrame(() => t.classList.add('show')); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, act ? 7000 : 4200); }
@@ -36,7 +37,7 @@ app.settle = (was, label) => { if (JSON.stringify(app.d) !== was) push(was, labe
 function step(from, to) { const s = from.pop(); if (!s) return; to.push({ json: JSON.stringify(app.d), label: s.label }); app.d = JSON.parse(s.json); app.multi = app.multi.filter(known); if (editor.isOpen && !app.d.cables.some(c => c.id === editor.id)) editor.close(); app.refresh(); if (editor.isOpen) editor.render(); }
 app.undo = () => step(undo, redo); app.redo = () => step(redo, undo);
 const known = id => app.d.circuits.some(c => c.id === id) || app.d.parts.some(p => p.id === id) || app.d.crossings.some(x => x.id === id);
-app.load = (raw, label, o = {}) => { const was = JSON.stringify(app.d); app.d = M.clean(raw); if (label) push(was, label); app.sel = null; app.cable = null; app.multi = []; app.failed = null; app.refit = true; if (o.view) app.view = o.view; app.refresh(); };
+app.load = (raw, label, o = {}) => { const was = JSON.stringify(app.d); app.d = M.clean(raw); if (label) push(was, label); app.sel = null; app.cable = null; app.multi = []; app.failed = null; app.due = false; app.refit = true; if (o.view) app.view = o.view; app.refresh(); };
 app.fresh = () => !!app.res && !app.stale;
 /* Everything that follows from the document. drag: only what must keep up with the pointer. */
 app.refresh = drag => {
@@ -69,7 +70,7 @@ app.recheck = (d, id, old) => { for (const c of d.circuits) if (c.cable === id) 
 function nudge(dx, dy, far) { const ids = picked(); if (!ids.length) return false; const s = far ? 0.1 : 0.01; app.edit(d => { if (app.cable) { const c = d.circuits.find(q => q.id === app.sel.id), n = +app.cable.split('.').pop() - 1; M.free(d, c); if (c.pos && c.pos[n]) { c.pos[n].x = +(c.pos[n].x + dx * s).toFixed(4); c.pos[n].d = +(c.pos[n].d + dy * s).toFixed(4); } else M.shift(c, dx * s, dy * s); return; } for (const id of ids) { const c = d.circuits.find(q => q.id === id), p = d.parts.find(q => q.id === id), x = d.crossings.find(q => q.id === id); if (c) M.shift(c, dx * s, dy * s); if (p) { p.x = +(p.x + dx * s).toFixed(4); p.d = +(p.d + dy * s).toFixed(4); if (p.pts) p.pts = p.pts.map(q => [q[0] + dx * s, q[1] - dy * s]); } if (x) x.d = Math.max(0.05, +(x.d + dy * s).toFixed(3)); } }, 'Move'); return true; }
 
 /* ---- Laying things ---- */
-const ensure = (d, tpl) => { const c = M.clean({ cables: [template(tpl)] }).cables[0], same = d.cables.find(q => q.tpl === tpl && JSON.stringify({ ...q, id: 0, name: 0 }) === JSON.stringify({ ...c, id: 0, name: 0 })); if (same) return same.id; c.id = M.newId(d, 'k'); d.cables.push(c); return c.id; };
+const ensure = app.ensure = (d, tpl) => { const c = M.clean({ cables: [template(tpl)] }).cables[0], same = d.cables.find(q => q.tpl === tpl && JSON.stringify({ ...q, id: 0, name: 0 }) === JSON.stringify({ ...c, id: 0, name: 0 })); if (same) return same.id; c.id = M.newId(d, 'k'); d.cables.push(c); return c.id; };
 /* What laying a thing does to a document, the same for the drop and for its ghost. at: null puts it where there is room. Each returns what it added. */
 app.circuitPut = (cable, form) => (d, at) => {
   const k = cable.tpl ? ensure(d, cable.tpl) : cable, cab = d.cables.find(c => c.id === k), De = layers(cab).De, multi = cab.cores > 1, dc = cab.sys === 'dc', s = Math.max(250, Math.ceil((De + 100) / 50) * 50), wide = multi || form === 'one' ? De / 1000 : form === 'flat' || !form ? 2 * s / 1000 : 2 * De / 1000; let [x, y] = at || M.spare(d, wide);
@@ -108,8 +109,8 @@ function boot() { if (worker) return worker; worker = new Worker(new URL('./engi
 function stop(quiet) { if (!app.run) return; app.run = null; if (worker) { worker.terminate(); worker = null; } if (!quiet) toast('Stopped.'); ask(); bar(); }
 app.stop = stop;
 app.simulate = () => {
-  if (app.run) return; const bad = app.findings.filter(f => f.sev === 'e'); app.failed = null; if (bad.length) { app.blocked = true; ask(); if (app.view === 'lay' && !phone()) setTab('sim', true); bar(); return; }
-  if (app.view === 'lay') setView('T'); if (phone()) fold($('cdsSide'), $('cdsSideToggle'), true); app.run = { id: ++runs, key: app.key, at: performance.now(), frac: 0.02, text: 'Making the mesh' }; boot().postMessage({ id: app.run.id, doc: app.d }); ask(); bar();
+  if (app.run) return; const bad = app.findings.filter(f => f.sev === 'e'), stay = app.due === 'stay'; app.failed = null; app.due = false; if (bad.length) { app.blocked = true; ask(); if (app.view === 'lay' && !phone()) setTab('sim', true); bar(); return; }
+  if (app.view === 'lay' && !stay) setView('T'); if (phone()) fold($('cdsSide'), $('cdsSideToggle'), true); app.run = { id: ++runs, key: app.key, at: performance.now(), frac: 0.02, text: 'Making the mesh' }; boot().postMessage({ id: app.run.id, doc: app.d }); ask(); bar();
 };
 function heard(m) {
   const r = app.run; if (!r || m.id !== r.id) return;
@@ -151,7 +152,7 @@ app.optChanged = () => { stage.render(); save(); };
 /* The bar of a view: only what that view has. */
 let barKey = '';
 function bar() {
-  const o = app.opt, v = app.view, f = onField(), key = [v, f, JSON.stringify(o), !!app.run, f && !!app.res.out.day].join(); const sb = $('cdsSim'), old = app.stale && !app.run; sb.disabled = !!app.run; sb.classList.toggle('is-done', app.fresh()); sb.classList.toggle('needs-run', old); $('cdsStale').hidden = !old; sb.querySelector('.cds-sim-word').textContent = app.run ? 'Solving' : app.fresh() ? 'Back to results' : 'Simulate'; for (const b of document.querySelectorAll('[data-needs-run]')) b.disabled = !app.fresh(); if (app.report) app.report.sync(); for (const b of document.querySelectorAll('[data-export="png"], [data-export="svg"]')) b.disabled = v === 'X' && !app.crossed();
+  const o = app.opt, v = app.view, f = onField(), key = [v, f, JSON.stringify(o), !!app.run, f && !!app.res.out.day].join(); const sb = $('cdsSim'), old = app.stale && !app.run; sb.disabled = !!app.run; sb.classList.toggle('is-done', app.fresh()); sb.classList.toggle('needs-run', old || !!app.due && !app.run); $('cdsStale').hidden = !old; sb.querySelector('.cds-sim-word').textContent = app.run ? 'Solving' : app.fresh() ? 'Back to results' : 'Simulate'; for (const b of document.querySelectorAll('[data-needs-run]')) b.disabled = !app.fresh(); if (app.report) app.report.sync(); for (const b of document.querySelectorAll('[data-export="png"], [data-export="svg"]')) b.disabled = v === 'X' && !app.crossed();
   if (key === barKey || document.activeElement && $('cdsViewbar').contains(document.activeElement) && document.activeElement.type === 'range') return; barKey = key;
   const sw = (k, t, tip) => h('label', { class: 'cds-roofs', title: tip || null }, h('span', { text: t }), h('span', { class: 'toggle-switch' }, (() => { const i = h('input', { type: 'checkbox', 'aria-label': t, 'data-opt': k }); i.checked = !!o[k]; i.addEventListener('change', () => { o[k] = i.checked; app.optChanged(); }); return i; })(), h('span', { class: 'toggle-track' }, h('span', { class: 'toggle-knob' }))));
   const pick = (k, t, l, tip) => { const s = h('select', { class: 'sel-sm', 'aria-label': t, 'data-opt': k }, l.map(([a, b]) => h('option', { value: a, text: b }))); s.value = String(o[k]); s.addEventListener('change', () => { o[k] = k === 'snap' && s.value === 'auto' ? 'auto' : +s.value; app.optChanged(); }); return h('label', { class: 'cds-snap', title: tip || null }, h('span', { text: t }), s); };
@@ -228,6 +229,9 @@ function menuOpen(on) { menu.hidden = !on; exBtn.setAttribute('aria-expanded', o
 exBtn.addEventListener('click', e => { e.stopPropagation(); menuOpen(menu.hidden); }); document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== exBtn) menuOpen(false); });
 menu.addEventListener('keydown', e => { const l = [...menu.querySelectorAll('button:not(:disabled)')], i = l.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); l[(i + 1) % l.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); l[(i - 1 + l.length) % l.length].focus(); } else if (e.key === 'Escape') { e.stopPropagation(); menuOpen(false); exBtn.focus(); } });
 for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => { menuOpen(false); const k = b.dataset.export; try { if ((k === 'png' || k === 'svg') && app.view === 'X') await cross.file(k); else if (k === 'png' || k === 'svg') await F.viewFile(app, k); else if (k === 'csv') F.resultsCSV(app.d, app.res.out); else if (k === 'field') F.fieldCSV(app.d, app.res.out); } catch (e) { console.error(e); toast('That could not be made: ' + e.message, 'error'); } });
+/* Links: the whole design packed (SharedShare), or its inputs by name, which a chatbot can read and change */
+async function copy(t, said) { try { await navigator.clipboard.writeText(t); toast(said); } catch { window.prompt('Copy this link:', t); } }
+for (const b of menu.querySelectorAll('[data-link]')) b.addEventListener('click', async () => { menuOpen(false); try { if (b.dataset.link === 'ai') await copy(linkOf(app), 'AI link copied.'); else await copy(await SharedShare.shareLink(document.querySelector('[data-share="tool"]')), 'Link copied.'); } catch (e) { console.error(e); toast('The link could not be made: ' + e.message, 'error'); } });
 /* The study as a PDF: its words, facts and pictures load on the click (the site's report engine, ../../../report/). */
 $('cdsRepStudy').addEventListener('click', () => menuOpen(false));
 app.report = ToolReport.attach({ tool: 'cable-designer-simulator/builder', report: 'cable-study-report', button: $('cdsRepStudy'), files: ['report-eq.js', 'report.js'], label: false, staleTitle: 'Needs a fresh simulation.',
@@ -256,12 +260,16 @@ new MutationObserver(() => { legKey = ''; stage.render(); palette.render(); if (
 /* ---- Kept in the browser ---- */
 let persist = null, up = false; function save() { if (persist && up) persist.schedule(); }
 app.saved = () => ({ d: app.d, view: app.view, opt: app.opt });
-app.restore = o => { if (!o || typeof o !== 'object') return; const v = o.opt && typeof o.opt === 'object' ? o.opt : {}, n = {}; for (const k in OPT) if (typeof v[k] === typeof OPT[k] || (OPT[k] === null && (v[k] === null || typeof v[k] === 'number')) || (k === 'snap' && typeof v[k] === 'number')) n[k] = v[k]; app.opt = { ...OPT, ...n }; if (o.d) app.d = M.clean(o.d); const w = viewOf(o.view); if (VIEWS[w]) app.view = w; app.sel = null; app.cable = null; app.multi = []; };
-if (window.Persist && Persist.init) { try { persist = Persist.init(NS, { extra: { save: app.saved, restore: app.restore }, onRestore: () => {}, debounce: 600 }); } catch (e) { console.warn('[Cable Designer] mini cache:', e); } }
+/* What is kept, back on the page: at the start, or over what is there (a Share link, an AI link and its Undo). ran: the design had its
+   results when the link was made, so it is solved again: 'show' opens Thermal on it, 'stay' keeps the view of the link. */
+app.restore = o => { if (!o || typeof o !== 'object') return; const was = up && JSON.stringify(app.d); const v = o.opt && typeof o.opt === 'object' ? o.opt : {}, n = {}; for (const k in OPT) if (typeof v[k] === typeof OPT[k] || (OPT[k] === null && (v[k] === null || typeof v[k] === 'number')) || (k === 'snap' && typeof v[k] === 'number')) n[k] = v[k]; app.opt = { ...OPT, ...n }; if (o.d) app.d = M.clean(o.d); const w = viewOf(o.view); if (VIEWS[w]) app.view = w; app.sel = null; app.cable = null; app.multi = [];
+  if (!up) return; if (JSON.stringify(app.d) !== was) push(was, 'Open the link'); if (!start.hidden) closeStart(); if (editor.isOpen) editor.close(); app.failed = null; app.refit = true; app.due = o.ran && !M.isEmpty(app.d) ? o.ran : false; app.refresh(); setView(app.view); };
+if (window.Persist && Persist.init) { try { persist = Persist.init(NS, { extra: { save: app.saved, restore: app.restore }, onRestore: () => {}, debounce: 600 }); app.persist = persist; } catch (e) { console.warn('[Cable Designer] mini cache:', e); } }
 if (M.isEmpty(app.d) && !app.d.cables.length && phone()) app.d.mesh.q = 'coarse';
+if (window.SharedShare) SharedShare.state({ save: () => { const s = persist.snapshot(); if (app.fresh()) s.__extra.ran = 'stay'; return s; }, load: s => persist.load(s) });
 app.refit = true; up = true; setView(app.view); app.refresh(); setTab('props', true);
 /* #start=<ready layout>, the about page's pictures: over the kept design, which Undo brings back; a reload keeps the edits. */
 const first = /^#start=([\w-]+)$/.exec(location.hash); if (first) { history.replaceState(null, '', location.pathname + location.search); app.quick(first[1]); }
-if (M.isEmpty(app.d) && !app.d.cables.length) app.openStart(); if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(document);
-app.QUICKSTARTS = QUICKSTARTS; app.TEMPLATES = TEMPLATES; app.COMPONENTS = COMPONENTS; app.M = M; app.ready = true; document.dispatchEvent(new CustomEvent('cds:ready'));
+if (M.isEmpty(app.d) && !app.d.cables.length && !LINKED) app.openStart(); if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(document);
+app.QUICKSTARTS = QUICKSTARTS; app.TEMPLATES = TEMPLATES; app.COMPONENTS = COMPONENTS; app.M = M; wire(app); app.ready = true; document.dispatchEvent(new CustomEvent('cds:ready'));
 export { app };

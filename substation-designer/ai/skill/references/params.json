@@ -1,0 +1,138 @@
+{
+ "skill": "brotools-substation-designer",
+ "tool": "Substation Designer",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "substation-designer/builder",
+   "url": "/substation-designer/builder/",
+   "base": "https://tool.adjiebrotots.com/substation-designer/builder/",
+   "lang": "en",
+   "title": "Substation Designer",
+   "reference": "references/substation-designer-builder.md",
+   "decides": "How an electrical substation from 33 to 550 kV is laid out, outdoors or in a building: the bays along the busbars, the breakers, disconnectors, instrument transformers and arresters in each, the transformers, the LV yard or switchroom, the control building, roads, trenches and fence, and how much land it all needs. The tool places every piece by the clearances of IEC 61936-1 (or checks them against AS 2067), checks lightning shielding, conductor heights and the earth grid, and draws the result as a single line diagram, a plan, sections and a 3D model, with PDF, DXF and GLB files and a schedule to download.",
+   "important": [
+    "kv",
+    "lv",
+    "circuits",
+    "scheme",
+    "txs",
+    "mva"
+   ],
+   "fields": [
+    {
+     "key": "site.rho",
+     "label": "site.rho",
+     "group": "",
+     "kind": "number",
+     "min": 5,
+     "max": 10000,
+     "default": "100"
+    },
+    {
+     "key": "site.Rs",
+     "label": "site.Rs",
+     "group": "",
+     "kind": "number",
+     "min": 5,
+     "max": 60,
+     "default": "24"
+    },
+    {
+     "key": "site.If",
+     "label": "site.If",
+     "group": "",
+     "kind": "number",
+     "min": 0,
+     "max": 100,
+     "default": "0"
+    }
+   ],
+   "lists": [
+    "title",
+    "kv",
+    "lv",
+    "scheme",
+    "txs",
+    "mva",
+    "spares",
+    "circuits",
+    "lines",
+    "cables",
+    "lvFeeders",
+    "feederConn",
+    "lineFrom",
+    "lineOut",
+    "hvMode",
+    "busType",
+    "dsType",
+    "cbType",
+    "hvConn",
+    "lvMode",
+    "lvConn",
+    "lvGear",
+    "building",
+    "masts",
+    "roads",
+    "trenches",
+    "siteMode",
+    "W",
+    "D",
+    "turn",
+    "plot",
+    "basis",
+    "nb",
+    "draw",
+    "view"
+   ],
+   "families": [
+    "site.",
+    "meta.",
+    "draw.",
+    "plot."
+   ],
+   "json": true,
+   "run": false,
+   "quickStarts": [
+    {
+     "key": "zone132",
+     "title": "132/33 kV zone substation (single busbar, two lines, two 60 MVA transformers, outdoor 33 kV yard)"
+    },
+    {
+     "key": "dist66",
+     "title": "66/11 kV distribution substation (single busbar, two lines, two 30 MVA transformers, indoor 11 kV switchgear)"
+    },
+    {
+     "key": "sec132",
+     "title": "132 kV sectionalised busbar (four lines and two 90 MVA transformers on two bus sections)"
+    },
+    {
+     "key": "dbb150",
+     "title": "150/20 kV double busbar (four lines, two 100 MVA transformers, coupler between the busbars)"
+    },
+    {
+     "key": "mtb220",
+     "title": "220 kV main and transfer (three lines, two 160 MVA transformers, bypass to the transfer busbar)"
+    },
+    {
+     "key": "bh400",
+     "title": "400 kV breaker and a half (three diameters: four lines and two 500 MVA transformers)"
+    },
+    {
+     "key": "dbb220",
+     "title": "220/66 kV double busbar, dead tank (four lines, two 160 MVA transformers, dead tank breakers with bushing CTs)"
+    },
+    {
+     "key": "ren132",
+     "title": "Renewable connection 132/33 kV (one line out, two 100 MVA transformers for a wind or solar farm)"
+    },
+    {
+     "key": "gis150",
+     "title": "150/20 kV indoor GIS substation (everything under one roof: a GIS hall, a 20 kV switchroom and control rooms, two 60 MVA transformers behind)"
+    }
+   ]
+  }
+ ]
+}

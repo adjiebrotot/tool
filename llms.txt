@@ -74,6 +74,8 @@ Tools with a skill (AI page, then the skill):
 - Transmission Line Optimal Router: https://tool.adjiebrotots.com/transmission-line-router/ai/ (skill: https://tool.adjiebrotots.com/transmission-line-router/ai/brotools-transmission-line-router.zip; read directly: https://tool.adjiebrotots.com/transmission-line-router/ai/skill/SKILL.md)
 - Dynamic Line Rating Simulator: https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/ (skill: https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/brotools-dynamic-line-rating-simulator.zip; read directly: https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/skill/SKILL.md)
 - Wind Farm Site Optimiser: https://tool.adjiebrotots.com/wind-farm-optimiser/ai/ (skill: https://tool.adjiebrotots.com/wind-farm-optimiser/ai/brotools-wind-farm-optimiser.zip; read directly: https://tool.adjiebrotots.com/wind-farm-optimiser/ai/skill/SKILL.md)
+- Cable Designer & Simulator: https://tool.adjiebrotots.com/cable-designer-simulator/ai/ (skill: https://tool.adjiebrotots.com/cable-designer-simulator/ai/brotools-cable-designer-simulator.zip; read directly: https://tool.adjiebrotots.com/cable-designer-simulator/ai/skill/SKILL.md)
+- Substation Designer: https://tool.adjiebrotots.com/substation-designer/ai/ (skill: https://tool.adjiebrotots.com/substation-designer/ai/brotools-substation-designer.zip; read directly: https://tool.adjiebrotots.com/substation-designer/ai/skill/SKILL.md)
 
 The same skills explained for people in Indonesian, every tool listed: https://tool.adjiebrotots.com/ai/id/
 AI pages in Indonesian (each links the tool's Indonesian page; the skill is the same):

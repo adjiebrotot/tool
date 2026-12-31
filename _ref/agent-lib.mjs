@@ -227,6 +227,23 @@ export const PAGES = [
     virtual: [{ key: 'money.disc', min: 0, max: 40, value: '7' }, { key: 'money.life', min: 1, max: 60, value: '30' }, { key: 'loss.run', min: 0, max: 60, value: '6' }],
     virtualRead: wfVirtualRead, virtualWrite: wfVirtualWrite,
     names: { name: ['Name'], boundary: ['Boundary'], connection: ['Grid connection, at'], 'grid.mw': ['Grid connection', 'MW'], 'land.home': ['Distance to homes', 'm'], 'wind.v': ['Average wind speed', 'm/s'], 'wind.h': ['Measured at', 'm'], 'money.price': ['Energy price', 'US$/MWh'] } },
+  // The cable designer has no form fields that stay put either: a link names an input of the design by its path, the cables,
+  // parts, circuits and crossings by their number (cable1.con.area, circuit2.d). Three numbers stand in as boxes.
+  { page: 'cable-designer-simulator/builder', url: '/cable-designer-simulator/builder/', lang: 'en', notes: 'cable-designer-simulator/agent-notes.md',
+    insertBefore: '<div class="cds-agent" id="cdsAgent">', quickStarts: cdsQuickStarts, reference: cdsReference, probe: cdsProbe, solved: cdsSolved,
+    families: ['cable', 'circuit', 'part', 'crossing', 'scene.', 'study.', 'mesh.'],
+    virtual: [{ key: 'scene.tAir', min: -60, max: 90, value: '25' }, { key: 'scene.cv', min: 0.1, max: 10, value: '2' }, { key: 'mesh.size', min: 0.6, max: 4, value: '1' }],
+    virtualRead: cdsVirtualRead, virtualWrite: cdsVirtualWrite,
+    names: { cable1: ['Cable 1'], 'cable1.con.area': ['Conductor cross-section', 'mm²'], circuit1: ['Circuit 1, its cable'], 'circuit1.form': ['Formation'], 'circuit1.d': ['Depth', 'm'], 'circuit1.bond': ['Sheath bonding'],
+      circuit2: ['Circuit 2, its cable'], 'circuit2.form': ['Formation of circuit 2'], 'circuit2.d': ['Depth of circuit 2', 'm'], 'circuit2.bond': ['Sheath bonding of circuit 2'], 'scene.rho': ['Soil thermal resistivity', 'K·m/W'], 'scene.tSoil': ['Soil temperature', '°C'] } },
+  // The substation designer: a link carries the Quick Builder's options and the page lays the substation out from them, with the
+  // figures the builder leaves to the reader (site., meta., draw.) on top. Three numbers stand in as boxes.
+  { page: 'substation-designer/builder', url: '/substation-designer/builder/', lang: 'en', notes: 'substation-designer/agent-notes.md',
+    insertBefore: '<div class="sdb-agent" id="sdbAgent">', quickStarts: sdbQuickStarts, reference: sdbReference, probe: sdbProbe,
+    families: ['site.', 'meta.', 'draw.', 'plot.'],
+    virtual: [{ key: 'site.rho', min: 5, max: 10000, value: '100' }, { key: 'site.Rs', min: 5, max: 60, value: '24' }, { key: 'site.If', min: 0, max: 100, value: '0' }],
+    virtualRead: sdbVirtualRead, virtualWrite: sdbVirtualWrite,
+    names: { kv: ['HV voltage', 'kV'], lv: ['LV voltage', 'kV'], circuits: ['Lines and cables, and the sides they cross'], scheme: ['Busbar scheme'], txs: ['Transformers'], mva: ['Rating of each transformer', 'MVA'], draw: ['Drawing style'] } },
 ];
 
 /* ── Probes (run in the page) ─────────────────────────────────────────────────
@@ -1203,6 +1220,62 @@ export function wfProbe() {
 export function wfSolved() { const W = window.WindFarm; return !!(W && W.E && W.E.R && W.E.R.n && !W.E.busy); }
 export async function wfVirtualRead(key) { for (let i = 0; i < 200 && !(window.WindFarm && window.WindFarm.started && window.__WF_AGENT); i++) await new Promise(r => setTimeout(r, 100)); return window.__WF_AGENT.get(key); }
 export async function wfVirtualWrite([key, value]) { for (let i = 0; i < 200 && !(window.WindFarm && window.WindFarm.started && window.__WF_AGENT); i++) await new Promise(r => setTimeout(r, 100)); window.__WF_AGENT.set(key, value); }
+
+/* ── Cable Designer & Simulator (cable-designer-simulator/builder/js/agent.js) ── */
+export async function cdsQuickStarts() {
+  for (let i = 0; i < 200 && !(window.CDS && window.CDS.ready && window.__CDS_AGENT); i++) await new Promise(r => setTimeout(r, 100));
+  const A = window.__CDS_AGENT; if (!A) return null;
+  const items = A.quick().map(q => ({ key: q.id, title: q.name + ' (' + q.sub + ')', values: {}, extra: Object.entries(q.keys).map(([k, v]) => k + ' ' + v).join(', '), extraLabel: 'Sets' }));
+  return { groups: [{ title: '', items }], short: ['qs takes one of: ' + items.map(it => it.key).join(', ') + '. Each opens a whole design; its cables and circuits are cable1, circuit1 and so on, which a link can then change.'] };
+}
+export async function cdsReference() {
+  for (let i = 0; i < 200 && !(window.CDS && window.CDS.ready && window.__CDS_AGENT); i++) await new Promise(r => setTimeout(r, 100));
+  const A = window.__CDS_AGENT; if (!A) return [];
+  const K = A.keys(), ready = A.cables(), num = v => String(v).replace(/e-0?(\d+)/, 'e-$1');
+  const line = r => r.key + ': ' + (r.group ? r.group + ', ' + r.label.charAt(0).toLowerCase() + r.label.slice(1) : r.label) + '. ' + (r.t === 'num' ? (r.int ? 'Whole number, ' : 'Number, ') + num(r.lo) + ' to ' + num(r.hi) + (r.unit ? ' ' + r.unit : '') : r.t === 'bool' ? 'true or false' : r.t === 'text' ? 'Text' : r.list ? 'One of ' + r.list.map(o => (String(o[0]) === String(o[1]) ? o[0] : o[0] + ' (' + o[1] + ')')).join(', ') : 'cable1, cable2 and so on') + '.'
+    + (r.std ? ' Leave it out for the standard\'s own value.' : r.was == null || r.was === '' || /\.(name|cable)$/.test(r.key) ? '' : r.t === 'bool' ? ' ' + (r.was ? 'true' : 'false') + ' by default.' : ' Default ' + r.was + '.');
+  const L = ['[Ready cables: cable1=<id>]', ...ready.map(c => c.id + ': ' + c.name + '. ' + c.sub + '.')];
+  L.push('', '[The surroundings: scene]', ...K.scene.map(line), '', '[A cable: cable1, cable2 and so on, starting from its ready cable\'s figures]', ...K.cable.map(line), '', '[A circuit: circuit1, circuit2 and so on]', ...K.circuit.map(line));
+  const same = new Map();
+  for (const p of K.part) { const id = p.type + (p.type === 'duct' || p.type === 'heat' || p.type === 'plate' ? '' : p.key); if (same.has(id)) same.get(id).keys.push(p); else same.set(id, { keys: [p], rows: p.rows }); }
+  for (const { keys, rows } of same.values()) L.push('', '[' + keys.map(p => p.name + ': part1=' + p.key).join('; ') + ']', ...rows.filter(r => !/\.(name|x|d)$/.test(r.key)).map(r => (keys.length > 1 ? line({ ...r, was: null }) : line(r))));
+  L.push('', '[Every part]', 'part1.name: Name. Text.', 'part1.x: Position x. Number, -500 to 500 m.', 'part1.d: Depth of its centre. Number, -200 to 200 m.', '', '[A crossing: crossing1=<circuit, pipe or heat>]', ...K.crossing.filter(r => !/\.kind$/.test(r.key)).map(line), '', '[The study]', ...K.study.map(line), '', '[The mesh, which the defaults suit]', ...K.mesh.map(line));
+  return [{ title: 'KEYS', lines: L }];
+}
+export function cdsProbe() {
+  const A = window.CDS; if (!A || !A.d) return {};
+  const d = A.d;
+  return { view: A.view, name: d.name, scene: d.scene, study: d.study, mesh: d.mesh, cables: d.cables.map(c => ({ tpl: c.tpl, name: c.name, cores: c.cores, U: c.U, area: c.con.area, ins: c.ins.t, sh: c.sh.type })),
+    circuits: d.circuits.map(c => ({ cable: d.cables.findIndex(q => q.id === c.cable) + 1, form: c.form, x: c.x, d: c.d, s: c.s, np: c.np, bond: c.bond, load: c.load, cables: c.pos ? c.pos.length : null })), parts: d.parts.map(p => ({ type: p.type, x: p.x, d: p.d })), crossings: d.crossings.map(x => ({ kind: x.kind, ang: x.ang, d: x.d })) };
+}
+export function cdsSolved() { const A = window.CDS; return !!(A && A.ready && A.d.circuits.length && A.fresh() && !A.run); }
+export async function cdsVirtualRead(key) { for (let i = 0; i < 200 && !(window.CDS && window.CDS.ready && window.__CDS_AGENT); i++) await new Promise(r => setTimeout(r, 100)); return window.__CDS_AGENT.get(key); }
+export async function cdsVirtualWrite([key, value]) { for (let i = 0; i < 200 && !(window.CDS && window.CDS.ready && window.__CDS_AGENT); i++) await new Promise(r => setTimeout(r, 100)); window.__CDS_AGENT.set(key, value); }
+
+/* ── Substation Designer (substation-designer/builder/js/agent.js) ── */
+export async function sdbQuickStarts() {
+  for (let i = 0; i < 200 && !(window.SDB && window.__SDB_AGENT); i++) await new Promise(r => setTimeout(r, 100));
+  const A = window.__SDB_AGENT; if (!A) return null;
+  const items = A.templates().map(t => ({ key: t.id, title: t.name + ' (' + t.text.charAt(0).toLowerCase() + t.text.slice(1) + ')', values: {}, extra: Object.entries(t.keys).filter(([k]) => k !== 'title').map(([k, v]) => k + ' ' + v).join(', '), extraLabel: 'Sets' }));
+  return { groups: [{ title: '', items }], short: ['qs takes one of: ' + items.map(it => it.key).join(', ') + '. A link that also names some of the builder\'s keys has the substation laid out again with them.'] };
+}
+export async function sdbReference() {
+  for (let i = 0; i < 200 && !(window.SDB && window.__SDB_AGENT); i++) await new Promise(r => setTimeout(r, 100));
+  const A = window.__SDB_AGENT; if (!A) return [];
+  const K = A.keys(), line = r => {
+    const [g, k] = r.key.split('.'), was = r.was !== undefined ? r.was : k ? A.get(r.key) : '';
+    return r.key + ': ' + r.label + '. ' + (r.t === 'num' ? 'Number, ' + r.lo + ' to ' + r.hi + (r.unit ? ' ' + r.unit : '') : r.t === 'bool' ? 'true or false' : r.t === 'text' ? (r.key === 'meta.date' ? 'YYYY-MM-DD, today by default' : 'Text') : 'One of ' + r.list.map(o => (String(o[0]) === String(o[1]) ? o[0] : o[0] + ' (' + o[1] + ')')).join(', ')) + '.' + (g === 'meta' || was === '' || was == null ? '' : r.t === 'bool' ? ' ' + String(was) + ' by default.' : ' Default ' + was + '.');
+  };
+  const top = k => ['[' + k + ']'], note = { turn: ' auto by default.' };
+  return [{ title: 'KEYS', lines: ['[What the Quick Builder is asked for]', 'title: Name. Text.', ...K.brief.map(r => line(r) + (note[r.key] || '')), '', '[After it is laid out]', line(K.basis) + ' Default iec.', line(K.nb) + ' Default always.', ...K.site.map(line), '', ...top('Title block'), ...K.meta.map(line), '', ...top('Drawings'), line(K.style) + ' Default abt.', ...K.draw.map(line)] }];
+}
+export function sdbProbe() {
+  const A = window.SDB; if (!A || !A.d) return {};
+  const d = A.d, n = {}; d.items.forEach(i => { n[i.type] = (n[i.type] || 0) + 1; });
+  return { view: A.view, title: d.meta.title, meta: d.meta, site: d.site, draw: d.draw, nb: d.nb || 'always', items: n, yards: d.yards.map(y => ({ kv: y.kv, scheme: y.scheme, indoor: y.indoor || null, basis: y.clr.basis, busType: y.busType, dsType: y.dsType, bays: y.bays.reduce((o, b) => { o[b.kind] = (o[b.kind] || 0) + 1; return o; }, {}) })) };
+}
+export async function sdbVirtualRead(key) { for (let i = 0; i < 200 && !(window.SDB && window.__SDB_AGENT); i++) await new Promise(r => setTimeout(r, 100)); return window.__SDB_AGENT.get(key); }
+export async function sdbVirtualWrite([key, value]) { for (let i = 0; i < 200 && !(window.SDB && window.__SDB_AGENT); i++) await new Promise(r => setTimeout(r, 100)); window.__SDB_AGENT.set(key, value); }
 
 // PowerFactory Scripter (the form): each Quick Start is a sample configuration (samples/json-samples/<key>.json). The values are
 // the form fields it sets, as a link carries them; the tables come with the sample and are said in a line (no "=" in the text).

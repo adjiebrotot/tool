@@ -448,6 +448,9 @@
    "families": [
     "tech."
    ],
+   "named": [
+    "tech."
+   ],
    "json": true,
    "run": true,
    "quickStarts": [

@@ -1,0 +1,118 @@
+{
+ "skill": "brotools-cable-designer-simulator",
+ "tool": "Cable Designer & Simulator",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "cable-designer-simulator/builder",
+   "url": "/cable-designer-simulator/builder/",
+   "base": "https://tool.adjiebrotots.com/cable-designer-simulator/builder/",
+   "lang": "en",
+   "title": "Cable Designer & Simulator",
+   "reference": "references/cable-designer-simulator-builder.md",
+   "decides": "How much current a power cable can carry where it is laid, or how hot it gets at the current it has. The cable is built layer by layer, the circuits are laid in soil, ducts, a duct bank, backfill, open air, a tunnel or the seabed, and the tool solves the magnetic field, the losses and the heat of the cross-section by finite elements, with the IEC 60287 answer beside its own. It also finds the rating over a daily load cycle, how long an overload can last, the current a short circuit may reach, the loss in a cable support, the extra heat at a crossing, and the magnetic and electric fields.",
+   "important": [
+    "cable1",
+    "circuit1",
+    "circuit1.form",
+    "circuit1.d",
+    "circuit1.bond",
+    "scene.rho",
+    "scene.tSoil"
+   ],
+   "fields": [
+    {
+     "key": "scene.tAir",
+     "label": "scene.tAir",
+     "group": "",
+     "kind": "number",
+     "min": -60,
+     "max": 90,
+     "default": "25"
+    },
+    {
+     "key": "scene.cv",
+     "label": "scene.cv",
+     "group": "",
+     "kind": "number",
+     "min": 0.1,
+     "max": 10,
+     "default": "2"
+    },
+    {
+     "key": "mesh.size",
+     "label": "mesh.size",
+     "group": "",
+     "kind": "number",
+     "min": 0.6,
+     "max": 4,
+     "default": "1"
+    }
+   ],
+   "lists": [
+    "name",
+    "layers",
+    "view"
+   ],
+   "families": [
+    "cable",
+    "circuit",
+    "part",
+    "crossing",
+    "scene.",
+    "study.",
+    "mesh."
+   ],
+   "json": true,
+   "run": true,
+   "quickStarts": [
+    {
+     "key": "flat132",
+     "title": "132 kV, flat (Three cables 250 mm apart, 1 m deep)"
+    },
+    {
+     "key": "trefoil132",
+     "title": "132 kV, two trefoils (Sheaths bonded at both ends)"
+    },
+    {
+     "key": "bank150",
+     "title": "150 kV duct bank (Two circuits in a 2 × 3 concrete bank)"
+    },
+    {
+     "key": "trench33",
+     "title": "33 kV three-core in a trench (Selected backfill in drier soil)"
+    },
+    {
+     "key": "ladder33",
+     "title": "33 kV on a ladder (Trefoil in open air)"
+    },
+    {
+     "key": "tunnel400",
+     "title": "400 kV tunnel (Ventilated, cables on one wall)"
+    },
+    {
+     "key": "export220",
+     "title": "220 kV export cable (Three-core, 1.5 m under the seabed)"
+    },
+    {
+     "key": "hvdc320",
+     "title": "±320 kV HVDC pair (Two poles 2 m apart in the seabed)"
+    },
+    {
+     "key": "array66",
+     "title": "66 kV array cable (Three-core, half buried in the seabed)"
+    },
+    {
+     "key": "bundle320",
+     "title": "±320 kV HVDC bundle (Two poles in the water, on the seabed)"
+    },
+    {
+     "key": "crossing",
+     "title": "132 kV over a steam pipe (What the crossing costs in ampacity)"
+    }
+   ]
+  }
+ ]
+}
