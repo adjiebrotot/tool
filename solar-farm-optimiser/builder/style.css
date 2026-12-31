@@ -25,10 +25,8 @@ body:not(.light) { --sf-panel: #7fb0ff; --sf-inv: #c39bf2; --sf-bat: #63d0a5; --
 .sf-alert.warning:empty { display: none; } .sf-alert button { flex-shrink: 0; padding: 4px 10px; font-size: .8rem; }
 .sf-depth { width: calc(100vw - var(--fk-pal-w) - var(--fk-side-w) - 48px); }
 .sf-depth b { display: block; margin-bottom: 4px; color: var(--text); } .sf-depth svg { display: block; width: 100%; height: 62px; } .sf-depth text { font: 500 10.5px 'DM Mono', monospace; fill: var(--fk-soft); }
-.fk-app[data-view=sec] .fk-float.is-right { bottom: 184px; }
-/* With both panels open there is room for one card and for the bar's main choices. */
-@media (max-width: 1276px) { .fk-viewbar { overflow-x: auto; scrollbar-width: none; } .fk-viewbar .fk-long { display: none; } }
-@media (max-width: 1240px) { .fk-app:not(:has(.fk-pal.is-folded)) .fk-float.is-right { display: none; } }
+/* The section's key stands on its depth card, so it has room at every width that shows a key */
+@media (min-width: 1001px) { #fkApp[data-view=sec] .fk-float.is-right { display: flex; bottom: 184px; } }
 @media (max-width: 1000px) { #fkZoomIn, #fkZoomOut { display: none; } }
 @media (max-width: 767px) { .sf-depth { width: calc(100vw - 16px); } }
 

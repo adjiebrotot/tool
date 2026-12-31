@@ -106,8 +106,8 @@
   };
   /* Rates of real schemes, each with where it was read and when. A reader puts one in and may change it. */
   F.SCHEMES = [
-    { id: 'us-ptc', name: 'US production credit, wage rules met', type: 'mwh', amt: 30, from: 1, to: 10, change: 0, not: ['us-itc', 'us-ptc-base'], src: 'US Internal Revenue Service, instructions for Form 7211', url: 'https://www.irs.gov/instructions/i7211', read: '2026-12-30' },
-    { id: 'us-ptc-base', name: 'US production credit, base rate', type: 'mwh', amt: 6, from: 1, to: 10, change: 0, not: ['us-itc', 'us-ptc'], src: 'US Internal Revenue Service, instructions for Form 7211', url: 'https://www.irs.gov/instructions/i7211', read: '2026-12-30' },
+    { id: 'us-ptc', name: 'US production credit, wage rules met', type: 'mwh', amt: 31, from: 1, to: 10, change: 0, not: ['us-itc', 'us-ptc-base'], src: 'US Internal Revenue Service, applicable amounts for 2026', url: 'https://www.federalregister.gov/d/2026-18105', read: '2026-12-31' },
+    { id: 'us-ptc-base', name: 'US production credit, base rate', type: 'mwh', amt: 6, from: 1, to: 10, change: 0, not: ['us-itc', 'us-ptc'], src: 'US Internal Revenue Service, applicable amounts for 2026', url: 'https://www.federalregister.gov/d/2026-18105', read: '2026-12-31' },
     { id: 'us-itc', name: 'US investment credit, wage rules met', type: 'share', amt: 30, not: ['us-ptc', 'us-ptc-base'], src: 'US Internal Revenue Service, Clean Electricity Investment Credit', url: 'https://www.irs.gov/credits-deductions/clean-electricity-investment-credit', read: '2026-12-30' }
   ];
   return F;

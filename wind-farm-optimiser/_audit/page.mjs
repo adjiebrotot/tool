@@ -112,6 +112,15 @@ const S = {
     for (let i = 0; i < n; i++) { await p.click(`#wfHint [data-lay="${i}"]`); await settle(p); seen.push(await p.evaluate(i => { const k = WindFarm.found.kept[i]; return [Math.abs(WindFarm.E.R.sold / k.sold - 1), !!document.querySelector('.needs-run')]; }, i)); }
     await p.click('#wfHint [data-h="kept"]'); is('F9', n > 1 && seen.every(q => q[0] < 0.002 && !q[1]) && !p.errs.length, `${n} layouts shown in turn, each with the energy its row says (${seen.map(q => (q[0] * 100).toFixed(2) + '%').join(', ')} off)`);
   },
+  async widths() { // on a small laptop, a tablet and a desktop nothing over the drawing lies on anything else
+    await Promise.all([[800, 1024], [1100, 1180], [1181, 1300, 1440]].map(async list => { const p = await page({ vp: { width: list[0], height: 760 } }); await quick(p, 'collgar');
+      for (const w of list) { await p.setViewportSize({ width: w, height: 760 }); const on = [];
+        for (const v of ['map', 'plan', 'earth', 'section', '3d']) { await p.evaluate(v => WindFarm.show(v), v); await p.waitForTimeout(400); on.push(...await p.evaluate(v => {
+          const R = e => e.getBoundingClientRect(), up = e => R(e).width > 0 && getComputedStyle(e).visibility !== 'hidden', hit = (a, b) => !a.contains(b) && !b.contains(a) && R(a).left < R(b).right - 1 && R(b).left < R(a).right - 1 && R(a).top < R(b).bottom - 1 && R(b).top < R(a).bottom - 1, name = e => (e.id || e.closest('[id]').id) + ' ' + e.textContent.trim().slice(0, 12);
+          const pairs = L => L.flatMap((a, i) => L.slice(i + 1).filter(b => hit(a, b)).map(b => `${v}: ${name(a)} on ${name(b)}`)), bar = document.getElementById('wfViewbar');
+          return [...pairs([...bar.querySelectorAll('.fk-opt > *, .seg-group')].filter(up)), ...pairs([...document.querySelectorAll('.fk-tile, .fk-pal, .fk-side, .fk-viewbar, .fk-toolbar')].filter(up)), ...(bar.scrollWidth > bar.clientWidth + 1 ? [v + ': the bar runs over'] : [])]; }, v)); }
+        is('W1', !on.length && !p.errs.length, `${w} px wide: the bar and the cards clear of each other in five views${on.length ? ', but ' + on.slice(0, 3).join('; ') : ''}`); } }));
+  },
   async keys() { // every Quick Start opens on stored files, nothing asked from outside
     for (const k of ['collgar', 'warradarge', 'iea36']) { const p = await page(), out = []; p.on('request', r => { if (!r.url().startsWith(HOST) && !/^(data|blob):/.test(r.url()) && /power|overpass|mapterhorn|elevation/.test(r.url())) out.push(r.url()); }); const t = Date.now(); await quick(p, k); const f = await figures(p); is('R6', f.n > 30 && !out.length && !p.errs.length, `${k}: ${f.n} turbines in ${Date.now() - t} ms, nothing fetched from outside${p.errs.length ? ', but ' + p.errs[0] : ''}`); if (k !== 'warradarge') { const red = await p.evaluate(() => WindFarm.checks.filter(c => c.kind === 'bad').map(c => c.title + ': ' + c.text)); is('T-D7', !red.length, `${k}: what the search found breaks no limit${red.length ? ', but ' + red : ''}`); } await p.context().close(); }
   },

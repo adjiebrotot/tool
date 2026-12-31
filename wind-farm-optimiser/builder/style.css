@@ -65,7 +65,8 @@
 .wf-depthcard { position: relative; width: calc(100vw - var(--fk-pal-w) - var(--fk-side-w) - 48px); }
 .wf-depth { display: block; width: 100%; height: 72px; }
 .wf-depth-a, .wf-depth-b { position: absolute; right: 14px; font-size: .72rem; } .wf-depth-a { top: 12px; } .wf-depth-b { bottom: 10px; }
-.fk-app:has(#wfSection:not([hidden])) .fk-float.is-right { bottom: 178px; }
+/* The section's key stands on its depth card, so it has room at every width that shows a key */
+@media (min-width: 1001px) { .fk-app:has(#wfSection:not([hidden])) .fk-float.is-right { display: flex; bottom: 190px; } }
 
 /* ---- Cards ------------------------------------------------------------------------------------- */
 .wf-ramp { display: inline-flex; width: 110px; height: 12px; border-radius: 3px; overflow: hidden; }

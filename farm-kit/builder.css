@@ -318,10 +318,15 @@ body.fk-modal .fk-nav { position: relative; z-index: 9001; }
   .fk-float.is-right { display: none; }
   .fk-float.is-topright { display: none; }
 }
-/* A tablet: the view's bar needs the whole width, so the panels start under it */
-@media (min-width: 768px) and (max-width: 1000px) {
+/* A tablet or a small laptop: the view's bar needs the whole width, so the panels start under it */
+@media (min-width: 768px) and (max-width: 1300px) {
+  .fk-viewbar { left: 50%; max-width: calc(100% - 24px); }
   .fk-pal:not(.is-free), .fk-side:not(.is-free) { top: calc(var(--fk-top) + 52px); }
   .fk-pal { max-height: calc(100% - var(--fk-top) - 96px); }
+}
+/* Between two open panels there is room for one column of cards: the figures */
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .fk-app:not(:has(.fk-pal:is(.is-folded, .is-free))):not(:has(.fk-side:is(.is-folded, .is-free))) .fk-float:is(.is-right, .is-topright) { display: none; }
 }
 /* A phone: the drawing fills it, and the five tabs sit at the foot; an open one covers the lower half */
 @media (max-width: 767px) {

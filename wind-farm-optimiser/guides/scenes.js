@@ -6,9 +6,10 @@
 export const TOOL = { path: '../builder/', seen: ['wind-farm-tour-v1-seen'], ready: (win) => win.WindFarm && win.WindFarm.started };
 
 const W = (S) => S.win.WindFarm;
-/* The example farm, opened as a reader would from Quick start. */
+/* The example farm, opened as a reader would from Quick start. Its figures come last, and the drawing is
+   fitted round them once more, so a scene waits for them before it takes hold of anything. */
 const load = async (S, id = 'collgar', o = {}) => {
-  await W(S).openQuick(id, true); await S.until((w) => w.WindFarm.E.R && w.WindFarm.E.R.earth && !w.WindFarm.data.loading.length, 20000, 'the farm');
+  await W(S).openQuick(id, true); await S.until((w) => w.WindFarm.E.R && w.WindFarm.E.R.earth && !w.WindFarm.data.loading.length && w.document.querySelector('#wfLeft .fk-tile-figs'), 20000, 'the farm');
   if (o.view) W(S).show(o.view);
   if (o.tab) S.doc.querySelector(`#wfSide [data-tab="${o.tab}"]`).click();
   await S.wait(500);
