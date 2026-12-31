@@ -22,3 +22,22 @@ export function tableFacts(p, S) {
 }
 export const batteryFields = [[num('mw', 'Power', 'MW', 0.1, 5000), num('mwh', 'Energy', 'MWh', 0.1, 50000)]];
 export function batteryFacts(p, S) { const B = S.job.battery, c = (p.mwh || 0) * 1000 * B.energy + (p.mw || 0) * 1000 * B.power, f = S.fig && S.fig.battery, out = [['Hours', fmt((p.mwh || 0) / (p.mw || 1), 1) + ' h'], ['Build cost', 'US$' + fmt(c / 1e6, 2) + 'M']]; if (f) out.push(['Sent out by all batteries', fmt((f.stored - f.lost) / 1000, 1) + ' GWh a year'], ['Daytime power kept for the evening', fmt(f.moved / 1000, 1) + ' GWh']); return out; }
+
+// Louvres, service doors and the radiator bank on station skids.
+export function skidDetails(y, length, tankY) {
+  const shapes = [];
+  for (const side of [-1, 1]) {
+    const x = side * 1.25;
+    const door = y - length * 0.25, vent = y + length * 0.23;
+    shapes.push({ box: [0.06, 0.96, 2.15], at: [x, door, 0.2], c: GREY },
+      { box: [0.1, 0.08, 0.32], at: [x, door + 0.34, 1.1], c: DARK },
+      { box: [0.06, length * 0.4, 1.4], at: [x, vent, 0.84], c: DARK });
+    for (let i = 0; i < 6; i++) shapes.push({ box: [0.1, length * 0.4, 0.055], at: [x, vent, 1 + 0.21 * i], c: GREY });
+    for (let i = -4; i <= 4; i++) shapes.push({ box: [0.36, 0.09, 1.7], at: [x, tankY + 0.29 * i, 0.38], c: '#818d96' });
+  }
+  for (let i = -1; i <= 1; i++) {
+    shapes.push({ post: [0.12, 0.62], at: [0.65 * i, tankY, 2.42], c: '#794e37' },
+      { post: [0.16, 0.1], at: [0.65 * i, tankY, 2.89], c: GREY });
+  }
+  return shapes;
+}

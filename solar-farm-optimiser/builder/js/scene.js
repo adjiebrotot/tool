@@ -14,16 +14,67 @@ const LOOK = { iso: [-0.55, 0.62, 0.82], top: [0, 1, 0.001], s: [0, 0.42, 1], n:
 export const steps = () => S.job.E.dig || S.doc.works.length ? [0, 1, 2] : [0, 2];
 export async function open(host) {
   let v = null, ctl = null, made = null, look = 'iso', step = 2, moved = false, pad = [0, 0, 0, 0], tags = document.createElement('div'); tags.className = 'sf-tags'; host.append(tags);
-  const size = () => { if (v) { v.size(host.clientWidth, host.clientHeight, Math.min(2, devicePixelRatio || 1)); v.pads(...pad); } }, names = () => { const show = v && step === 2 && $('#names3d').checked ? S.fig.stations : []; if (tags.childElementCount !== show.length) tags.innerHTML = show.map(s => `<span>${s.name}</span>`).join(''); show.forEach((s, i) => { const [x, y, ok] = v.spot(s.x, s.y, 6), e = tags.children[i]; e.hidden = !ok; e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }); }, draw = () => { if (v && S.view === '3d') { v.draw(); names(); } };
+  let frame = 0, settle = 0, moving = false;
+  function draw() {
+    if (frame || !v || S.view !== '3d') return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (S.view !== '3d' || !v) return;
+      const distance = v.cam.position.distanceTo(ctl.target);
+      v.cam.near = Math.max(0.15, Math.min(60, distance / 400));
+      v.cam.updateProjectionMatrix();
+      v.draw();
+      names();
+    });
+  }
+  function size() {
+    if (!v) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    const pixels = moving ? 900000 : 2400000;
+    v.size(w, h, Math.min(2, devicePixelRatio || 1, Math.sqrt(pixels / (w * h))));
+    v.pads(...pad);
+  }
+  const names = () => { const show = v && step === 2 && $('#names3d').checked ? S.fig.stations : []; if (tags.childElementCount !== show.length) tags.innerHTML = show.map(s => `<span>${s.name}</span>`).join(''); show.forEach((s, i) => { const [x, y, ok] = v.spot(s.x, s.y, 6), e = tags.children[i]; e.hidden = !ok; e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }); };
   const fit = () => { if (!v) return; ctl.target.copy(v.frame(look === 'iso' ? from(LOOK.iso, v.m) : LOOK[look])); ctl.maxDistance = v.span * 6; ctl.update(); moved = false; draw(); };
   function build(keep) {
-    const old = keep && v ? { p: v.cam.position.clone(), t: ctl.target.clone(), c: [v.cx, v.cy], near: v.cam.near, far: v.cam.far, up: v.cam.up.clone() } : null; if (v) { ctl.dispose(); v.r.domElement.remove(); v.dispose(); } const c = document.createElement('canvas'); host.prepend(c); v = new FarmView(c, solidModel(), { rise: +$('#lift3d').value || 3, cells: small() ? 240 : 420, pixels: small() ? 2048 : 4096 }); made = S.fig; ctl = new OrbitControls(v.cam, c); ctl.maxPolarAngle = 1.53; ctl.minDistance = 15; ctl.zoomToCursor = true; ctl.addEventListener('change', draw); ctl.addEventListener('start', () => { moved = true; }); size(); if (!steps().includes(step)) step = 2; go(step); if (old) { const dx = old.c[0] - v.cx, dz = v.cy - old.c[1]; v.cam.up.copy(old.up); v.cam.near = old.near; v.cam.far = old.far; v.cam.position.copy(old.p).add(new THREE.Vector3(dx, 0, dz)); ctl.target.copy(old.t).add(new THREE.Vector3(dx, 0, dz)); v.cam.updateProjectionMatrix(); ctl.update(); draw(); } else fit();
+    const model = solidModel();
+    const options = { rise: +$('#lift3d').value || 3, cells: small() ? 240 : 420, pixels: small() ? 1536 : 2560 };
+    const old = keep && v ? [v.cx, v.cy] : null;
+    if (v) v.rebuild(model, options);
+    else {
+      const c = document.createElement('canvas');
+      host.prepend(c);
+      v = new FarmView(c, model, options);
+      ctl = new OrbitControls(v.cam, c);
+      ctl.maxPolarAngle = 1.53;
+      ctl.minDistance = 15;
+      ctl.zoomToCursor = true;
+      ctl.addEventListener('change', draw);
+      ctl.addEventListener('start', () => {
+        clearTimeout(settle);
+        moved = true;
+        if (!moving) { moving = true; size(); draw(); }
+      });
+      ctl.addEventListener('end', () => {
+        settle = setTimeout(() => { moving = false; size(); draw(); }, 140);
+      });
+    }
+    made = S.fig;
+    size();
+    go(steps().includes(step) ? step : 2);
+    if (old) {
+      const shift = new THREE.Vector3(old[0] - v.cx, 0, v.cy - old[1]);
+      v.cam.position.add(shift);
+      ctl.target.add(shift);
+      ctl.update();
+      draw();
+    } else fit();
   }
   function go(k) { step = k; S.step3 = k; if (v) v.show(k); $$('#step3d .seg-btn').forEach(b => { const o = +b.dataset.step === k; b.classList.toggle('active', o); b.setAttribute('aria-pressed', o); b.hidden = !steps().includes(+b.dataset.step); }); draw(); emit('step3'); }
   $('#step3d').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) go(+b.dataset.step); }); $('#look3d').addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; look = b.dataset.look; $$('#look3d .seg-btn').forEach(q => { q.classList.toggle('active', q === b); q.setAttribute('aria-pressed', q === b); }); fit(); }); $('#lift3d').addEventListener('change', () => { build(false); emit('step3'); }); $('#names3d').addEventListener('change', draw);
   $('#png3d').addEventListener('click', async () => { if (!v) return; const m = await import('./export.js'), c = self.picture(); m.save(await new Promise(r => c.toBlob(r, 'image/png')), m.file(['3d-raw-land', '3d-cut-and-fill', '3d-finished'][step], 'png')); });
   on('fig', debounce(() => { if (S.view === '3d' && S.fig && S.fig !== made) build(true); }, 60)); new ResizeObserver(() => { if (S.view === '3d') { size(); draw(); } }).observe(host);
-  const self = { show() { if (!S.fig) return; const fresh = !v || S.fig !== made; if (fresh) build(!!v); else { size(); draw(); } emit('step3'); }, rest() {}, theme() { draw(); }, pads(p) { const same = p.join() === pad.join(); pad = p; if (v) { v.pads(...p); if (!same && !moved) fit(); else draw(); } }, fit, zoom(f) { if (!v) return; moved = true; const d = v.cam.position.clone().sub(ctl.target).multiplyScalar(1 / f); v.cam.position.copy(ctl.target).add(d); ctl.update(); draw(); }, get view() { return v; }, get step() { return step; },
+  const self = { show() { if (!S.fig) return; const fresh = !v || S.fig !== made; if (fresh) build(!!v); else { size(); draw(); } emit('step3'); }, rest() { cancelAnimationFrame(frame); clearTimeout(settle); moving = false; frame = 0; }, theme() { draw(); }, pads(p) { const same = p.join() === pad.join(); pad = p; if (v) { v.pads(...p); if (!same && !moved) fit(); else draw(); } }, fit, zoom(f) { if (!v) return; moved = true; const d = v.cam.position.clone().sub(ctl.target).multiplyScalar(1 / f); v.cam.position.copy(ctl.target).add(d); ctl.update(); draw(); }, get view() { return v; }, get step() { return step; },
     /* What is on the screen, whole, without the panels over it. */
     picture() { const w = host.clientWidth, h = host.clientHeight, p = pad; v.pads(0, 0, 0, 0); v.size(w, h, 2); v.draw(); const c = onto(v.r.domElement, w * 2, h * 2, true), x = c.getContext('2d'); if (step === 2 && $('#names3d').checked) { x.font = '700 22px Arial, sans-serif'; x.textAlign = 'center'; for (const s of S.fig.stations) { const [a, b, ok] = v.spot(s.x, s.y, 6); if (!ok) continue; const q = x.measureText(s.name).width + 16; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(a * 2 - q / 2, b * 2 - 32, q, 30); x.fillStyle = '#14213d'; x.fillText(s.name, a * 2, b * 2 - 10); } } pad = p; size(); draw(); return c; } };
   return self;
