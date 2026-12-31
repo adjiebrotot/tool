@@ -33,7 +33,7 @@
     {
       "q": "Can I use the route for a real line?",
       "a": [
-        "As a first corridor, yes: download it as GeoJSON or KML, with the ground's height at each angle point, and take it into your GIS. The router reads slope and the bare rock, scree and sand that OpenStreetMap maps, but it does not place towers, check conductor clearance or price crossings of other lines. A route is only as good as the land prices and the map under it."
+        "As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. Towers are placed only with Also optimise tower placement ticked on the Towers tab. The tool then finds the cheapest sites and heights that keep the conductor clear of the ground. The elevation is about 30 m a pixel, which suits tower counts and cost, not final tower heights. Crossings of other lines are not priced or checked. A route is only as good as the land prices and the map under it."
       ]
     }
   ]

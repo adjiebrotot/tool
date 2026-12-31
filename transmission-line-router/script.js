@@ -6,14 +6,14 @@
    start, finish, corridor, cell, moves, firstPass, approach, slope, slopeRolling, factorRolling, slopeHilly, factorHilly, slopeMountain, factorMountain, maxSlope,
    currency, buildCost, row, bendCost, clearance (round buildings), and fac_<land>, prc_<land>,
    avd_<land>, clr_<land> (clearance, not for building) for each
-   land type (TLR.LAND keys). The reader's own land types (+ Add land type) are not form fields:
+   land type (TLR.LAND keys), and the Towers tab's (towers.js, FIELDS). The reader's own land types (+ Add land type) are not form fields:
    they travel in the save's extra as custom, [{ name, factor, price, avoid, clear, col, polys }], and an
    AI link sets them with json={"land":[...]} (the adapter at the end).
    These names are what old saves and links are keyed on: never rename one. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var TLR = window.TLR;
+  var TLR = window.TLR, TWR = window.TWR, Towers = window.TLRTowers;
   var TOOL = 'transmission-line-router';
 
   /* ── Quick Starts: real corridors between two substations, their map data baked in qs/ ──
@@ -36,6 +36,7 @@
     if (!R) return;
     q.set.currency = 'Rp';
     q.set.buildCost = grpInt(1000000 * R); q.set.bendCost = grpInt(100000 * R);
+    q.set.twCost = grpInt(TWR.DEF.cost * R); q.set.twAvoidWire = grpInt(TWR.DEF.avoidWire * R);
     TLR.LAND.forEach(function (t) { q.set['prc_' + t.key] = grpInt(t.price * R); });
   });
   function grpInt(n) { return Math.round(n).toLocaleString('en'); }
@@ -482,7 +483,7 @@
   });
 
   /* ── The map ── */
-  var map = null, markers = {}, layers = {}, pics = { land: null, front: null }, picking = null;
+  var map = null, markers = {}, layers = {}, pics = { land: null, front: null, elev: null }, picking = null;
   function initMap() {
     if (!window.L) { $('mapSub').textContent = 'The map library did not load. Check the connection and reload.'; $('mapSub').classList.add('neg'); return; }
     map = L.map('map', { zoomControl: true, attributionControl: true, preferCanvas: false, worldCopyJump: true }).setView([-33.25, 115.73], 11);
@@ -573,19 +574,44 @@
     ctx.putImageData(img, 0, 0);
     if (tint) { ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = tint; ctx.fillRect(0, 0, w, h); }
     var url = cv.toDataURL();
-    if (!pics[kind]) pics[kind] = L.imageOverlay(url, bounds, { pane: 'pics', className: 'tl-pic', opacity: kind === 'front' ? 0.32 : 0.62, interactive: false });
+    if (!pics[kind]) pics[kind] = L.imageOverlay(url, bounds, { pane: 'pics', className: kind === 'elev' ? 'tl-elev' : 'tl-pic', opacity: kind === 'front' ? 0.32 : kind === 'elev' ? 0.72 : 0.62, interactive: false });
     else { pics[kind].setUrl(url); pics[kind].setBounds(L.latLngBounds(bounds)); }
     syncPics();
   }
   function syncPics() {
     if (!map) return;
-    var want = { land: $('showLand').checked && !running, front: running || $('showFront').checked };
-    ['land', 'front'].forEach(function (k) {
+    var want = { land: $('showLand').checked && !running, front: running || $('showFront').checked, elev: !!lastElev && elevBox.checked && !running };
+    ['land', 'front', 'elev'].forEach(function (k) {
       if (!pics[k]) return;
       var on = want[k], has = map.hasLayer(pics[k]);
       if (on && !has) pics[k].addTo(map); else if (!on && has) map.removeLayer(pics[k]);
     });
-    $('legend').hidden = !(want.land && pics.land);
+    $('legend').hidden = !(want.land && pics.land) && !(want.elev && pics.elev);
+    var wasElev = legendElev; legendElev = !!(want.elev && pics.elev);
+    if (wasElev !== legendElev) { drawLegend(); drawShare(); }
+  }
+  // The ground's height over the corridor, with the towers on: the worker's picture, painted in
+  // the theme's colours. Shown in place of the land, whose colours it would muddle.
+  // Its box, ticked from the start, stands in the card while the towers are on, so that a Share
+  // link of the map carries it, and shows once there is a picture. Without the towers it waits at
+  // the end of the page: the link carries the card's boxes, and stays what it was.
+  var lastElev = null, legendElev = false, elevWrap = $('showElevWrap'), elevBox = $('showElev'), elevHome = elevWrap.parentNode, elevNext = elevWrap.nextSibling, landWas = true;
+  function placeElev() {
+    var on = $('towersOn').checked || !!lastElev;
+    if (on !== elevHome.contains(elevWrap)) { if (on) elevHome.insertBefore(elevWrap, elevNext); else document.body.appendChild(elevWrap); }
+    elevWrap.hidden = !lastElev;
+  }
+  function paintElev() { if (lastElev) showPic('elev', lastElev.w, lastElev.h, Towers.paint(lastElev), lastElev.bounds); }
+  function setElev(pic) {
+    var had = !!lastElev;
+    lastElev = pic || null;
+    if (pic) { if (!had) landWas = $('showLand').checked; if (elevBox.checked) $('showLand').checked = false; paintElev(); }
+    else {
+      if (pics.elev && map) map.removeLayer(pics.elev);
+      pics.elev = null;
+      if (had && landWas) $('showLand').checked = true;
+    }
+    placeElev(); syncPics();
   }
   // The first pass's path, dotted under the route: where the detailed search was sent.
   var first = null;
@@ -600,7 +626,35 @@
     legendLines();
   }
   function clearRoute() {
-    ['route', 'halo', 'avoid', 'angles'].forEach(function (k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } });
+    ['route', 'halo', 'avoid', 'angles', 'towers', 'spot'].forEach(function (k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } });
+  }
+  /* The towers over the route: a dot each, smaller from far out so the route still reads, in the
+     colour of its kind, ringed red where a limit is broken. Pointed at in the profile or the
+     schedule, one is picked out (spotTower). */
+  var TOWER_COL = { straight: '--tl-route', tension: '--tl-tension', angle: '--tl-angle', end: '--tl-angle' };
+  function towerR() { var z = map.getZoom(); return z >= 15 ? 6 : z >= 14 ? 5 : z >= 13 ? 4 : z >= 12 ? 3 : 2.2; }
+  function towerStyle(q, broken) {
+    var st = q.kind === 'straight', c = TOWER_COL[q.kind];
+    return { radius: towerR() + (st ? -0.4 : 1), color: cssVar(broken ? '--negative' : st ? '--tl-route' : '--tl-route-halo'), weight: broken ? 2.5 : st ? 1.6 : 1.2, fillColor: cssVar(st ? '--tl-route-halo' : c), fillOpacity: 1, opacity: 1 };
+  }
+  function drawTowers() {
+    if (!map || !Towers.ok(out)) return;
+    if (layers.towers) map.removeLayer(layers.towers);
+    var t = out.towers, bad = {}, g = L.layerGroup(), many = t.list.length > 800 ? L.canvas({ padding: 0.3 }) : undefined;
+    t.breaks.forEach(function (b) { bad[b.tower != null ? b.tower : b.span] = 1; });
+    t.list.forEach(function (q, k) {
+      var o = towerStyle(q, bad[k]); if (many) o.renderer = many;
+      L.circleMarker([q.lat, q.lon], o).bindTooltip(function () { return esc(Towers.towerText(k)); }).on('mouseover', function () { Towers.mark(k); }).on('click', function () { Towers.mark(k, true); }).addTo(g);
+    });
+    layers.towers = g.addTo(map);
+  }
+  function spotTower(k, go) {
+    if (!map) return;
+    if (layers.spot) { map.removeLayer(layers.spot); layers.spot = null; }
+    if (k < 0 || !Towers.ok(out)) return;
+    var q = out.towers.list[k];
+    layers.spot = L.circleMarker([q.lat, q.lon], { radius: towerR() + 6, color: cssVar('--accent2'), weight: 3.5, fillColor: cssVar('--accent2'), fillOpacity: 0.25, interactive: false }).addTo(map);
+    if (go && !map.getBounds().contains([q.lat, q.lon])) map.panTo([q.lat, q.lon]);
   }
   function drawRoute(line) {
     if (!map) return;
@@ -616,11 +670,12 @@
     }
     legendLines();
     var group = L.layerGroup();
-    for (var i = 1; i < line.length - 1; i++) {
+    for (var i = 1; i < line.length - 1 && !Towers.ok(out); i++) {       // with towers, the angle towers are drawn there
       L.marker(line[i], { icon: L.divIcon({ className: '', html: '<div class="tl-angle"></div>', iconSize: [9, 9], iconAnchor: [4.5, 4.5] }), interactive: true, keyboard: false })
         .bindTooltip('Angle point ' + i).addTo(group);
     }
     layers.angles = group.addTo(map);
+    drawTowers();
     Object.keys(markers).forEach(function (k) { if (markers[k]) markers[k].setZIndexOffset(1000); });
   }
   // The theme changes the route's colours, which Leaflet holds as attributes.
@@ -632,6 +687,8 @@
     drawStraight();
     drawCustom();
     if (lastLand) paintLand();
+    if (lastElev) paintElev();
+    drawTowers(); Towers.redraw();
     drawShare();
   }
   new MutationObserver(function () { recolour(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -677,10 +734,12 @@
       (off ? avoid : tKind(i) === 'line' ? cross : land).push(it);
     });
     if (steep && out && out.terrain && out.terrain.limit > 0) avoid.push({ key: 'steep', label: 'Steeper than ' + grp(out.terrain.limit) + '%', off: true });
-    return [{ name: 'Lines', items: lines, lines: true }, { name: 'Land', items: land }, { name: 'Crossings', items: cross }, { name: 'Avoided', items: avoid }]
+    var tc = Towers.ok(out) ? Towers.count(out.towers) : {}, towers = ['straight', 'tension', 'angle'].filter(function (k) { return tc[k]; }).map(function (k) { return { tower: k, label: Towers.KIND[k] }; });
+    return [{ name: 'Lines', items: lines, lines: true }, { name: 'Towers', items: towers }, { name: 'Land', items: land }, { name: 'Crossings', items: cross }, { name: 'Avoided', items: avoid }]
       .filter(function (g) { return g.items.length; });
   }
   function keyHtml(it) {
+    if (it.tower) return '<span class="lg-key"><span class="tw-dot ' + it.tower + '"></span>' + esc(it.label) + '</span>';
     if (it.line != null) return '<span class="lg-key"><span class="lg-line' + (it.line ? ' ' + it.line : '') + '"></span>' + esc(it.label) + '</span>';
     // Open land is left unpainted on the map, so its key is an empty box (the picture tints it).
     if (it.key === 'open' && !it.off) return '<span class="lg-key"><span class="lg-sw clear"></span>' + esc(it.label) + '</span>';
@@ -689,11 +748,19 @@
   var keyNow = null;
   function legend(present, table, steep) {
     keyNow = { present: present, table: table, steep: steep };
-    $('legend').innerHTML = keyGroups(present, table, steep, true).map(function (g) {
+    drawLegend();
+    drawShare();
+  }
+  // Over the ground's height the land's colours are not on the map, so nor are their names.
+  function overGround(groups) { return groups.filter(function (g) { return g.name === 'Lines' || g.name === 'Towers'; }); }
+  function drawLegend() {
+    if (!keyNow && !legendElev) return;        // a result kept from an earlier visit has its ground, not its land
+    var groups = keyNow ? keyGroups(keyNow.present, keyNow.table, keyNow.steep, true) : keyGroups(null, null, 0);
+    if (legendElev) groups = overGround(groups);
+    $('legend').innerHTML = groups.map(function (g) {
       return '<div class="legend-group"><span class="legend-group-label">' + g.name + ':</span><div class="legend-group-items"' + (g.lines ? ' id="legendLines"' : '') + '>' +
         g.items.map(keyHtml).join('') + '</div></div>';
-    }).join('');
-    drawShare();
+    }).join('') + (legendElev ? '<div class="legend-group"><span class="legend-group-label">Ground:</span>' + Towers.groundKey(lastElev) + '</div>' : '');
   }
 
   function legendLines() {
@@ -716,6 +783,11 @@
   }
   function niceLen(m) { var p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p; }
   function n1(v) { return Math.round(v * 10) / 10; }
+  // A tower in the picture, as on the map: k times its size.
+  function towerDot(kind, q, k, C) {
+    var st = kind === 'straight';
+    return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + n1((st ? 2 : 3.2) * k) + '" fill="' + (st ? C.halo : cssVar(TOWER_COL[kind])) + '" stroke="' + (st ? C.route : C.halo) + '" stroke-width="' + n1((st ? 1.3 : 1) * k) + '"/>';
+  }
   function routeDrawing(o) {
     o = o || {};
     var C = { bg: cssVar('--panel') || '#fff', field: cssVar('--bg-subtle') || '#f8fbff', text: cssVar('--text') || '#14203A', muted: cssVar('--muted') || '#5a6478',
@@ -726,7 +798,9 @@
     ['start', 'finish'].forEach(function (w) { if (ends[w]) pts.push([ends[w].lat, ends[w].lon]); });
     var S = Infinity, W = Infinity, N = -Infinity, E = -Infinity;
     pts.forEach(function (q) { S = Math.min(S, q[0]); N = Math.max(N, q[0]); W = Math.min(W, q[1]); E = Math.max(E, q[1]); });
-    var lb = lastLand && lastLand.bounds;
+    // The layer drawn is the one on the map: the ground's height or the land. o.layer names one.
+    var ground = lastElev && lastElev.min != null && (o.layer ? o.layer === 'elev' : legendElev) ? lastElev : null, pic = ground || lastLand;
+    var lb = pic && pic.bounds;
     if (lb) { S = Math.min(S, lb[0][0]); W = Math.min(W, lb[0][1]); N = Math.max(N, lb[1][0]); E = Math.max(E, lb[1][1]); }
     if (!isFinite(S)) return null;
     var latm = (S + N) / 2, kx = 111320 * Math.cos(latm * Math.PI / 180), ky = 110540;
@@ -753,13 +827,15 @@
       parts.push('<g clip-path="url(#tlFrame)">');
       if (view.base) parts.push('<image x="' + X0 + '" y="' + Y0 + '" width="' + mw + '" height="' + mh + '" preserveAspectRatio="none" href="' + view.base + '"/>');
     }
-    // The land: blocks of the land picture, run together along each row and down the rows.
-    if (lastLand) {
-      var L0 = proj([lb[1][0], lb[0][1]]), L1 = proj([lb[0][0], lb[1][1]]), w = lastLand.w, h = lastLand.h;
-      var f = Math.max(1, Math.ceil(Math.max(w, h) / 320)), bw = Math.ceil(w / f), bh = Math.ceil(h / f);
+    // The land, or the ground in bands of height: blocks of the picture, run together along each row and down the rows.
+    if (pic) {
+      var L0 = proj([lb[1][0], lb[0][1]]), L1 = proj([lb[0][0], lb[1][1]]), w = pic.w, h = pic.h;
+      var f = Math.max(1, Math.ceil(Math.max(w, h) / (ground ? 240 : 320))), bw = Math.ceil(w / f), bh = Math.ceil(h / f);
       var sx = (L1[0] - L0[0]) / bw, sy = (L1[1] - L0[1]) / bh, paths = {}, open = {};
       var cls = function (bx, by) {
-        var x = Math.min(w - 1, Math.floor(bx * f + f / 2)), yy = Math.min(h - 1, Math.floor(by * f + f / 2)), j = yy * w + x, t = lastLand.types[j];
+        var x = Math.min(w - 1, Math.floor(bx * f + f / 2)), yy = Math.min(h - 1, Math.floor(by * f + f / 2)), j = yy * w + x, t;
+        if (ground) { var z = ground.z[j]; return z === z ? Towers.bandOf(ground, z) + '|0' : ''; }
+        t = lastLand.types[j];
         if (t === 255) return '';
         return lastLand.off[j] === 2 ? 'steep|1' : tKey(t, lastLand.table) + '|' + (lastLand.off[j] ? 1 : 0);
       };
@@ -787,6 +863,7 @@
         var key = c.split('|')[0], off = c.split('|')[1] === '1';
         if (over && c === 'open|0') return;
         var d = paths[c].map(function (r) { var top = rowY(r.y0); return 'M' + r.x0 + ' ' + top + 'h' + (r.x1 - r.x0 + 1) + 'v' + Math.round((rowY(r.y1 + 1) - top) * 100) / 100 + 'h-' + (r.x1 - r.x0 + 1) + 'z'; }).join('');
+        if (ground) { g += '<path d="' + d + '" fill="' + Towers.bandColour(+key) + '" fill-opacity="' + (over ? 0.72 : 0.9) + '"/>'; return; }
         g += '<path d="' + d + '" fill="' + cssVar('--tl-' + key) + '" fill-opacity="' + (over ? (off ? 0.6 : 0.45) : key === 'open' ? 0.22 : 0.78) + '"/>';
         if (off) hatch += d;
       });
@@ -805,7 +882,8 @@
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.halo + '" stroke-width="7" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round"/>');
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.route + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>');
       avoidRuns().forEach(function (r) { parts.push('<polyline points="' + poly(r) + '" fill="none" stroke="' + (cssVar('--negative') || '#E63939') + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>'); });
-      for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + (o.dotR || 3.2) + '" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="' + (o.dotW || 1.8) + '"/>'); }
+      if (Towers.ok(out)) out.towers.list.forEach(function (q) { parts.push(towerDot(q.kind, proj([q.lat, q.lon]), o.dotR ? 0.7 : 1, C)); });
+      else for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + (o.dotR || 3.2) + '" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="' + (o.dotW || 1.8) + '"/>'); }
     }
     ['start', 'finish'].forEach(function (wh) {
       if (!ends[wh]) return;
@@ -836,13 +914,15 @@
     // The key: a row a group, the names in one column.
     var kn = keyNow || { present: null, table: null, steep: 0 }, groups = keyGroups(kn.present, kn.table, kn.steep, true), clear = view && view.base, LABW = 76, FS = 12;
     if (view) groups[0].items.push({ line: 'edge', label: 'Search corridor' });
+    if (ground) groups = overGround(groups);
     groups.forEach(function (gr) {
       parts.push('<text x="' + PAD + '" y="' + (y + 10) + '" font-size="' + FS + '" font-weight="600" fill="' + C.muted + '">' + gr.name + ':</text>');
       var x = PAD + LABW;
       gr.items.forEach(function (it) {
         var iw = 24 + textW(it.label, FS);
         if (x + iw > PAD + W0 && x > PAD + LABW) { x = PAD + LABW; y += 20; }
-        if (it.line != null) {
+        if (it.tower) parts.push(towerDot(it.tower, [n1(x + 9), y + 6], 1.25, C));
+        else if (it.line != null) {
           var dash = it.line === 'straight' ? ' stroke-dasharray="6 4"' : it.line === 'first' ? ' stroke-dasharray="0.5 5" stroke-linecap="round"' : '';
           parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line === 'avoid' ? (cssVar('--negative') || '#E63939') : it.line === 'edge' ? C.text : it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'edge' ? 1.5 : it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
         } else if (clear && it.key === 'open' && !it.off) {
@@ -856,8 +936,15 @@
       });
       y += 22;
     });
+    if (ground) {
+      parts.push('<text x="' + PAD + '" y="' + (y + 10) + '" font-size="' + FS + '" font-weight="600" fill="' + C.muted + '">Ground:</text>');
+      var nb = Towers.BANDS, gw = Math.min(300, W0 - LABW), gx = PAD + LABW;
+      for (var b = 0; b < nb; b++) parts.push('<rect x="' + n1(gx + b * gw / nb) + '" y="' + (y + 1) + '" width="' + n1(gw / nb + 0.3) + '" height="10" fill="' + Towers.bandColour(b) + '"/>');
+      [0, 0.5, 1].forEach(function (u) { parts.push('<text x="' + n1(gx + u * gw) + '" y="' + (y + 24) + '" font-size="11" text-anchor="' + (u === 0 ? 'start' : u === 1 ? 'end' : 'middle') + '" fill="' + C.text + '">' + grp(Math.round(ground.min + u * (ground.max - ground.min))) + ' m</text>'); });
+      y += 34;
+    }
     defs.push('<pattern id="tlKeyHatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0M-2.5 2.5L2.5 -2.5M2.5 7.5L7.5 2.5" stroke="#000" stroke-opacity="0.42" stroke-width="1.3"/></pattern>');
-    var credit = (clear ? 'Map and land use ©' : 'Land use ©') + ' OpenStreetMap contributors' + (out && out.terrain && (out.terrain.status === 'on' || out.terrain.status === 'part') ? ', elevation from AWS Terrain Tiles' : '');
+    var credit = (clear ? 'Map and land use ©' : 'Land use ©') + ' OpenStreetMap contributors' + (out && out.terrain && (ground || out.terrain.status === 'on' || out.terrain.status === 'part') ? ', elevation from AWS Terrain Tiles' : '');
     parts.push('<text x="' + PAD + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">' + esc(credit) + '</text>');
     y += 18;
     if (o.mark) { parts.push('<text x="' + PAD + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">tool.adjiebrotots.com/transmission-line-router</text>'); y += 18; }
@@ -920,6 +1007,8 @@
       land: landInput(),
       custom: customInput()
     };
+    var tw = Towers.read();
+    if (tw) o.towers = tw;
     TERRAIN.forEach(function (t) { o['slope' + t.key] = $('slope' + t.key).value; o['factor' + t.key] = $('factor' + t.key).value; });
     return o;
   }
@@ -963,7 +1052,7 @@
     var pts = o.classes.map(function (c) { return c.pct; }).concat(p.maxSlope > 0 ? [p.maxSlope] : []);
     return pts.map(function (q) { return q + '% is ' + deg(q); }).join(', ') + (p.maxSlope > 0 ? '.' : '; nothing is too steep.');
   }
-  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land, p.slope, TLR.terrainOpts(p), p.maxSlope].concat(p.custom.length ? [p.custom] : [])); }
+  function keyOf(p) { return JSON.stringify([p.start, p.finish, p.buffer, p.cell, p.k, p.firstPass, p.approach, p.clearance, p.buildCost, p.row, p.bendCost, p.land, p.slope, TLR.terrainOpts(p), p.maxSlope].concat(p.custom.length ? [p.custom] : [], p.towers ? [{ towers: p.towers }] : [])); }
   var out = null, solvedKey = null, running = false;
   function isStale() { return !out || keyOf(params()) !== solvedKey; }
   function updateStale() {
@@ -979,7 +1068,7 @@
   }
   function retryable() {
     var tr = out && out.terrain, c = out && out.coarse;
-    return !!(tr && (tr.status === 'none' || tr.status === 'part')) || !!(c && c.parks === 'failed');
+    return !!(tr && (tr.status === 'none' || tr.status === 'part')) || !!(c && c.parks === 'failed') || !!(out && out.towers && out.towers.status !== 'ok');
   }
   var report = null;
   function changed() {
@@ -1040,6 +1129,7 @@
     fillFrom();
     $('slopeSub').textContent = flat ? 'Slope is left out: the ground is flat.' : terrainNote(p);
     var open = p.buildCost * (p.land.open ? p.land.open.factor : 1) + (p.land.open ? p.land.open.price : 0) * p.row;
+    Towers.sync(p); placeElev();
     $('landNote').textContent = 'A metre of line on flat open land: ' + sym() + grp(open, open < 100 ? 2 : 0) + '.';
     drawStraight();
   }
@@ -1091,7 +1181,7 @@
   var BUILDINGS_KM2 = 700, MAX_KM2 = 8000, BOX_KM2 = 1500, PART_KM2 = 6000, MAX_PARTS = 12, MAX_TOTAL_KM2 = 60000;
 
   function stageEl(name) { return document.querySelector('#runSteps li[data-stage="' + name + '"]'); }
-  var STAGES = ['geo', 'coarse', 'data', 'dem', 'raster', 'search', 'straight'];
+  var STAGES = ['geo', 'coarse', 'data', 'dem', 'raster', 'search', 'straight', 'towers'];
   function setStage(name, frac, detail) {
     var at = STAGES.indexOf(name);
     STAGES.forEach(function (s, i) {
@@ -1105,12 +1195,14 @@
     // The bar runs over the whole job: each stage its own share of it.
     var share = (current && current.src && current.src.kind === 'long'
       ? { geo: [0, 0.02], coarse: [0.02, 0.12], data: [0.12, 0.3], dem: [0.3, 0.35], raster: [0.35, 0.4], search: [0.4, 0.97], straight: [0.97, 1] }
-      : { geo: [0, 0.03], coarse: [0, 0.03], data: [0.03, 0.25], dem: [0.25, 0.3], raster: [0.3, 0.45], search: [0.45, 0.95], straight: [0.95, 1] })[name];
+      : { geo: [0, 0.03], coarse: [0, 0.03], data: [0.03, 0.25], dem: [0.25, 0.3], raster: [0.3, 0.45], search: [0.45, 0.95], straight: [0.95, 1] })[name] || [0, 1];
+    // Placing the towers takes about as long as a short line's whole search, and a fifth of a long one's run.
+    if (current && current.p && current.p.towers) { var cut = current.src && current.src.kind === 'long' ? 0.8 : 0.4; share = name === 'towers' ? [cut, 1] : [share[0] * cut, share[1] * cut]; }
     var f = share[0] + (share[1] - share[0]) * Math.max(0, Math.min(1, frac || 0));
     $('runBar').style.width = (f * 100).toFixed(1) + '%';
-    $('runTitle').textContent = { geo: 'Finding the places', coarse: 'Finding a way round the sea and parks', data: 'Getting the map data', dem: 'Getting the elevation', raster: 'Building the cost grid', search: 'Searching for the cheapest route', straight: 'Choosing the angle points' }[name];
+    $('runTitle').textContent = { geo: 'Finding the places', coarse: 'Finding a way round the sea and parks', data: 'Getting the map data', dem: 'Getting the elevation', raster: 'Building the cost grid', search: 'Searching for the cheapest route', straight: 'Choosing the angle points', towers: 'Placing the towers' }[name];
   }
-  function openPanel(geo, dem) {
+  function openPanel(geo, dem, towers) {
     var panel = $('runPanel');
     panel.hidden = false; panel.classList.remove('is-done', 'is-failed');
     $('runMsg').hidden = true; $('runMsg').textContent = '';
@@ -1118,6 +1210,7 @@
     stageEl('geo').hidden = !geo;
     stageEl('coarse').hidden = true;
     stageEl('dem').hidden = !dem;
+    stageEl('towers').hidden = !towers;
     $('runBar').style.width = '0%';
     t0 = performance.now();
     clearInterval(tick);
@@ -1159,7 +1252,7 @@
     updateStale();
     $('mapSub').textContent = ''; $('mapSub').classList.remove('neg');
     setPicking(null); closeLists();
-    openPanel(needGeo, p.slope !== 'off');
+    openPanel(needGeo, p.slope !== 'off' || !!p.towers, !!p.towers);
     syncPics();
     pending = new Promise(function (resolve) {
       var myJob = ++job;
@@ -1179,7 +1272,7 @@
         if (src.tooBig) return finish(null, 'This corridor is ' + grp(Math.round(src.length / 1000)) + ' km long, and its land use would take ' + (src.area ? grp(src.area) + ' km² of downloads' : 'more than ' + MAX_PARTS + ' downloads') + ', more than one run handles (' + grp(MAX_TOTAL_KM2) + ' km² in ' + MAX_PARTS + ' parts at most). Narrow the corridor, or route the line in sections, finishing each one where the next starts.', 'data');
         if (!worker && !newWorker()) return finish(null, 'The route engine could not start in this browser. Open the tool from its web address, not a saved file.');
         p._src = src;
-        current = { job: myJob, p: p, src: src };
+        current = { job: myJob, p: p, src: src }; heldElev = null;
         clearFirst();
         if (src.kind === 'long') { stageEl('coarse').hidden = false; setStage('coarse', 0, ''); }
         else setStage('data', 0, src.kind === 'qs' ? 'Quick Start data' : src.tiles ? src.tiles.length + ' parts along the line' : '');
@@ -1188,7 +1281,7 @@
     });
     return pending;
   }
-  var current = null, pendingResolve = null;
+  var current = null, pendingResolve = null, heldElev = null;       // heldElev: the elevation picture of the run under way
   function onWorker(ev) {
     var m = ev.data;
     if (!current) return;
@@ -1205,6 +1298,8 @@
       lastLand = { w: m.w, h: m.h, types: m.types, off: m.off, bounds: m.bounds, present: m.present, steep: m.steep || 0,
                    table: TLR.landTable(cp.land, cp.buildCost, cp.row, cp.custom, cp.clearance) };
       paintLand();
+    } else if (m.type === 'elev') {
+      heldElev = { w: m.w, h: m.h, z: m.z, bounds: m.bounds, min: m.min, max: m.max };
     } else if (m.type === 'done') {
       workerData = current.src;
       finish(m.out);
@@ -1231,9 +1326,12 @@
     lastP = p;
     closePanel(o.found);
     if (!o.found) failStage();
+    setElev(o.found && heldElev);
     showResults();
     updateStale(); syncPics();
-    try { localStorage.setItem('abt:tlr:last', JSON.stringify({ key: solvedKey, engine: ENGINE, out: o })); } catch (e) {}
+    var last = { key: solvedKey, engine: ENGINE, out: o };
+    if (lastElev) last.elev = Towers.pack(lastElev);
+    try { localStorage.setItem('abt:tlr:last', JSON.stringify(last)); } catch (e) {}
     try { performance.mark('tlr-solved'); } catch (e) {}
     if (pendingResolve) pendingResolve(o);
   }
@@ -1273,6 +1371,7 @@
     var csvOk = !!(o && o.found);
     ['geojsonBtn', 'kmlBtn', 'csvBtn'].forEach(function (id) { $(id).disabled = !csvOk; });
     drawShare();
+    Towers.show(o);
     if (!o) return;
     if (lastLand) legend(lastLand.present, o.table, lastLand.steep);
     var st = o.straight, cf = o.coarse;
@@ -1299,11 +1398,16 @@
     setKpi('mLen', km(o.length), (longer >= 0 ? pct(longer, 1) + ' longer than' : pct(-longer, 1) + ' shorter than') + ' the straight ' + km(st.length, 1));
     setKpi('mAng', String(o.angles.count), o.angles.count ? 'One every ' + km(o.length / (o.angles.count + 1), 1) + ', the sharpest ' + Math.round(o.angles.max) + '°' : 'Straight from end to end');
     // Against the straight line: what the route saves on it, or what of it the route goes round.
+    // With towers a slope limit holds for them, not for the wires: steep ground on the straight line is not avoided land.
+    var stAvoid = Towers.ok(o) ? Math.max(0, st.avoided - ((o.terrain && o.terrain.steepStraight) || 0)) : st.avoided;
+    if (stAvoid < 5 && Towers.ok(o)) stAvoid = 0;
     if (cf && cf.sea > 500) setKpi('mStraight', grp(cf.sea / 1000) + ' km of sea', 'On the straight line. A first pass on ' + (cf.cell / 1000).toFixed(1) + ' km cells found a way round it');
-    else if (st.avoided > 0) setKpi('mStraight', km(st.avoided, 1) + ' avoided', 'On the straight line, which would cross that much avoided land');
+    else if (stAvoid > 0) setKpi('mStraight', km(stAvoid, 1) + ' avoided', 'On the straight line, which would cross that much avoided land');
     else {
       var save = st.cost - o.cost;
-      setKpi('mStraight', save > 0.005 * st.cost ? money(save) + ' less' : 'About the same', 'The straight line would cost ' + money(st.cost));
+      // The straight line is priced by the metre, its towers never placed: a line that has to stand on its towers may cost more.
+      if (Towers.ok(o) && save < -0.005 * st.cost) setKpi('mStraight', money(-save) + ' more', 'Than ' + money(st.cost) + ' for the straight line, where no towers were tried');
+      else setKpi('mStraight', save > 0.005 * st.cost ? money(save) + ' less' : 'About the same', 'The straight line would cost ' + money(st.cost));
     }
     // The answer: what the least-cost route costs. Length, the straight line and the angle points are the cards.
     var title, body = '', tone = '';
@@ -1319,7 +1423,13 @@
       });
       body = 'It crosses ' + list(crossed) + ', drawn red on the map. To keep the line off it, widen the corridor, lower a clearance, enlarge the approach zone, or price that land high in place of avoiding it.';
     } else title = 'The least-cost route costs about <span class="v-num">' + money(o.cost) + '</span>.';
-    if ((o.terrain || {}).status === 'none') body += (body ? ' ' : '') + 'The elevation did not load, so the ground counts as flat.';
+    if (Towers.ok(o)) {
+      var tw = o.towers, nb = tw.breaks.length, split = money(tw.cost.towers) + ' of towers and ' + money(o.cost - tw.cost.towers) + ' for the rest.';
+      if (nb) { tone = 'bad'; title = 'No line found keeps every tower limit. The best one costs about ' + money(o.cost) + ' and breaks ' + nb + ', listed over the tower schedule.'; }
+      else if (!tone) title = 'The line costs about <span class="v-num">' + money(o.cost) + '</span> with its ' + grp(tw.list.length) + ' towers: ' + split;
+      else if (tw.cost.over > 0) { tone = ''; title = 'The line costs about ' + money(o.cost) + ' with its ' + grp(tw.list.length) + ' towers: ' + split; body = 'Its wires pass over ' + grp(o.avoided) + ' m of avoided land, drawn red on the map, priced at ' + money(tw.cost.over) + '. No tower stands on it.'; }
+    } else if (o.towers) { tone = tone || 'warn'; body += (body ? ' ' : '') + 'The elevation did not load, so no towers are placed' + ((o.terrain || {}).status === 'none' ? ' and the ground counts as flat' : '') + '. Press Find route to try again.'; }
+    if ((o.terrain || {}).status === 'none' && !o.towers) body += (body ? ' ' : '') + 'The elevation did not load, so the ground counts as flat.';
     SharedVerdict.set('verdict', { tone: tone, title: title, body: body });
     renderTable(); renderAssumptions();
   }
@@ -1336,7 +1446,7 @@
       var a = o.byType ? o.byType[i] || 0 : 0, b = o.straight.byType[i] || 0;
       if (a < 0.5 && b < 0.5) continue;
       rows.push({ i: i, key: tKey(i, o.table), name: tName(i, o.table), len: a, share: o.length ? a / o.length : 0, straight: b, avoid: o.table[i].avoid, cost: o.byCost ? o.byCost[i] : 0,
-                  build: has ? o.byBuild[i] : null, slope: has ? o.bySlope[i] : null, land: has ? o.byLand[i] : null, pen: has ? o.byPen[i] : null });
+                  tower: o.byTower ? o.byTower[i] : null, build: has ? o.byBuild[i] : null, slope: has ? o.bySlope[i] : null, land: has ? o.byLand[i] : null, pen: has ? o.byPen[i] : null });
     }
     rows.sort(function (x, y) { return y.len - x.len || y.straight - x.straight; });
     return rows;
@@ -1345,14 +1455,15 @@
   // on.
   function tableCols(o) {
     var has = !!(o && o.found && o.byBuild && o.byLand), tr = o && o.terrain || {};
-    return { parts: has, slope: has && (tr.status === 'on' || tr.status === 'part') };
+    return { parts: has, slope: has && (tr.status === 'on' || tr.status === 'part'), towers: has && !!o.byTower };
   }
   function costHead(c) {
     var s = sym() || 'cost', cols = [['Land type', ''], ['Route', 'km'], ['Share', '%']];
     if (c.parts) {
-      cols.push(['Construction', s]);
+      cols.push([c.towers ? 'Wires' : 'Construction', s]);
       if (c.slope) cols.push(['Slope', s]);
       cols.push(['Easement', s]);
+      if (c.towers) cols.push(['Towers', s]);
     }
     cols.push(['Cost', s], ['Straight line', 'km']);
     return cols;
@@ -1374,6 +1485,8 @@
     var o = out;
     if (!o) { $('tableWrap').innerHTML = ''; return; }
     var rows = tableRows(), c = tableCols(o), head = costHead(c), n = head.length;
+    $('tableUnits').textContent = c.towers ? UNITS_TOWERS : UNITS;
+    $('tableWrap').classList.toggle('has-towers', c.towers);
     var num = function (v) { return '<td class="num">' + (v == null ? '' : v) + '</td>'; };
     var html = '<div class="table-wrap cost-wrap"><table class="data-table land-table cost-table"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h[0]) + (h[1] ? ' <span class="th-unit">' + esc(h[1]) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
     // A crossing a few metres long reads "<0.01", not "0.00" beside the money it costs.
@@ -1385,6 +1498,7 @@
         html += num(grp(r.build));
         if (c.slope) html += num(grp(r.slope));
         html += num(grp(r.land));
+        if (c.towers) html += num(grp(r.tower));
       }
       html += num(o.found ? grp(r.cost) : '–') + '<td class="num' + (r.avoid && r.straight > 0 ? ' off' : '') + '">' + (r.straight / 1000).toFixed(2) + '</td></tr>';
     });
@@ -1394,16 +1508,19 @@
         html += num(grp(o.buildPart - o.slopePart));
         if (c.slope) html += num(grp(o.slopePart));
         html += num(grp(o.landPart));
+        if (c.towers) html += num(grp(o.towerPart));
       }
       html += num(grp(o.lineCost)) + num((o.straight.length / 1000).toFixed(2)) + '</tr>';
       var blank = function (k) { var t = ''; for (var j = 0; j < k; j++) t += '<td></td>'; return t; };
-      html += '<tr class="sub-row"><td class="name">Angle points (' + o.angles.count + ' × ' + esc(sym()) + grp(lastP ? lastP.bendCost : (o.angles.count ? o.bendCost / o.angles.count : 0)) + ')</td>' + blank(n - 3) + num(grp(o.bendCost)) + '<td></td></tr>';
+      if (c.towers) {
+        if (o.overPart > 0) html += '<tr class="sub-row"><td class="name">Wires over avoided land (' + grp(o.towers.over) + ' m × ' + esc(sym()) + grp(o.towers.options.avoidWire) + ')</td>' + blank(n - 3) + num(grp(o.overPart)) + '<td></td></tr>';
+      } else html += '<tr class="sub-row"><td class="name">Angle points (' + o.angles.count + ' × ' + esc(sym()) + grp(lastP ? lastP.bendCost : (o.angles.count ? o.bendCost / o.angles.count : 0)) + ')</td>' + blank(n - 3) + num(grp(o.bendCost)) + '<td></td></tr>';
       html += '<tr class="grand"><td class="name">Estimated cost</td>' + blank(n - 3) + num(grp(o.cost)) + '<td></td></tr>';
     }
     html += '</tbody></table></div>';
     var gr = groundRows(o);
     if (gr) {
-      html += '<h3 class="cost-sub">Slope by ground</h3><div class="table-wrap"><table class="data-table land-table ground-table"><thead><tr><th>Ground</th><th>Slope</th><th>Factor</th><th>Route <span class="th-unit">km</span></th><th>Share <span class="th-unit">%</span></th><th>Adds <span class="th-unit">' + esc(sym() || 'cost') + '</span></th></tr></thead><tbody>';
+      html += '<h3 class="cost-sub">Slope by ground</h3><div class="table-wrap"><table class="data-table land-table ground-table"><thead><tr><th>Ground</th><th>Slope</th><th>Factor</th><th>Route <span class="th-unit">km</span></th><th>Share <span class="th-unit">%</span></th><th>' + (c.towers ? 'Adds to wires' : 'Adds') + ' <span class="th-unit">' + esc(sym() || 'cost') + '</span></th></tr></thead><tbody>';
       gr.forEach(function (r) {
         html += '<tr><td class="name">' + esc(r.name) + '</td><td class="num">' + slopeRange(r) + '</td><td class="num">×' + r.factor + '</td>' + num((r.len / 1000).toFixed(2)) + num((o.length ? r.len / o.length * 100 : 0).toFixed(1)) + num(grp(r.slope)) + '</tr>';
       });
@@ -1411,6 +1528,7 @@
     }
     $('tableWrap').innerHTML = html;
   }
+  var UNITS = $('tableUnits').textContent, UNITS_TOWERS = 'Cost by the land crossed, beside the straight line. Slope is what steeper ground adds to the wires; a tower’s own is in its cost.';
   function list(names) { return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]; }
   // Each line: its figure in bold, then one sentence, all from the reader's own inputs.
   function renderAssumptions() {
@@ -1421,8 +1539,10 @@
     var avoided = [];
     var clr = function (x) { return x.clear > 0 ? ' (with ' + grp(x.clear) + ' m clearance)' : ''; };
     t.forEach(function (x, i) { if (x.avoid) avoided.push(tLower(i, t) + clr(x)); });
-    var t0 = o.terrain || {}, steepOn = (t0.status === 'on' || t0.status === 'part') && t0.limit > 0;
-    if (avoided.length || steepOn) add((avoided.length ? 'Avoided: ' + list(avoided) + (steepOn ? ', and ground steeper than ' + grp(t0.limit) + '%.' : '.') : 'Ground steeper than ' + grp(t0.limit) + '% is avoided.'),
+    var t0 = o.terrain || {}, placed = Towers.ok(o), steepOn = !placed && (t0.status === 'on' || t0.status === 'part') && t0.limit > 0;
+    var kept = avoided.length ? 'Avoided: ' + list(avoided) + (steepOn ? ', and ground steeper than ' + grp(t0.limit) + '%.' : '.') : 'Ground steeper than ' + grp(t0.limit) + '% is avoided.';
+    if (avoided.length && placed && /C/.test(o.towers.stages)) add(kept, 'Within ' + p.approach + ' m of either end the line may cross ' + (avoided.length > 1 ? 'them' : 'it') + ' to reach its substations. Elsewhere only its wires may.');
+    else if (avoided.length || steepOn) add(kept,
       'The route crosses ' + (avoided.length + (steepOn ? 1 : 0) > 1 ? 'them' : 'it') + ' only where nothing in the corridor goes round, or within ' + p.approach + ' m of either end so the line can reach its substations, and a crossing costs what building on that land costs.');
     var own = t.filter(function (x) { return x.custom; });
     if (own.length) add('Your own land, ' + list(own.map(function (x) { return x.name; })) + ',',
@@ -1447,9 +1567,28 @@
         '.' +
         (tr.status === 'part' ? ' Some sections had no elevation and count as flat.' : ''));
     } else if (tr.status === 'none') add('The ground counts as flat:', 'its elevation did not load for this run. Press Find route again to try.');
-    else add('The ground is flat,', 'as Slope is set on the Land tab.');
-    add('Towers are not placed.', 'Where each tower stands, its height and the crossings of other lines are left to the design that follows.');
+    else add(placed ? 'The cost counts the ground as flat,' : 'The ground is flat,', 'as Slope is set on the Land tab.' + (placed ? ' The towers stand on its real heights.' : ''));
+    if (Towers.ok(o)) towerAssumptions(o, p, add);
+    else if (o.towers) add('No towers are placed:', 'the elevation they stand on did not load for this run.');
+    else add('Towers are not placed.', 'Where each tower stands, its height and the crossings of other lines are left to the design that follows.');
     $('assumptions').innerHTML = li.map(function (x) { return '<li>' + x + '</li>'; }).join('');
+  }
+
+  // What the towers assume, from the run's own figures.
+  function towerAssumptions(o, p, add) {
+    var t = o.towers, q = t.options, s = sym(), n = function (v) { return String(Math.round(v * 100) / 100); }, D = TWR.DEF, rate = s === 'Rp' ? Towers.RUPIAH : 1;
+    add('The towers stand on elevation data about 30 m a pixel,', 'which suits counting and pricing them, not their final heights: those need a survey of the ground.');
+    var own = Object.keys(D).some(function (k) { return q[k] !== D[k] * (k === 'cost' || k === 'avoidWire' ? rate : 1); });
+    if (!own) add('Tower and conductor figures are planning defaults', 'for one 132 kV family of towers with ACSR Drake.');
+    add('The conductor clears the ground by ' + n(q.need) + ' m at ' + n(q.hot) + ' °C:', n(q.clear) + ' m, and ' + n(q.margin) + ' m for the error in the elevation. It is strung to ' + n(q.everyday) + '% of its strength at 15 °C.');
+    add('Towers take ' + s + grp(t.flat.perM, t.flat.perM < 100 ? 2 : 0) + ' of the ' + s + grp(p.buildCost, p.buildCost < 100 ? 2 : 0) + ' a metre costs on flat open land,', 'the cheapest straight towers there (' + n(t.flat.h) + ' m, every ' + grp(t.flat.span) + ' m), and the wires the rest.');
+    add('Each tower pays the land and slope factor of its own site.', 'Wires over water, roads and railways pay open land’s factor.');
+    var steep = o.terrain && o.terrain.limit > 0, off = o.table.some(function (r) { return r.avoid; }), near = [off && 'avoided land', steep && 'steep ground'].filter(Boolean);
+    add('No tower stands on water, a road, a railway' + (off ? ', a building or avoided land' : ' or a building') + (steep ? ', nor on ground steeper than ' + grp(o.terrain.limit) + '%.' : '.'),
+      (t.breaks.some(function (b) { return b.kind === 'site'; }) ? 'The broken limits name those that had to. ' : '') + (steep ? 'Wires may cross steep ground anywhere. ' : '') + 'The two ends stand where you put them.');
+    if (near.length) add('Within ' + p.approach + ' m of either end', 'a tower may stand on ' + list(near) + '.');
+    if (/C/.test(t.stages) || t.breaks.length) add('The route was searched again together with its towers,', 'because none on the first route kept every limit. ' + (!/C/.test(t.stages) ? 'No better line came of it, so the first is kept.' : t.over > 0 ? 'Its wires cross ' + grp(t.over) + ' m of avoided land, priced at ' + s + grp(q.avoidWire) + ' a metre.' : 'Its wires could cross avoided land at ' + s + grp(q.avoidWire) + ' a metre, and cross none.'));
+    add('Clearance to other lines’ wires is not checked,', 'nor are ice, a broken wire or the foundations.');
   }
 
   /* ── Downloads ── */
@@ -1467,12 +1606,13 @@
     var props = { name: 'Least-cost route', length_m: Math.round(out.length), cost: Math.round(out.cost), currency_symbol: sym(), angle_points: out.angles.count, cell_m: out.grid.cell };
     if (out.terrain && out.terrain.profile) { props.slope_cost = Math.round(out.slopePart || 0); props.steepest_ground_pct = Math.round(out.terrain.maxSlope); }
     if (out.avoided > 0) props.avoided_land_m = Math.round(out.avoided);
+    if (Towers.ok(out)) { props.towers = out.towers.list.length; props.towers_cost = Math.round(out.towers.cost.towers); props.broken_limits = out.towers.breaks.length; }
     var fc = { type: 'FeatureCollection', features: [
       { type: 'Feature', properties: props,
         geometry: { type: 'LineString', coordinates: out.line.map(function (q, i) { return Z && Z[i] != null ? [q[1], q[0], Z[i]] : ll(q); }) } },
       { type: 'Feature', properties: { name: endName('start'), role: 'start' }, geometry: { type: 'Point', coordinates: ll(out.line[0]) } },
       { type: 'Feature', properties: { name: endName('finish'), role: 'finish' }, geometry: { type: 'Point', coordinates: ll(out.line[out.line.length - 1]) } }
-    ] };
+    ].concat(Towers.ok(out) ? Towers.features() : []) };
     save('transmission-line-route-' + stamp() + '.geojson', JSON.stringify(fc, null, 1), 'application/geo+json');
   });
   $('kmlBtn').addEventListener('click', function () {
@@ -1482,7 +1622,7 @@
     var kml = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Least-cost transmission line route</name>' +
       '<Style id="r"><LineStyle><color>ffd14f1f</color><width>4</width></LineStyle></Style>' +
       '<Placemark><name>Least-cost route</name><description>' + km(out.length) + ', ' + esc(money(out.cost)) + ', ' + out.angles.count + ' angle points</description><styleUrl>#r</styleUrl><LineString><tessellate>1</tessellate><coordinates>' + c + '</coordinates></LineString></Placemark>' +
-      pm(endName('start'), out.line[0]) + pm(endName('finish'), out.line[out.line.length - 1]) + '</Document></kml>';
+      pm(endName('start'), out.line[0]) + pm(endName('finish'), out.line[out.line.length - 1]) + (Towers.ok(out) ? Towers.kml() : '') + '</Document></kml>';
     save('transmission-line-route-' + stamp() + '.kml', kml, 'application/vnd.google-earth.kml+xml');
   });
   $('svgBtn').addEventListener('click', function () {
@@ -1510,22 +1650,23 @@
     var lines = [head.map(function (h) { return h[1] ? h[0] + ' (' + h[1] + ')' : h[0]; }).concat(['Avoided']).join(',')];
     tableRows().forEach(function (r) {
       var v = ['"' + r.name + '"', (r.len / 1000).toFixed(3), (r.share * 100).toFixed(2)];
-      if (c.parts) { v.push(r0(r.build)); if (c.slope) v.push(r0(r.slope)); v.push(r0(r.land)); }
+      if (c.parts) { v.push(r0(r.build)); if (c.slope) v.push(r0(r.slope)); v.push(r0(r.land)); if (c.towers) v.push(r0(r.tower)); }
       v.push(o.found ? r0(r.cost) : '', (r.straight / 1000).toFixed(3), r.avoid ? 'yes' : 'no');
       lines.push(v.join(','));
     });
     if (o.found) {
       var v = ['Line subtotal', (o.length / 1000).toFixed(3), '100.00'];
-      if (c.parts) { v.push(r0(o.buildPart - o.slopePart)); if (c.slope) v.push(r0(o.slopePart)); v.push(r0(o.landPart)); }
+      if (c.parts) { v.push(r0(o.buildPart - o.slopePart)); if (c.slope) v.push(r0(o.slopePart)); v.push(r0(o.landPart)); if (c.towers) v.push(r0(o.towerPart)); }
       v.push(r0(o.lineCost), (o.straight.length / 1000).toFixed(3), '');
       lines.push(v.join(','));
       var pad = function (k) { return new Array(k + 1).join(','); };
-      lines.push('"Angle points (' + o.angles.count + ')"' + pad(n - 3) + ',' + r0(o.bendCost) + ',,');
+      if (c.towers) { if (o.overPart > 0) lines.push('Wires over avoided land' + pad(n - 3) + ',' + r0(o.overPart) + ',,'); }
+      else lines.push('"Angle points (' + o.angles.count + ')"' + pad(n - 3) + ',' + r0(o.bendCost) + ',,');
       lines.push('Estimated cost' + pad(n - 3) + ',' + r0(o.cost) + ',,');
     }
     var gr = groundRows(o);
     if (gr) {
-      lines.push('', 'Ground,Slope (%),Factor,Route (km),Share (%),Adds (' + (sym() || 'cost') + ')');
+      lines.push('', 'Ground,Slope (%),Factor,Route (km),Share (%),' + (c.towers ? 'Adds to wires' : 'Adds') + ' (' + (sym() || 'cost') + ')');
       gr.forEach(function (r) { lines.push(r.name + ',' + slopeRange(r) + ',' + r.factor + ',' + (r.len / 1000).toFixed(3) + ',' + (o.length ? r.len / o.length * 100 : 0).toFixed(2) + ',' + r0(r.slope)); });
     }
     save('transmission-line-cost-' + stamp() + '.csv', lines.join('\n'), 'text/csv');
@@ -1539,6 +1680,8 @@
     TERRAIN.forEach(function (t) { $('slope' + t.key).value = t.from; $('factor' + t.key).value = t.factor; });
     $('buildCost').value = grp(DEF.buildCost); $('row').value = DEF.row; $('bendCost').value = grp(DEF.bendCost); $('clearance').value = DEF.clearance;
     LAND.forEach(function (t) { $('fac_' + t.key).value = t.factor; $('prc_' + t.key).value = String(t.price); $('avd_' + t.key).checked = t.avoid; if (t.key !== 'building') $('clr_' + t.key).value = ''; });
+    // Its tower figures start again too; whether towers are placed is left as the reader set it.
+    Towers.defaults(1);
     // A Quick Start is its own scenario: land types drawn for another place go with the rest.
     if (custom.length) setCustom([]);
   }
@@ -1547,7 +1690,7 @@
     if (!q) return false;
     setDefaults();
     Object.keys(q.set).forEach(function (k) { $(k).value = q.set[k]; });
-    $('showLand').checked = true; $('showFront').checked = false; syncPics();
+    $('showLand').checked = true; $('showFront').checked = false; elevBox.checked = true; setElev(null);
     setEnd('start', q.start[0], q.start[1], q.startName, true);
     setEnd('finish', q.finish[0], q.finish[1], q.finishName, true);
     document.querySelectorAll('.quick-start-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-preset') === key); });
@@ -1620,6 +1763,8 @@
     });
     $(w).addEventListener('change', function () { readEnd(w); if (ends[w]) placeMarker(w); else { placeMarker(w); showEndSub(w, 'Press Enter or the magnifier to find this place.'); } });
   });
+  Towers.wire({ sym: sym, money: money, grp: grp, km: km, esc: esc, cssVar: cssVar, rgbOf: rgbOf, save: save, stamp: stamp });
+  Towers.onMark(spotTower);
   var form = document.querySelector('.controls');
   form.addEventListener('input', function (e) {
     if (e.target.closest('.end-wrap')) { updateStale(); return; }
@@ -1627,7 +1772,8 @@
     changed();
   });
   form.addEventListener('change', function (e) { if (!e.target.closest('.end-wrap')) changed(); });
-  $('showLand').addEventListener('change', syncPics);
+  $('showLand').addEventListener('change', function () { if (lastElev && $('showLand').checked) elevBox.checked = false; syncPics(); });
+  elevBox.addEventListener('change', function () { if (lastElev && elevBox.checked) $('showLand').checked = false; syncPics(); });
   $('showFront').addEventListener('change', syncPics);
   $('fitBtn').addEventListener('click', fitEnds);
 
@@ -1668,6 +1814,8 @@
       // State saved before slope existed solves over flat ground, and before bare rock, scree and
       // sand had their own rows it counted them as open land: they take open land's figures.
       if (f && typeof f === 'object' && !has('v:slope')) $('slope').value = 'off';
+      // State saved before the towers, or with their tab untouched, places none.
+      if (f && typeof f === 'object' && !has('c:towersOn')) Towers.reset($('currency').value);
       // State saved before every land type had a clearance kept one round buildings only.
       if (f && typeof f === 'object') LAND.forEach(function (t) { if (t.key !== 'building' && !has('v:clr_' + t.key)) $('clr_' + t.key).value = ''; });
       if (f && typeof f === 'object') GROUND.forEach(function (k) {
@@ -1681,6 +1829,10 @@
       if (started) { var p = params(); if (p.start && p.finish && sourceFor(p).kind === 'qs') run(); }
     }
   });
+  // With the towers off and their tab untouched, a file and a link carry nothing of them: they are
+  // what they were before the tab existed.
+  var snapAll = persist.snapshot;
+  persist.snapshot = function () { var b = snapAll(); if (b && b.__fields && Towers.untouched()) Towers.strip(b.__fields); return b; };
   function afterRestore() {
     // A select value that is gone falls back to the default (an old save never leaves a blank).
     if (!$('cell').value) $('cell').value = DEF.cell;
@@ -1689,7 +1841,7 @@
     if (!$('slope').value) $('slope').value = DEF.slope;
     ['start', 'finish'].forEach(function (w) { ends[w] = null; readEnd(w); showEndSub(w); if (!ends[w] && $(w).value.trim()) showEndSub(w, 'Found when you press Find route.'); placeMarker(w); });
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
-    out = null; solvedKey = null; clearRoute(); clearFirst();
+    out = null; solvedKey = null; clearRoute(); clearFirst(); setElev(null); Towers.show(null);
     syncForm(); fitEnds(); updateStale();
   }
   SharedScenario.mount('.quick-start-row', { tool: TOOL, persist: persist });
@@ -1723,7 +1875,7 @@
     state: function () { return !out || !out.found ? 'none' : running ? 'busy' : isStale() ? 'stale' : 'ready'; },
     data: function () {
       return { out: out, p: lastP, sym: shownSym, a: ends.start && ends.start.name, b: ends.finish && ends.finish.name,
-               present: lastLand && lastLand.present, svg: function (view) { var x = exportSvgText({ title: '', mark: false, summary: false, view: view, mapW: 720, mapH: 460, minW: 600, nameMax: 34, dotR: 2.2, dotW: 1.2, endR: 4.5 }); return x.text; } };
+               present: lastLand && lastLand.present, elev: lastElev, svg: function (view, layer) { var x = exportSvgText({ layer: layer || 'land', title: '', mark: false, summary: false, view: view, mapW: 720, mapH: 460, minW: 600, nameMax: 34, dotR: 2.2, dotW: 1.2, endR: 4.5 }); return x.text; } };
     },
     // The map under the route and the borders of the locator, before a word is written.
     prepare: function (input) { return TLRReportMap.prepare(input); }
@@ -1747,6 +1899,7 @@
     if (src.kind === 'qs') { run(); return; }
     if (kept && kept.key === key && kept.engine === ENGINE && kept.out) {
       out = kept.out; solvedKey = key; lastP = p;
+      if (kept.elev && Towers.ok(out)) setElev(Towers.unpack(kept.elev));
       showResults(); fitEnds();
     }
     updateStale();

@@ -55,7 +55,7 @@
   "applicationCategory": "EngineeringApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-12",
+  "dateModified": "2026-12-31",
   "screenshot": "https://tool.adjiebrotots.com/og/transmission-line-router.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -67,6 +67,7 @@
     "A cost a metre for each land type from the construction cost, a build factor, the land price and the easement width, or the land type avoided",
     "Least-cost path search on a raster with an 8, 16 or 32 move neighbourhood, after pyorps",
     "The route straightened to the fewest angle points that pay for themselves",
+    "Towers placed along the route on request: the cheapest sites and heights that keep the conductor's clearance and each tower's wind and weight spans, with a ground profile, a tower schedule and an elevation map",
     "Live progress through every stage, with the search front drawn on the map",
     "Route length, cost, angle points and length through each land type; GeoJSON, KML and CSV downloads"
   ],
@@ -130,7 +131,7 @@
       "name": "Can I use the route for a real line?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "As a first corridor, yes: download it as GeoJSON or KML, with the ground's height at each angle point, and take it into your GIS. The router reads slope and the bare rock, scree and sand that OpenStreetMap maps, but it does not place towers, check conductor clearance or price crossings of other lines. A route is only as good as the land prices and the map under it."
+        "text": "As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. Towers are placed only with Also optimise tower placement ticked on the Towers tab. The tool then finds the cheapest sites and heights that keep the conductor clear of the ground. The elevation is about 30 m a pixel, which suits tower counts and cost, not final tower heights. Crossings of other lines are not priced or checked. A route is only as good as the land prices and the map under it."
       }
     }
   ]
@@ -191,6 +192,7 @@
     <button class="ctrl-tab active" type="button" data-tab="route"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="6" r="2"/><path d="M7.3 17 11 12l3 2 3.2-6.3"/></svg><span>Route</span></button>
     <button class="ctrl-tab" type="button" data-tab="land"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 19.5h19"/><path d="M3.5 19.5 9.5 8.5l3.7 6.3 2.3-3.3 5 8"/><path d="M8 12.2l1.5 1.3 1.6-1.4"/></svg><span>Land</span></button>
     <button class="ctrl-tab" type="button" data-tab="costs"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="2.7"/><path d="M5 6.5v5c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7v-5"/><path d="M5 11.5v5c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7v-5"/></svg><span>Costs</span></button>
+    <button class="ctrl-tab" type="button" data-tab="towers"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 7.5 21.5M12 2.5l4.5 19M5 7.5h14M6.5 11.5h11"/><path d="M9.3 14l5.8 4M14.7 14l-5.8 4"/></svg><span>Towers</span></button>
   </div>
 
   <!-- ── Route: where it runs, and how finely it is searched ── -->
@@ -357,6 +359,156 @@
       </div>
     </div>
   </div>
+  <!-- ── Towers: whether they are placed, and with what ── -->
+  <div class="ctrl-panel" id="tab-towers">
+    <label class="tw-check"><input type="checkbox" id="towersOn"/><span>Also optimise tower placement</span></label>
+    <div class="tw-fields" id="towerFields" hidden>
+      <p class="field-sub tw-family">Planning defaults for one 132 kV family of towers. Yours will differ.</p>
+      <div class="field-group" id="twClearGroup">
+        <div class="group-title">Clearance</div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Over the ground <i class="tip-icon" data-tip="From the conductor at its hottest down to the ground.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twClear" type="number" inputmode="decimal" min="3" max="30" step="0.1" value="7.5"/><span class="suffix">m</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Margin <i class="tip-icon" data-tip="Added to the clearance for the error in 30 m elevation data.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twMargin" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="4"/><span class="suffix">m</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="twWireGroup">
+        <div class="group-title">Conductor</div>
+        <div class="field-row">
+          <div class="field-label">Type</div>
+          <select class="sel-input" id="twWire" data-no-persist aria-label="Conductor type">
+            <option value="drake" selected>ACSR Drake</option>
+            <option value="own">Your own</option>
+          </select>
+        </div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Weight <i class="tip-icon" data-tip="Of a metre of conductor, without ice or wind.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twWeight" type="number" inputmode="decimal" min="1" max="100" step="0.01" value="15.97"/><span class="suffix">N/m</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Area <i class="tip-icon" data-tip="The whole cross-section, steel core included.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twArea" type="number" inputmode="decimal" min="20" max="2500" step="0.1" value="468.6"/><span class="suffix">mm²</span></div>
+          </div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Modulus <i class="tip-icon" data-tip="Final modulus of elasticity of the whole conductor.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twModulus" type="number" inputmode="decimal" min="30" max="220" step="0.1" value="69.6"/><span class="suffix">GPa</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Expansion <i class="tip-icon" data-tip="Linear thermal expansion of the whole conductor.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twExpansion" type="number" inputmode="decimal" min="5" max="30" step="0.1" value="18.8"/><span class="suffix">10⁻⁶/°C</span></div>
+          </div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Strength <i class="tip-icon" data-tip="Rated breaking strength.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twStrength" type="number" inputmode="decimal" min="5" max="1000" step="0.1" value="140.1"/><span class="suffix">kN</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Everyday tension <i class="tip-icon" data-tip="Share of the strength the conductor is strung to, at 15 °C.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twEveryday" type="number" inputmode="decimal" min="5" max="40" step="1" value="20"/><span class="suffix">%</span></div>
+          </div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Hottest <i class="tip-icon" data-tip="Sets the sag, so the clearance.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twHot" type="number" inputmode="decimal" min="20" max="250" step="1" value="75"/><span class="suffix">°C</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Coldest <i class="tip-icon" data-tip="Sets the uplift on a tower in a dip.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twCold" type="number" inputmode="decimal" min="-60" max="15" step="1" value="0"/><span class="suffix">°C</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="twSpanGroup">
+        <div class="group-title">Spans</div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Shortest <i class="tip-icon" data-tip="Two angle points closer than this cannot both carry a tower.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twSpanMin" type="number" inputmode="decimal" min="20" max="1000" step="10" value="100"/><span class="suffix">m</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Longest</div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twSpanMax" type="number" inputmode="decimal" min="60" max="1500" step="10" value="500"/><span class="suffix">m</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="twStraightGroup">
+        <div class="group-title">Straight tower</div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">Longest wind span <i class="tip-icon" data-tip="Half the two spans beside the tower, added: the wind on that much wire.">?</i></span></div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="twWindS" type="number" inputmode="decimal" min="50" max="1500" step="1" value="352"/><span class="suffix">m</span></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Weight span, least <i class="tip-icon" data-tip="The length of wire the tower holds up, between the low points of its two spans.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twWtMinS" type="number" inputmode="decimal" min="-1000" max="2000" step="10" value="100"/><span class="suffix">m</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Weight span, most</div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twWtMaxS" type="number" inputmode="decimal" min="0" max="3000" step="10" value="500"/><span class="suffix">m</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="twTensionGroup">
+        <div class="group-title">Angle or tension tower</div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">Longest wind span <i class="tip-icon" data-tip="A straight tower over its own limits becomes a tension tower where these allow it.">?</i></span></div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="twWindT" type="number" inputmode="decimal" min="50" max="1500" step="1" value="352"/><span class="suffix">m</span></div>
+        </div>
+        <div class="field-cols">
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Weight span, least <i class="tip-icon" data-tip="Below zero, the wires pull the tower up.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twWtMinT" type="number" inputmode="decimal" min="-3000" max="2000" step="10" value="-200"/><span class="suffix">m</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Weight span, most</div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twWtMaxT" type="number" inputmode="decimal" min="0" max="5000" step="10" value="600"/><span class="suffix">m</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="twHeightGroup">
+        <div class="group-title">Lowest conductor at the tower</div>
+        <div class="field-cols is-3">
+          <div class="field-row">
+            <div class="field-label">Shortest</div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twHMin" type="number" inputmode="decimal" min="5" max="80" step="0.5" value="12"/><span class="suffix">m</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">Tallest</div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twHMax" type="number" inputmode="decimal" min="5" max="120" step="0.5" value="39"/><span class="suffix">m</span></div>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span class="tip-wrap">Step <i class="tip-icon" data-tip="At most 16 heights are tried; a finer step is widened to fit.">?</i></span></div>
+            <div class="affix-wrap"><input class="affix-input has-suffix" id="twHStep" type="number" inputmode="decimal" min="0.5" max="20" step="0.5" value="3"/><span class="suffix">m</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="field-group" id="twCostGroup">
+        <div class="group-title">Tower cost</div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">Straight tower, 24 m <i class="tip-icon" data-tip="Part of the construction cost, never added to it. Its land and slope factors multiply it. Angle towers add the Cost of an angle point.">?</i></span></div>
+          <div class="affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input" id="twCost" type="text" inputmode="decimal" data-min="0" data-max="1000000000000" value="66,500" autocomplete="off"/></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">Each metre of height <i class="tip-icon" data-tip="Added to or taken off that cost for each metre over or under 24 m.">?</i></span></div>
+          <div class="affix-wrap"><input class="affix-input has-suffix" id="twCostPct" type="number" inputmode="decimal" min="0" max="20" step="0.01" value="1.76"/><span class="suffix">%</span></div>
+        </div>
+        <div class="field-row">
+          <div class="field-label"><span class="tip-wrap">Wires over avoided land <i class="tip-icon" data-tip="Used only when no towers on the route keep every limit: the wires may then cross avoided land at this price.">?</i></span></div>
+          <div class="affix-wrap"><span class="prefix cur-sym">$</span><input class="affix-input has-suffix" id="twAvoidWire" type="text" inputmode="decimal" data-min="0" data-max="1000000000000" value="20,000" autocomplete="off"/><span class="suffix">/m</span></div>
+        </div>
+        <div class="field-sub" id="twNote"></div>
+      </div>
+    </div>
+  </div>
   </div><!-- /ctrl-scroll -->
   <div class="btn-row">
     <p class="stale-note" id="staleNote" role="status">Press Find route to search.</p>
@@ -372,6 +524,7 @@
       <div class="map-tools">
         <label class="map-toggle"><input type="checkbox" id="showLand" checked data-no-persist/><span>Land</span></label>
         <label class="map-toggle"><input type="checkbox" id="showFront" data-no-persist/><span>Searched</span></label>
+        <label class="map-toggle" id="showElevWrap" hidden><input type="checkbox" id="showElev" checked data-no-persist/><span>Elevation</span></label>
         <div class="btn-cluster">
           <button class="btn-secondary btn-sm" id="svgBtn" type="button" title="Download the route map as SVG" disabled>⬇ SVG</button>
           <button class="btn-secondary btn-sm" id="pngBtn" type="button" title="Download the route map as PNG" disabled>⬇ PNG</button>
@@ -403,6 +556,7 @@
           <li data-stage="raster"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Cost grid</span><span class="run-detail"></span></li>
           <li data-stage="search"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Least-cost search</span><span class="run-detail"></span></li>
           <li data-stage="straight"><span class="run-mark" aria-hidden="true"></span><span class="run-name">Angle points</span><span class="run-detail"></span></li>
+          <li data-stage="towers" hidden><span class="run-mark" aria-hidden="true"></span><span class="run-name">Towers</span><span class="run-detail"></span></li>
         </ol>
         <div class="run-bar" aria-hidden="true"><span id="runBar"></span></div>
         <p class="run-msg" id="runMsg" hidden></p>
@@ -431,6 +585,55 @@
       <div class="value" id="mAng">–</div>
       <div class="sub" id="mAngSub"></div>
     </div>
+  </section>
+
+  <!-- With the towers: the figures, the profile and the schedule (script.js, renderTowers) -->
+  <section class="metrics tower-metrics" id="towerMetrics" hidden>
+    <div class="metric card">
+      <div class="label">Towers</div>
+      <div class="value" id="mTow">–</div>
+      <div class="sub" id="mTowSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label">Average span</div>
+      <div class="value" id="mSpan">–</div>
+      <div class="sub" id="mSpanSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label"><span class="tip-wrap">Tallest tower <i class="tip-icon" data-tip="The height of its lowest conductor, not of its top.">?</i></span></div>
+      <div class="value" id="mTall">–</div>
+      <div class="sub" id="mTallSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label">Lowest clearance</div>
+      <div class="value" id="mClear">–</div>
+      <div class="sub" id="mClearSub"></div>
+    </div>
+    <div class="metric card">
+      <div class="label">Cost of the towers</div>
+      <div class="value" id="mTowCost">–</div>
+      <div class="sub" id="mTowCostSub"></div>
+    </div>
+  </section>
+
+  <section class="detail-section card" id="profileCard" hidden>
+    <div class="detail-head">
+      <h2>Elevation profile</h2>
+    </div>
+    <p class="prof-read" id="profRead" aria-live="polite" data-no-abbr></p>
+    <div class="prof-box" id="profBox" data-no-abbr></div>
+    <div class="prof-key" id="profKey" data-no-abbr></div>
+  </section>
+
+  <section class="detail-section card" id="scheduleCard" hidden>
+    <div class="detail-head">
+      <h2>Tower schedule</h2>
+      <div class="btn-cluster">
+        <button class="btn-secondary btn-sm" id="towerCsvBtn" type="button" title="Download the tower schedule as CSV">⬇ CSV</button>
+      </div>
+    </div>
+    <p class="unit-note" id="schedUnits"></p>
+    <div id="schedWrap" data-no-abbr></div>
   </section>
 
   <section class="detail-section card" id="tableCard">
@@ -480,7 +683,7 @@
       </div>
       <div class="faq-item">
         <h3>Can I use the route for a real line?</h3>
-        <p>As a first corridor, yes: download it as GeoJSON or KML, with the ground's height at each angle point, and take it into your GIS. The router reads slope and the bare rock, scree and sand that OpenStreetMap maps, but it does not place towers, check conductor clearance or price crossings of other lines. A route is only as good as the land prices and the map under it.</p>
+        <p>As a first corridor, yes: download it as GeoJSON or KML and take it into your GIS. Towers are placed only with Also optimise tower placement ticked on the Towers tab. The tool then finds the cheapest sites and heights that keep the conductor clear of the ground. The elevation is about 30 m a pixel, which suits tower counts and cost, not final tower heights. Crossings of other lines are not priced or checked. A route is only as good as the land prices and the map under it.</p>
       </div>
     </div>
   </section>
@@ -491,7 +694,7 @@
 <footer class="page-footer">
   <section class="page-footer-info">
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-12">12 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-31">31 December 2026</time></span></p>
     <p>
       The routing method follows <a href="https://github.com/marhofmann/pyorps" target="_blank" rel="noopener">pyorps</a> (MIT licence), written again in JavaScript. Land use and place search from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL), through Overpass, <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> and Nominatim. Map drawn with <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>.
     </p>
@@ -515,6 +718,8 @@
 <script src="../shared.js?v=20261225"></script>
 <script src="abbr.js"></script>
 <script src="tlr-core.js"></script>
+<script src="tlr-towers.js"></script>
+<script src="towers.js"></script>
 <script src="areamap.js"></script>
 <script src="../report/button.js?v=20261225"></script>
 <script src="script.js"></script>

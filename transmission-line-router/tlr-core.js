@@ -1442,11 +1442,13 @@
   /* The sections of a long line searched in detail, one after another, each starting where
      the last one ended. hooks.section(i, n) runs before each; hooks is passed on to route.
      hooks.memo (an object, optional) keeps each section's result by its ends, so a second try
-     that keeps a section searches it once. Returns { found, out (joined), parts } or, where a
+     that keeps a section searches it once. hooks.keep(r), given route's whole answer, says what
+     to keep of a section's grid (the towers read it), returned as kept, one a section.
+     Returns { found, out (joined), parts, kept } or, where a
      section has no route, { found: false, section: i, out: that section's out }. */
   function routeSections(p, secs, feats, mask, hooks) {
     hooks = hooks || {};
-    var parts = [], at = p.start, n = secs.length;
+    var parts = [], kept = [], at = p.start, n = secs.length;
     for (var i = 0; i < n; i++) {
       var q = {};
       for (var k in p) q[k] = p[k];
@@ -1459,16 +1461,17 @@
         var h = {};
         for (k in hooks) h[k] = hooks[k];
         h.mask = mask;
-        r = { out: route(q, feats, h, null).out };
+        var full = route(q, feats, h, null);
+        r = { out: full.out, kept: hooks.keep && full.out.found ? hooks.keep(full) : null };
         if (mkey) hooks.memo[mkey] = r;
       }
       if (!r.out.found) return { found: false, section: i, sections: n, out: r.out, parts: parts };
-      parts.push(r.out);
+      parts.push(r.out); kept.push(r.kept);
       at = r.out.ends[1];
     }
     var o = joinRoutes(parts, p.bendCost);
     o.sections = parts.map(function (q) { return { length: q.length, cell: q.grid.cell, cells: q.grid.inside, ms: q.ms.total }; });
-    return { found: true, out: o, parts: parts };
+    return { found: true, out: o, parts: parts, kept: kept };
   }
 
   /* ── One whole run, for the worker and the audit ───────────────────────────

@@ -14,7 +14,10 @@ times a factor (and times a terrain factor on rolling, hilly and mountainous gro
 times the easement width, some land and ground that is too steep are avoided (crossed only where
 nothing goes round it, drawn red on the map and priced as built), and every angle point costs extra.
 It gives the route's length, cost, angle points and a cost breakdown by land type (construction,
-slope, easement and angle points) against the straight line.
+slope, easement and angle points) against the straight line. With towersOn it also places the
+towers: the cheapest sites and heights that keep the conductor's clearance over the ground and each
+tower's wind and weight spans, with the tower count by type, the spans, the lowest clearance, a
+profile, a tower schedule and any limit no line could keep.
 
 HOW TO HELP YOUR USER WITH THIS TOOL
 This is reference material for an AI assistant whose user has asked it to use this tool. It
@@ -84,8 +87,10 @@ Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET
 Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the
 clearance. Bunbury and Hunter Valley keep the page's costs in dollars; West Java is in rupiah
 (currency Rp), every cost and land price the page's default times 16,000: a building cost of
-Rp16,000,000,000 a km and an angle point of Rp1,600,000,000. Send the user's own costs after qs when
-they give them.
+Rp16,000,000,000 a km and an angle point of Rp1,600,000,000 (twCost and twAvoidWire too:
+Rp1,064,000,000 and Rp320,000,000). With any other pair of ends in rupiah, send twCost and
+twAvoidWire in rupiah as well when towersOn is true. Send the user's own costs after qs when they
+give them.
 Use one only when the user asks about that place or wants an example; otherwise leave qs out and
 send start, finish and the user's costs. Ends inside a Quick Start's area use its baked data;
 anywhere else the tool downloads the land use from OpenStreetMap, which takes from a few seconds to
@@ -94,7 +99,7 @@ qs takes one of: bunbury, hunter, java.
 
 FIELDS (key: label on the page)
 Most important: start, finish, buildCost, row, bendCost, corridor, clearance, approach, slope,
-maxSlope, currency.
+maxSlope, currency, towersOn.
 
 [Route: Ends]
 start: AStart  (most important)
@@ -393,6 +398,141 @@ bendCost: Cost of an angle point  (most important)
   currency. 50,000 to 300,000 US dollars is typical; it decides how many bends the route keeps.
   Tip on the page: What an angle tower costs over a straight-line tower. The route keeps a bend only
   where it saves more than this.
+
+[Towers]
+towersOn: Also optimise tower placement  (most important)
+  Checkbox: true or false. Default false.
+  Also optimise tower placement, false by default. true places a tower at both ends, at every angle
+  point and wherever else the line needs one, moves angle points where the line with its towers
+  comes out cheaper, and splits the cost into wires, easement and towers (buildCost already includes
+  the towers). Set it when the user asks how many towers, how tall, what spans or what clearance.
+  The ground's height comes from elevation of about 30 m a pixel, even with slope off: say that it
+  suits tower counts and cost, not final tower heights. The tw fields below count only while it is
+  true; their defaults are planning figures for one 132 kV family with ACSR Drake conductor, so
+  change them for another voltage or conductor, or say that they were kept.
+
+[Towers: Clearance]
+twClear: Over the ground
+  Number (m after it). 3 to 30, step 0.1. Default 7.5.
+  The clearance the conductor must keep over the ground at its hottest, in metres. 7.5 by default
+  for 132 kV; a higher voltage needs more. Use the user's own standard where they name it.
+  Tip on the page: From the conductor at its hottest down to the ground.
+twMargin: Margin
+  Number (m after it). 0 to 20, step 0.5. Default 4.
+  Metres added to twClear for the error in the elevation data, 4 by default. Lower it only where the
+  user has better ground data.
+  Tip on the page: Added to the clearance for the error in 30 m elevation data.
+
+[Towers: Conductor]
+twWeight: Weight
+  Number (N/m after it). 1 to 100, step 0.01. Default 15.97.
+  The weight of a metre of conductor in N/m, 15.97 by default (ACSR Drake). Multiply kg/m by 9.81.
+  twWeight, twArea, twModulus, twExpansion and twStrength describe one conductor: change them
+  together.
+  Tip on the page: Of a metre of conductor, without ice or wind.
+twArea: Area
+  Number (mm² after it). 20 to 2,500, step 0.1. Default 468.6.
+  The conductor's whole cross-section in mm², steel core included, 468.6 by default.
+  Tip on the page: The whole cross-section, steel core included.
+twModulus: Modulus
+  Number (GPa after it). 30 to 220, step 0.1. Default 69.6.
+  The conductor's final modulus of elasticity in GPa, 69.6 by default.
+  Tip on the page: Final modulus of elasticity of the whole conductor.
+twExpansion: Expansion
+  Number (10⁻⁶/°C after it). 5 to 30, step 0.1. Default 18.8.
+  The conductor's linear thermal expansion in millionths per °C, 18.8 by default.
+  Tip on the page: Linear thermal expansion of the whole conductor.
+twStrength: Strength
+  Number (kN after it). 5 to 1,000, step 0.1. Default 140.1.
+  The conductor's rated breaking strength in kN, 140.1 by default.
+  Tip on the page: Rated breaking strength.
+twEveryday: Everyday tension
+  Number (% after it). 5 to 40, step 1. Default 20.
+  The everyday tension at 15 °C, in percent of twStrength, 20 by default.
+  Tip on the page: Share of the strength the conductor is strung to, at 15 °C.
+twHot: Hottest
+  Number (°C after it). 20 to 250, step 1. Default 75.
+  The hottest the conductor gets in °C, which sets the sag, 75 by default: the line's design
+  temperature.
+  Tip on the page: Sets the sag, so the clearance.
+twCold: Coldest
+  Number (°C after it). -60 to 15, step 1. Default 0.
+  The coldest the conductor gets in °C, 0 by default. It sets the uplift on a tower in a dip.
+  Tip on the page: Sets the uplift on a tower in a dip.
+
+[Towers: Spans]
+twSpanMin: Shortest
+  Number (m after it). 20 to 1,000, step 10. Default 100.
+  The shortest span allowed in metres, 100 by default.
+  Tip on the page: Two angle points closer than this cannot both carry a tower.
+twSpanMax: Longest
+  Number (m after it). 60 to 1,500, step 10. Default 500.
+  The longest span allowed in metres, 500 by default.
+
+[Towers: Straight tower]
+twWindS: Longest wind span
+  Number (m after it). 50 to 1,500, step 1. Default 352.
+  The longest wind span of a straight tower in metres (half the two spans beside it, added), 352 by
+  default.
+  Tip on the page: Half the two spans beside the tower, added: the wind on that much wire.
+twWtMinS: Weight span, least
+  Number (m after it). -1,000 to 2000, step 10. Default 100.
+  The least weight span of a straight tower in metres, 100 by default.
+  Tip on the page: The length of wire the tower holds up, between the low points of its two spans.
+twWtMaxS: Weight span, most
+  Number (m after it). 0 to 3,000, step 10. Default 500.
+  The most weight span of a straight tower in metres, 500 by default.
+
+[Towers: Angle or tension tower]
+twWindT: Longest wind span
+  Number (m after it). 50 to 1,500, step 1. Default 352.
+  The longest wind span of an angle or tension tower in metres, 352 by default.
+  Tip on the page: A straight tower over its own limits becomes a tension tower where these allow
+  it.
+twWtMinT: Weight span, least
+  Number (m after it). -3,000 to 2000, step 10. Default -200.
+  The least weight span of an angle or tension tower in metres, -200 by default. Below zero the
+  wires pull the tower up.
+  Tip on the page: Below zero, the wires pull the tower up.
+twWtMaxT: Weight span, most
+  Number (m after it). 0 to 5,000, step 10. Default 600.
+  The most weight span of an angle or tension tower in metres, 600 by default.
+
+[Towers: Lowest conductor at the tower]
+twHMin: Shortest
+  Number (m after it). 5 to 80, step 0.5. Default 12.
+  The lowest the conductor may be held at a tower, in metres above the ground, 12 by default.
+  twHMin, twHMax and twHStep give the tower heights tried, measured to the lowest conductor, not to
+  the top of the tower.
+twHMax: Tallest
+  Number (m after it). 5 to 120, step 0.5. Default 39.
+  The highest the lowest conductor may be held at a tower in metres, 39 by default.
+twHStep: Step
+  Number (m after it). 0.5 to 20, step 0.5. Default 3.
+  The step between those heights in metres, 3 by default. At most 16 heights are tried.
+  Tip on the page: At most 16 heights are tried; a finer step is widened to fit.
+
+[Towers: Tower cost]
+twCost: Straight tower, 24 m
+  Number ($ before it). 0 to 1,000,000,000,000. Default 66,500.
+  The cost of a straight tower whose lowest conductor is 24 m up, in the chosen currency, 66,500 by
+  default. It is part of buildCost, not on top of it, so keep it in proportion when buildCost
+  changes. An angle or tension tower costs bendCost more. It is multiplied by the land and slope
+  factors of the tower's site.
+  Tip on the page: Part of the construction cost, never added to it. Its land and slope factors
+  multiply it. Angle towers add the Cost of an angle point.
+twCostPct: Each metre of height
+  Number (% after it). 0 to 20, step 0.01. Default 1.76.
+  What each metre of height over or under 24 m adds to or takes off twCost, in percent, 1.76 by
+  default.
+  Tip on the page: Added to or taken off that cost for each metre over or under 24 m.
+twAvoidWire: Wires over avoided land
+  Number ($ before it, /m after it). 0 to 1,000,000,000,000. Default 20,000.
+  The price of a metre of wires passing over avoided land, in the chosen currency, 20,000 by
+  default. It is used only when no towers on the first route keep every limit; towers never stand on
+  that land.
+  Tip on the page: Used only when no towers on the route keep every limit: the wires may then cross
+  avoided land at this price.
 
 JSON
 `json=<land>` gives the route land types of the user's own, each drawn as areas on the map, in place of any the page had. Use it only when the user names an area that OpenStreetMap does not show as it should be priced or avoided: a mine lease, a farm whose owner refuses an easement, a planned housing estate, a corridor already bought. Where an area lies it takes the place of whatever the map shows under it (land, roads and buildings alike) at its own factor and price; where two overlap, the later one in the list wins. The reader can see each area on the map and change it with the pencil beside its row on the Land tab.

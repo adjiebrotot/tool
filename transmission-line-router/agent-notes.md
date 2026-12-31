@@ -15,7 +15,7 @@ link opens (the press of Find route), unless run=0.
 
 ## Decides
 
-The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use and the slope of the ground: each land type costs its building cost times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price times the easement width, some land and ground that is too steep are avoided (crossed only where nothing goes round it, drawn red on the map and priced as built), and every angle point costs extra. It gives the route's length, cost, angle points and a cost breakdown by land type (construction, slope, easement and angle points) against the straight line.
+The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use and the slope of the ground: each land type costs its building cost times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price times the easement width, some land and ground that is too steep are avoided (crossed only where nothing goes round it, drawn red on the map and priced as built), and every angle point costs extra. It gives the route's length, cost, angle points and a cost breakdown by land type (construction, slope, easement and angle points) against the straight line. With towersOn it also places the towers: the cheapest sites and heights that keep the conductor's clearance over the ground and each tower's wind and weight spans, with the tower count by type, the spans, the lowest clearance, a profile, a tower schedule and any limit no line could keep.
 
 ## Most important
 
@@ -30,6 +30,7 @@ The least-cost route for a new overhead power line between two points (usually t
 - slope
 - maxSlope
 - currency
+- towersOn
 
 ## Fields
 
@@ -57,12 +58,37 @@ The least-cost route for a new overhead power line between two points (usually t
 - prc_open: The price of land a square metre on open land, in the chosen currency; the same for every land key (prc_crop, prc_forest ...). The defaults are placeholders that rank the land; set the user's own land prices where they give them, as the price of the easement (often a share of the freehold value).
 - avd_open: Whether the route avoids open land (true or false); the same for every land key. By default residential, special, protected and building are avoided (true) and every other land is not. Avoided land is crossed at its own cost inside the approach zone; elsewhere only where nothing in the corridor goes round it, drawn red on the map; the estimated cost prices it as built.
 - clr_open: The margin kept round open land while it is avoided, in metres (0 to 500, 0 by default: none); the same for every land key but building, whose clearance is the clearance field (clr_forest, clr_railway, clr_water ...). The strip within this distance of the land's edge is avoided like the land itself. It counts only with avd_<land>=true: land that is not avoided keeps no clearance (the page shows the field only on an avoided row), so send both. Set one only where the user asks for a margin (50 m from a nature reserve, 30 m from a railway).
+- towersOn: Also optimise tower placement, false by default. true places a tower at both ends, at every angle point and wherever else the line needs one, moves angle points where the line with its towers comes out cheaper, and splits the cost into wires, easement and towers (buildCost already includes the towers). Set it when the user asks how many towers, how tall, what spans or what clearance. The ground's height comes from elevation of about 30 m a pixel, even with slope off: say that it suits tower counts and cost, not final tower heights. The tw fields below count only while it is true; their defaults are planning figures for one 132 kV family with ACSR Drake conductor, so change them for another voltage or conductor, or say that they were kept.
+- twClear: The clearance the conductor must keep over the ground at its hottest, in metres. 7.5 by default for 132 kV; a higher voltage needs more. Use the user's own standard where they name it.
+- twMargin: Metres added to twClear for the error in the elevation data, 4 by default. Lower it only where the user has better ground data.
+- twWeight: The weight of a metre of conductor in N/m, 15.97 by default (ACSR Drake). Multiply kg/m by 9.81. twWeight, twArea, twModulus, twExpansion and twStrength describe one conductor: change them together.
+- twArea: The conductor's whole cross-section in mm², steel core included, 468.6 by default.
+- twModulus: The conductor's final modulus of elasticity in GPa, 69.6 by default.
+- twExpansion: The conductor's linear thermal expansion in millionths per °C, 18.8 by default.
+- twStrength: The conductor's rated breaking strength in kN, 140.1 by default.
+- twEveryday: The everyday tension at 15 °C, in percent of twStrength, 20 by default.
+- twHot: The hottest the conductor gets in °C, which sets the sag, 75 by default: the line's design temperature.
+- twCold: The coldest the conductor gets in °C, 0 by default. It sets the uplift on a tower in a dip.
+- twSpanMin: The shortest span allowed in metres, 100 by default.
+- twSpanMax: The longest span allowed in metres, 500 by default.
+- twWindS: The longest wind span of a straight tower in metres (half the two spans beside it, added), 352 by default.
+- twWtMinS: The least weight span of a straight tower in metres, 100 by default.
+- twWtMaxS: The most weight span of a straight tower in metres, 500 by default.
+- twWindT: The longest wind span of an angle or tension tower in metres, 352 by default.
+- twWtMinT: The least weight span of an angle or tension tower in metres, -200 by default. Below zero the wires pull the tower up.
+- twWtMaxT: The most weight span of an angle or tension tower in metres, 600 by default.
+- twHMin: The lowest the conductor may be held at a tower, in metres above the ground, 12 by default. twHMin, twHMax and twHStep give the tower heights tried, measured to the lowest conductor, not to the top of the tower.
+- twHMax: The highest the lowest conductor may be held at a tower in metres, 39 by default.
+- twHStep: The step between those heights in metres, 3 by default. At most 16 heights are tried.
+- twCost: The cost of a straight tower whose lowest conductor is 24 m up, in the chosen currency, 66,500 by default. It is part of buildCost, not on top of it, so keep it in proportion when buildCost changes. An angle or tension tower costs bendCost more. It is multiplied by the land and slope factors of the tower's site.
+- twCostPct: What each metre of height over or under 24 m adds to or takes off twCost, in percent, 1.76 by default.
+- twAvoidWire: The price of a metre of wires passing over avoided land, in the chosen currency, 20,000 by default. It is used only when no towers on the first route keep every limit; towers never stand on that land.
 
 ## Hide
 
 ## Quick Starts
 
-Three real pairs of substations, each with its own baked map data so it solves without a download: Bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km), Hunter Valley (Bayswater Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the clearance. Bunbury and Hunter Valley keep the page's costs in dollars; West Java is in rupiah (currency Rp), every cost and land price the page's default times 16,000: a building cost of Rp16,000,000,000 a km and an angle point of Rp1,600,000,000. Send the user's own costs after qs when they give them.
+Three real pairs of substations, each with its own baked map data so it solves without a download: Bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km), Hunter Valley (Bayswater Substation to Singleton substation, New South Wales, 19 km) and West Java (GITET Saguling to Gardu Induk Padalarang Baru, 15 km). Each sets the ends, the corridor, the approach zone and the clearance. Bunbury and Hunter Valley keep the page's costs in dollars; West Java is in rupiah (currency Rp), every cost and land price the page's default times 16,000: a building cost of Rp16,000,000,000 a km and an angle point of Rp1,600,000,000 (twCost and twAvoidWire too: Rp1,064,000,000 and Rp320,000,000). With any other pair of ends in rupiah, send twCost and twAvoidWire in rupiah as well when towersOn is true. Send the user's own costs after qs when they give them.
 
 Use one only when the user asks about that place or wants an example; otherwise leave qs out and send start, finish and the user's costs. Ends inside a Quick Start's area use its baked data; anywhere else the tool downloads the land use from OpenStreetMap, which takes from a few seconds to a minute or two for a long line.
 

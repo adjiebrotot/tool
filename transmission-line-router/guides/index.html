@@ -177,7 +177,7 @@
         <ol class="gd-key">
           <li data-b="1">
             <h3>Inputs</h3>
-            <p>Quick Start, save and open, then three tabs: Route for the ends and the search, Land for the slope and the land types, Costs for the line's own prices. Find route sits at the bottom.</p>
+            <p>Quick Start, save and open, then four tabs: Route for the ends and the search, Land for the slope and the land types, Costs for the line's own prices, Towers to place the towers as well. Find route sits at the bottom.</p>
           </li>
           <li data-b="2">
             <h3>Map</h3>
@@ -432,6 +432,28 @@
       </ul>
     </section>
 
+    <!-- Towers -->
+    <section class="gd-sec card" id="m-towers" aria-labelledby="m-towers-h">
+      <h2 id="m-towers-h">From the route to its towers</h2>
+      <p class="gd-sub">With Also optimise tower placement ticked on the Towers tab, the straightened route becomes a line with towers on it.</p>
+      <ul class="gd-facts">
+        <li>The ground is read along the route and a tower may stand every 20 m, at any of the heights allowed. Outside the approach zones none stands on water, a road, a railway, a building, avoided land or ground that is too steep. Both ends and every angle point must carry one.</li>
+        <li>At its hottest the conductor has to clear the ground by the clearance and the margin, all along the span. A tower's wind span is half the two spans beside it, added; its weight span is the wire between their low points. A straight tower over either limit becomes a tension tower, at the cost of an angle point.</li>
+        <li>An exact dynamic programme keeps the sites and heights with the lowest total. Angle points are then moved, merged or dropped where the line with its towers comes out cheaper.</li>
+        <li>Where a limit still cannot be kept, the route and its towers are searched again together on points about 30 m apart. The wires may then pass over avoided land at a price of their own, and no tower stands on it. A limit that no line keeps is listed with the result.</li>
+        <li>Building cost already includes the towers, so it is split and never added to: the wires keep what is left after the cheapest towers on flat open ground.</li>
+      </ul>
+      <div class="gd-table-wrap"><table class="gd-table gd-cards">
+        <thead><tr><th scope="col">Quick Start</th><th scope="col">Route alone</th><th scope="col">With towers</th><th scope="col">Towers</th><th scope="col">Average span</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Bunbury</th><td data-l="Route alone">$27.67M</td><td data-l="With towers">$27.48M</td><td data-l="Towers">76</td><td data-l="Average span">321 m</td></tr>
+          <tr><th scope="row">Hunter Valley</th><td data-l="Route alone">$23.48M</td><td data-l="With towers">$23.31M</td><td data-l="Towers">64</td><td data-l="Average span">322 m</td></tr>
+          <tr><th scope="row">West Java</th><td data-l="Route alone">Rp472.7B</td><td data-l="With towers">Rp427.3B</td><td data-l="Towers">55</td><td data-l="Average span">298 m</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-note">West Java is the one searched again: the route alone turns 43 times on steep ground, too often for its towers. 40 m of the new line's wires pass over buildings the first route went round.</p>
+    </section>
+
     <!-- Worked example -->
     <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
       <h2 id="worked-h">Worked example: Bunbury</h2>
@@ -526,11 +548,11 @@
     <!-- Limits -->
     <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
       <h2 id="limits-h">What it leaves out</h2>
-      <p class="gd-sub">A first route for a corridor study, from land use alone. The design that follows adds the ground, the towers and the people.</p>
+      <p class="gd-sub">A first route for a corridor study, from map data alone. The design that follows adds the survey, the final towers and the people.</p>
       <ul class="gd-facts">
         <li>OpenStreetMap is as good as its mappers. A field nobody has mapped is open land, a new estate may be missing, and a mapped wood may since have been cleared. Check the land under the route on recent imagery.</li>
-        <li>Slope is read under every cell, not at each tower, and soil only as the bare rock, scree and sand OpenStreetMap maps. Flood levels and access for cranes are not in the grid.</li>
-        <li>No towers. Spans are as long as the route needs; a real line puts a tower every 300 to 450 m, and the ground clearance under each span is a design check.</li>
+        <li>Slope is read under every cell, and soil only as the bare rock, scree and sand OpenStreetMap maps. Flood levels and access for cranes are not in the grid.</li>
+        <li>Towers stand on the route only with the box on the Towers tab ticked, and on elevation of about 30 m a pixel. That suits their number and their cost. Final heights, foundations and the clearance to other lines' wires need a survey and a design.</li>
         <li>Crossings are not counted. A road or railway crossing costs its own metres, not the permit and the taller towers it needs, and a crossing of another line has no extra cost.</li>
         <li>One price a land type. Land prices vary across a corridor, and a reserve or a village edge may be negotiable where the tool treats it as all or nothing.</li>
         <li>Single-objective. The route is the cheapest by your prices. Visual impact, landowner count and environmental approvals enter only through what you put into a price or Avoid.</li>

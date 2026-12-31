@@ -251,13 +251,18 @@ its own from the run in hand, under A3.
    line. The detour is what keeps the line off nearly 8 km of land to avoid that the straight line would
    have crossed. / It is estimated at about $28 million. Most of that is the line itself, and its 12 angle
    points, the sharpest at 46°, account for the rest of the difference." Then that towers are not placed and
-   that the land comes from map data.
+   that the land comes from map data. With the towers on: how many, how far apart, how many limits are broken, and
+   that 30 m elevation suits their number and cost, not their final heights.
 2. **Methodology.** The cost of a metre (land factor, terrain factor, easement), how the map becomes a
-   grid of costs, the search for the cheapest path, and how the path becomes spans and angle points.
+   grid of costs, the search for the cheapest path, and how the path becomes spans and angle points. With the
+   towers on, how they are placed: clearance, tension and ruling span, wind and weight span, the split of the
+   building cost, and the joint search only when this run needed it.
 3. **Assumptions.** Kept: construction and easement cost, what is avoided and with what clearance, angle
-   point cost, corridor and cell size, land use source, slope factors, towers not placed. Left out: the
+   point cost, corridor and cell size, land use source, slope factors, towers not placed. With the
+   towers on: the elevation, the planning defaults while untouched, where no tower stands, what is left to the design. Left out: the
    cell count, the 16 neighbours and where the land data is stored.
-4. **Input Data.** Ends and corridor · Costs · Land types (factor, price, avoided, gap) · Slope classes.
+4. **Input Data.** Ends and corridor · Costs · Land types (factor, price, avoided, gap) · Slope classes. With
+   the towers on: Towers and conductor.
 5. **Results.**
    - Key figures: cost, route length, avoided land bypassed, angle points.
    - Figure 1, Route map: OpenStreetMap's map of the whole surroundings, with the edge of the search corridor
@@ -271,6 +276,11 @@ its own from the run in hand, under A3.
    - Table 1, Cost breakdown by land: the land with the most length, the land with the most cost, what
      slope adds.
    - Table 2, Slope by ground.
+   - With the towers on, before the costs: count, average span, lowest clearance and cost; the elevation map with the
+     towers; the profile of the line in strips of about fifteen spans, five to a figure, at one scale; every broken limit in a table; the tower schedule in
+     two halves. Past 160 towers the ordinary straight ones are left out and counted. The cost table has Wires and Towers
+     in place of Construction and the angle points.
+   - Without elevation no tower is placed, and the report says why.
    - Any avoided land the route still crosses is stated here and in section 1.
 
 ### 6. Borrowing Capacity Calculator

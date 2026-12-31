@@ -5,10 +5,11 @@
  *   { type: 'front', w, h, px, explored, reach }  the cells searched so far, as a small picture
  *   { type: 'land', w, h, types, off }       the land type under each pixel, and whether it is avoided (1) or too steep (2)
  *   { type: 'first', line }                  a long line's first pass round the sea and parks (latlon)
+ *   { type: 'elev', w, h, z, bounds, min, max }  the ground's height over the corridor, with the towers on
  *   { type: 'done', out } | { type: 'error', message, code }
  * The data and the grid stay here between runs, so a change of price or neighbourhood
  * searches again without fetching or rasterising again. */
-importScripts('tlr-core.js');
+importScripts('tlr-core.js', 'tlr-towers.js');
 
 var MIRRORS = [
   'https://overpass-api.de/api/interpreter',
@@ -144,9 +145,9 @@ async function loadTiles(z, boxes) {
   list.forEach(function (k) { if (demTiles[z + '/' + k]) out.tiles[k] = demTiles[z + '/' + k]; });
   return { dem: out, key: 'z' + z + ':' + list.length + ':' + list[0], fails: fails };
 }
-// The elevation for a run: { dem, key } or { dem: null, why }.
-async function loadDem(p, src, g) {
-  if (p.slope === 'off') return { dem: null };
+// The elevation for a run: { dem, key } or { dem: null, why }. always: with the slope off too.
+async function loadDem(p, src, g, always) {
+  if (p.slope === 'off' && !always) return { dem: null };
   try {
     if (src.kind === 'qs') {
       stage('dem', 0, 'Opening the Quick Start’s elevation');
@@ -168,6 +169,51 @@ async function loadDem(p, src, g) {
     stage('dem', 1, 'Not loaded: flat ground');
     return { dem: null, why: 'failed' };
   }
+}
+
+/* ── The towers (tlr-towers.js), with the box ticked ────────────────────────── */
+function towersOn(p) { return !!(p.towers && p.towers.on); }
+// The ground's height at any point for the towers: function (lat, lon), or null where it did not
+// load. The slope's elevation is as coarse as the grid's cells; towers read the finest there is.
+async function loadGround(p, src, g, boxes, dem) {
+  if (src.kind === 'qs') {
+    if (!dem.dem) dem = await loadDem(p, src, g, true);
+    return dem.dem ? TWR.heights(dem.dem) : null;
+  }
+  var z = TLR.DEM_ZMAX, count = function (zz) { var u = {}; boxes.forEach(function (b) { TLR.demTiles(b, zz).forEach(function (t) { u[t[0] + '/' + t[1]] = 1; }); }); return Object.keys(u).length; };
+  while (z > 5 && count(z) > 500) z--;
+  if (dem.dem && dem.dem.z >= z) return TWR.heights(dem.dem);
+  try {
+    var t = await loadTiles(z, boxes);
+    stage('dem', 1, Math.round(TLR.pixelM((boxes[0][0] + boxes[0][2]) / 2, z)) + ' m a pixel' + (t.fails ? ', ' + t.fails + ' tiles missing' : ''));
+    return TWR.heights(t.dem);
+  } catch (e) {
+    if (!dem.dem) stage('dem', 1, 'Not loaded: no towers');
+    return dem.dem ? TWR.heights(dem.dem) : null;
+  }
+}
+// The router's answer with its towers: out's line and costs become the line's with towers.
+// ground: loadGround's; pieces: the grids the line was found on (TWR.piece); box: what the
+// elevation picture covers.
+function placeTowers(p, out, pieces, ground, feats, box) {
+  if (!ground) { out.towers = { status: 'noground' }; return; }
+  var ctx = TWR.context(p, out.table, pieces, ground);
+  var pic = TWR.relief(ctx, box, 1400);
+  if (pic.min != null) post({ type: 'elev', w: pic.w, h: pic.h, z: pic.z, bounds: pic.bounds, min: pic.min, max: pic.max }, [pic.z.buffer]);
+  // The bar over the stages that may run: placing, moving the angle points, then, only where a
+  // limit is still broken, the search and the angle points again.
+  var part = { place: [0, 0.1, 'Standing towers along the route'], angles: [0.1, 0.4, 'Moving angle points'], search: [0.4, 0.85, 'A limit is broken: searching route and towers together'], again: [0.85, 1, 'Moving angle points'] };
+  var searched = false, last = 0, at = -1;
+  var best = TWR.optimise(ctx, out.line, { stage: function (name, f) {
+    if (name === 'search') searched = true;
+    var q = part[name === 'angles' && searched ? 'again' : name], now = Date.now(), v = Math.max(at, q[0] + (q[1] - q[0]) * f);
+    if (now - last < 100 && f > 0) return;
+    last = now; at = v;
+    stage('towers', v, q[2]);
+  } });
+  if (!best) { out.towers = { status: 'noground' }; return; }
+  TWR.result(ctx, best, out, p, feats);
+  stage('towers', 1, out.towers.list.length + ' towers');
 }
 
 // A picture of the grid at most `max` pixels across, north up over the corridor's box in
@@ -325,9 +371,15 @@ async function runLong(m) {
       try { dem = await loadTiles(z, grids.map(function (gg) { return gg.cor.bbox; })); stage('dem', 1, Math.round(TLR.pixelM(lat, z)) + ' m a pixel' + (dem.fails ? ', ' + dem.fails + ' tiles missing' : '')); }
       catch (e) { dem = { dem: null, why: 'failed' }; stage('dem', 1, 'Not loaded: flat ground'); }
     }
+    var ground = null, box = null;
+    if (towersOn(p)) {
+      var boxes12 = secs.map(function (sc) { var b = TLR.corridor(sc[0], sc[1], p.buffer).bbox; box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b.slice(); return b; });
+      ground = await loadGround(p, src, null, boxes12, dem);
+    }
     var n = secs.length, at = 0, gi = null, fi = null, lastPost = 0, pre = round ? 'Try ' + (round + 1) + ' · ' : '';
     var r = TLR.routeSections(p, secs, longCache.data, mask, {
       dem: dem.dem, demKey: dem.key, memo: memo,
+      keep: towersOn(p) ? function (full) { return TWR.piece(full, longCache.data); } : null,
       section: function (i, nn, qp) {
         at = i; gi = TLR.plan(qp); fi = frameSize(gi, 600);
         var d = pre + 'Section ' + (i + 1) + ' of ' + n + ': ' + gi.W.toLocaleString('en') + ' × ' + gi.H.toLocaleString('en') + ' cells of ' + gi.cell + ' m';
@@ -344,7 +396,7 @@ async function runLong(m) {
       }
     });
     tried = round + 1;
-    var cand = { r: r, c: c, secs: secs, dem: dem, learned: learned.length, round: round };
+    var cand = { r: r, c: c, secs: secs, dem: dem, learned: learned.length, round: round, ground: ground, box: box };
     // Keep the cheapest try, penalty in: the one that crosses least avoided land, then the cheapest to build.
     var score = function (x) { return x.out.cost + (x.out.penaltyPart || 0); };
     if (!best || (r.found && (!best.r.found || score(r) < score(best.r)))) best = cand;
@@ -368,6 +420,7 @@ async function runLong(m) {
     o.sectionKm = [km0, km0 + TLR.haversine(bsecs[rr.section][0], bsecs[rr.section][1])];
   }
   stage('straight', 1, rr.found ? (o.angles.count + ' angle points') : '');
+  if (rr.found && towersOn(p)) placeTowers(p, o, rr.kept, best.ground, longCache.data, best.box);
   post({ type: 'done', out: o });
 }
 
@@ -385,7 +438,7 @@ self.onmessage = async function (ev) {
       cache.dataKey = m.dataKey; cache.layersKey = null; cache.layers = null;
     } else stage('data', 1, 'Map data already loaded');
     var p = m.params, g = TLR.plan(p);
-    var dem = await loadDem(p, m.source, g);
+    var dem = await loadDem(p, m.source, g), ground = towersOn(p) ? await loadGround(p, m.source, g, [g.cor.bbox], dem) : null;
     stage('raster', 0, g.W.toLocaleString('en') + ' × ' + g.H.toLocaleString('en') + ' cells of ' + g.cell + ' m');
     var f = frameSize(g, 600), fb = f.bounds, lastPost = 0, N = g.N;
     var r = TLR.route(p, cache.data, {
@@ -411,6 +464,7 @@ self.onmessage = async function (ev) {
       post({ type: 'front', w: f.w, h: f.h, px: fp, bounds: fb, explored: r.out.explored, reach: 1, cells: N, final: true }, [fp.buffer]);
     }
     stage('straight', 1, r.out.found ? (r.out.angles.count + ' angle points') : '');
+    if (r.out.found && towersOn(p)) placeTowers(p, r.out, [TWR.piece(r, cache.data)], ground, cache.data, g.cor.bbox);
     post({ type: 'done', out: r.out });
   } catch (e) {
     post({ type: 'error', message: (e && e.message) || String(e), code: (e && e.code) || 'run' });

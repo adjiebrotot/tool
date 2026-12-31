@@ -14,6 +14,10 @@
   --tl-route:#8dbbff; --tl-route-halo:#0f1728; --tl-straight:#c9d3e6; --tl-front:#8dbbff;
   /* The reader's own land types, a colour each in turn: bright marker colours no map land uses. */
   --tl-c0:#ff5fa8; --tl-c1:#19c8d6; --tl-c2:#a27bff; --tl-c3:#bede1c; --tl-c4:#ff8a1f; --tl-c5:#ff4d6d; --tl-c6:#6f8cff; --tl-c7:#2ed39a;
+  /* The towers: a straight one in the route's colour. The ground: the profile's fill, and the
+     elevation layer from the lowest to the highest, dark to light at night, light to dark by day. */
+  --tl-tension:#ffa23e; --tl-angle:#f4f6fb; --tl-ground:#a58c68;
+  --tl-e0:#33291f; --tl-e1:#5a4430; --tl-e2:#866341; --tl-e3:#b18a59; --tl-e4:#d5b682; --tl-e5:#f5e3ba;
 }
 body.light{
   --tl-open:#b9c4a3; --tl-crop:#a9cf62; --tl-forest:#2e8b57; --tl-wetland:#53b9ab; --tl-industrial:#a58ad0;
@@ -23,6 +27,8 @@ body.light{
   --tl-rock:#8f877b; --tl-scree:#ab9a7c; --tl-sand:#dcc06a; --tl-steep:#8a5530;
   --tl-route:#1f4fd1; --tl-route-halo:#ffffff; --tl-straight:#5a6478; --tl-front:#2a78d6;
   --tl-c0:#e0337f; --tl-c1:#0097a7; --tl-c2:#7449e6; --tl-c3:#86a300; --tl-c4:#e56a00; --tl-c5:#d1203f; --tl-c6:#3e5fe0; --tl-c7:#0e9a66;
+  --tl-tension:#d4570a; --tl-angle:#1b2333; --tl-ground:#a3845a;
+  --tl-e0:#f8efd6; --tl-e1:#e8d3a2; --tl-e2:#d2ac6d; --tl-e3:#b07f48; --tl-e4:#865831; --tl-e5:#573721;
 }
 
 /* ── Sidebar ─────────────────────────────────────────────────────────── */
@@ -114,6 +120,13 @@ body.light{
 .terr-row.is-off{opacity:.45;}
 .is-flat .slope-row{opacity:.5;}
 
+/* The Towers tab: the box that turns them on, and their figures while it is on. */
+.tw-check{display:flex;align-items:center;gap:10px;padding:4px 0 12px;font-size:.92rem;font-weight:700;cursor:pointer;}
+.tw-check input{width:18px;height:18px;margin:0;flex-shrink:0;accent-color:var(--accent-strong);cursor:pointer;}
+.tw-fields[hidden]{display:none;}
+.tw-family{margin:0;padding-bottom:10px;}
+#twNote.neg{color:var(--negative-em);}
+
 /* ── Results ─────────────────────────────────────────────────────────── */
 .results{min-width:0;}
 .metrics{grid-template-columns:repeat(3,1fr);}
@@ -125,6 +138,7 @@ body.light{
 .map-card .chart-head{margin-bottom:6px;flex-wrap:wrap;gap:8px 12px;}
 .map-tools{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;}
 .map-toggle{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600;color:var(--muted);cursor:pointer;}
+.map-toggle[hidden]{display:none;}
 .map-toggle input{accent-color:var(--accent-strong);width:15px;height:15px;cursor:pointer;}
 .map-card>.sub{color:var(--muted);font-size:.82rem;margin:0 0 6px;line-height:1.4;}
 .map-card>.sub:empty{display:none;}
@@ -206,6 +220,46 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .run-close{display:none;margin-top:10px;width:100%;}
 .run-panel.is-failed .run-close{display:block;}
 
+/* ── The towers ──────────────────────────────────────────────────────── */
+.tower-metrics{grid-template-columns:repeat(5,1fr);}
+.tower-metrics[hidden]{display:none;}
+.tw-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;box-sizing:border-box;background:var(--tl-route-halo);border:2.5px solid var(--tl-route);}
+.tw-dot.tension{background:var(--tl-tension);border:0;}
+.tw-dot.angle,.tw-dot.end{background:var(--tl-angle);border:0;}
+.elev-key{display:block;flex:1 1 auto;max-width:280px;min-width:0;}
+.elev-bar{display:block;height:9px;margin-top:4px;border-radius:3px;border:1px solid var(--border);box-sizing:border-box;}
+.elev-ticks{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;}
+/* The profile: a window that stays in view while the line scrolls under it (towers.js, drawProfile). */
+.prof-read{margin:0 0 8px;font-size:.84rem;line-height:1.4;min-height:2.8em;color:var(--muted);}
+.prof-read.neg{color:var(--negative-em);}
+.prof-box{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;}
+.prof-win{position:sticky;left:0;display:flex;}
+.prof-win svg{display:block;flex-shrink:0;}
+.prof-plot{cursor:crosshair;outline:none;}
+.prof-plot:focus-visible{outline:2px solid var(--accent-strong);outline-offset:-2px;}
+.prof-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:.76rem;color:var(--muted);}
+.prof-key [class^="pk-"]{display:inline-block;flex-shrink:0;}
+.pk-ground{width:14px;height:9px;border-top:2px solid var(--tl-ground);background:color-mix(in srgb,var(--tl-ground) 38%,transparent);box-sizing:border-box;}
+.pk-need{width:18px;border-top:2px dashed var(--negative);}
+.pk-wire{width:18px;border-top:2px solid var(--text);}
+.pk-bad{width:18px;border-top:2px solid var(--negative-em);}
+.pk-straight,.pk-tension,.pk-angle{width:3px;height:13px;border-radius:1px;background:var(--tl-route);}
+.pk-tension{background:var(--tl-tension);}
+.pk-angle{background:var(--tl-angle);}
+.sched-wrap{max-height:460px;}
+.land-table td.name{text-align:left;}
+/* A column of towers more: the longest land names wrap, so the table still fits beside the inputs. */
+.has-towers .land-table td.name{white-space:normal;min-width:130px;}
+.has-towers .land-table :is(td,th){padding-left:7px;padding-right:7px;}
+.sched-table th{white-space:normal;}
+.sched-table tbody tr{cursor:pointer;}
+.sched-table tr.is-at td{background:color-mix(in srgb,var(--accent2) 18%,transparent);}
+.sched-table .tw-dot{margin-right:7px;}
+.sched-table .tw-why{white-space:normal;min-width:340px;color:var(--negative-em);}
+.sched-table td.tw-near{color:var(--accent2);font-weight:700;}
+.tw-breaks{margin:0 0 12px;padding:10px 14px;border:1px solid var(--negative);border-radius:var(--radius-md);font-size:.86rem;line-height:1.5;}
+.tw-breaks ul{margin:6px 0 0;padding-left:18px;max-height:220px;overflow:auto;}
+
 /* ── Cost breakdown ──────────────────────────────────────────────────── */
 .land-table{font-size:.84rem;}
 .land-table td.num{text-align:right;white-space:nowrap;}
@@ -222,6 +276,7 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .assumptions{margin:0;padding-left:18px;color:var(--muted);font-size:.88rem;line-height:1.55;}
 .assumptions li{margin:4px 0;}
 
+@media(min-width:601px) and (max-width:1300px){ .tower-metrics{grid-template-columns:repeat(6,1fr);} .tower-metrics .metric{grid-column:span 2;} .tower-metrics .metric:nth-child(n+4){grid-column:span 3;} }
 @media(max-width:600px){
   .land-head,.land-row{grid-template-columns:40px minmax(0,1fr) 52px 92px;gap:4px;}
   .land-row .land-clr .affix-wrap{width:62px;flex-basis:62px;}
@@ -229,6 +284,8 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
   .land-head{font-size:.68rem;}
   .land-head .tip-icon{margin-left:0;width:13px;height:13px;font-size:.62rem;}
   .metrics{grid-template-columns:1fr;}
+  .tower-metrics{grid-template-columns:1fr 1fr;}
+  .tower-metrics .metric:first-child{grid-column:1 / -1;}
   .map-card{padding:14px 12px 12px;}
   .detail-section{padding:14px 12px;}
   .map-tools{width:100%;}
