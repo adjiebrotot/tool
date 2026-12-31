@@ -99,6 +99,9 @@ const S = {
   money(){
     const r = FM.npc({ build: 100e6, energy: 200000, mw: 1, gridMw: 1, M: { ...FM.DEF, upkeep: 2e6, price: 60, fade: 0.5, lines: [] } }, 0);
     is('T-N1', Math.abs(r.npc / 1e6 + 17.10) < 0.01 && Math.abs(r.breakEven - 52.77) < 0.01, `net present cost US$${(r.npc / 1e6).toFixed(2)} million, break-even US$${r.breakEven.toFixed(2)}/MWh`);
+    { // US Code 45Y(c)(1): 1.5 and 0.3 cents a kWh times the 2026 inflation factor, 2.0570, rounded to 0.1 and 0.05 of a cent
+      const cents = (c, to) => Math.round(c * 2.0570 / to) * to, amt = id => FM.SCHEMES.find(s => s.id === id).amt;
+      is('N6', Math.abs(amt('us-ptc') - 10 * cents(1.5, 0.1)) < 1e-9 && Math.abs(amt('us-ptc-base') - 10 * cents(0.3, 0.05)) < 1e-9, `US production credit for 2026: US$${amt('us-ptc')} a MWh, US$${amt('us-ptc-base')} without the wage rules`); }
     const q = FM.turbine({ mw: 3.3, rotor: 148 }, 100, FM.DEF).total / 3300; is('T-N2', Math.abs(q / 1968 - 1) < 0.05, `NREL's turbine at its own size: US$${q.toFixed(0)} per kW, published 1,968`);
     { const L = [{ name: 'a', type: 'mwh', amt: 10, from: 3, to: 5, change: 2 }], n = FM.npc({ build: 0, energy: 1000, mw: 1, gridMw: 1, M: { ...FM.DEF, upkeep: 0, price: 0, life: 30, disc: 7, lines: L } }, 0), by = 10000 / 1.07 ** 3 + 10200 / 1.07 ** 4 + 10404 / 1.07 ** 5; is('C4', Math.abs(-n.npc - by) < 0.01, `a line from year 3 to 5, up 2% a year: US$${(-n.npc).toFixed(2)}, by hand ${by.toFixed(2)}`); }
     { const out = new Float32Array(8760).map((_, i) => 40 + 30 * Math.sin(i / 9)), o = { grid: 200, eff: 85, pay: 1, P: FB.DEF }, b = FB.best(out, 0, 0, o, f => FM.npc({ build: 1e8, energy: 350000, mw: 100, gridMw: 200, M: { ...FM.DEF, price: 60, eve: 60, lines: [] }, battery: f }).npc); is('T-B1', !b.size, 'one flat price, never over the grid limit: no battery is chosen');

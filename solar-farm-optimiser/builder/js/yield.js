@@ -2,9 +2,9 @@
  * figure comes from the design on the page, the same as the builder's and the drawings'. */
 import { S } from './state.js';
 import { num, el } from './inputs.js';
-import { fmt } from '../../kit/builder-shell.js';
-import { Sheet, wrap, wide } from '../../kit/sheet.js';
-import { picture } from '../../kit/drawings.js';
+import { fmt } from './dom.js';
+import { Sheet, wrap, wide } from './sheet.js';
+import { picture } from './drawings.js';
 import { spread, number, CAUSES } from './sheets.js';
 import { drawModel, project, siteText, dayText, isoDate, VERSION } from './model.js';
 import { usd } from './money.js';

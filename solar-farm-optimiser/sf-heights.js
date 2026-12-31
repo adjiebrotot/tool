@@ -1,9 +1,10 @@
-/* Farm kit: the height of the ground, from open height tiles or the reader's own survey.
+/* Solar Farm Site Optimiser: the height of the ground, from open height tiles or the reader's own survey.
  *
  * Mapterhorn's tiles come first (30 m data or finer, credit required). The site's present
  * terrain tiles are the backup for the layout, never for cut and fill: they are too coarse.
- * Everything ends as one grid on the land's plane: { x0, y0, cell, W, H, z, source }. */
-import { box } from './land.js';
+ * Everything ends as one of farm-kit/heights.js's grids on the land's plane, { x0, y0, cell, nx, ny, z }, with its source. */
+import { Heights } from './sf-kit.js';
+import { box } from './sf-land.js';
 
 const SITE = 'https://tiles.mapterhorn.com/', BACK = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/', C = 40075016.686, D2R = Math.PI / 180;
 export const SOURCES = {
@@ -45,26 +46,25 @@ function weights(t) { const u = 1 - t; return [u * u * u / 6, (3 * t * t * t - 6
    say(text) reports. Tries Mapterhorn's finest zoom that covers the place, then the backup. */
 export async function fetchHeights(b, get, say = () => {}) {
   const mid = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], fails = [], s = 512;
-  const load = async (list, url, size) => {
+  const load = async (list, url) => {
     const got = {}; let n = 0, miss = 0;
-    await Promise.all(list.map(async t => { try { const d = await get(url(t)); got[t[3] + ',' + t[2]] = terrarium(d.data, size); } catch (e) { miss++; fails.push(e); } say(++n / list.length); }));
+    await Promise.all(list.map(async t => { try { const d = await get(url(t)); got[t[3] + ',' + t[2]] = Heights.decode(d.data); } catch (e) { miss++; fails.push(e); } say(++n / list.length); }));
     return { got, miss };
   };
   for (const z of [14, 13, 12]) {
     const list = tilesFor(b, z, s); if (list.length > 60) continue;
     // One tile in the middle says whether this zoom is there at all.
     if (z > 12) { const m = tilesFor([mid[0], mid[1], mid[0], mid[1]], z, s)[0]; try { await get(`${SITE}${m[0]}/${m[1]}/${m[2]}.webp`); } catch (e) { continue; } }
-    const { got, miss } = await load(list, t => `${SITE}${t[0]}/${t[1]}/${t[2]}.webp`, s);
+    const { got, miss } = await load(list, t => `${SITE}${t[0]}/${t[1]}/${t[2]}.webp`);
     if (miss === 0) return { mosaic: mosaic(b, z, s, got), source: { ...SOURCES.mapterhorn, step: pixel(mid[1], z, s), native: z === 12 ? 30 : Math.max(1, Math.round(pixel(mid[1], z, s))) } };
   }
   for (const z of [13, 12]) {
     const list = tilesFor(b, z, 256); if (list.length > 60) continue;
-    const { got, miss } = await load(list, t => `${BACK}${t[0]}/${t[1]}/${t[2]}.png`, 256);
+    const { got, miss } = await load(list, t => `${BACK}${t[0]}/${t[1]}/${t[2]}.png`);
     if (miss === 0) return { mosaic: mosaic(b, z, 256, got), source: { ...SOURCES.terrain, step: pixel(mid[1], z, 256), native: 30, down: 'Mapterhorn' } };
   }
   throw new Error('Neither height source answered. ' + (fails[0] && fails[0].message || ''));
 }
-export function terrarium(d, s) { const a = new Float32Array(s * s); for (let i = 0; i < a.length; i++) a[i] = d[4 * i] * 256 + d[4 * i + 1] + d[4 * i + 2] / 256 - 32768; return a; }
 /* A browser's decoder for one tile, for the page or a worker. */
 export async function browserTile(url) {
   const c = new AbortController(), timer = setTimeout(() => c.abort(), 30000);
@@ -85,12 +85,9 @@ export function toPlane(m, source, P, rings, pad = 150, cell) {
     const a = Math.min(nw - 2, i / K | 0), d = Math.min(nh - 2, j / K | 0), u = i / K - a, v = j / K - d, k = 2 * (d * nw + a), r = 2 * nw, mix = o => (net[k + o] * (1 - u) + net[k + 2 + o] * u) * (1 - v) + (net[k + r + o] * (1 - u) + net[k + r + 2 + o] * u) * v;
     z[j * W + i] = sample(m, mix(0), mix(1));
   }
-  return { x0, y0, cell: c, W, H, z, source };
+  return { x0, y0, cell: c, nx: W, ny: H, z, source };
 }
-export function heightAt(g, x, y) {
-  const fx = Math.max(0, Math.min(g.W - 1.001, (x - g.x0) / g.cell)), fy = Math.max(0, Math.min(g.H - 1.001, (y - g.y0) / g.cell)), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * g.W + i, z = g.z;
-  return (z[k] * (1 - u) + z[k + 1] * u) * (1 - v) + (z[k + g.W] * (1 - u) + z[k + g.W + 1] * u) * v;
-}
+export const heightAt = Heights.at;
 /* The steepest fall of the ground at a point, as a share, over `run` metres each way. */
 export function slopeAt(g, x, y, run = 15) {
   return Math.hypot(heightAt(g, x + run, y) - heightAt(g, x - run, y), heightAt(g, x, y + run) - heightAt(g, x, y - run)) / (2 * run);
@@ -123,32 +120,13 @@ export function surveyGrid(pts, base, rings, pad = 150) {
     near.sort((p, q) => p[0] - q[0]); let s = 0, w = 0; for (const [d, h] of near.slice(0, 12)) { const k = 1 / (d + 0.01); s += h * k; w += k; } z[j * W + i] = s / w;
   }
   if (!base) { let last = pts[0][2]; for (let i = 0; i < z.length; i++) if (z[i] === z[i]) last = z[i]; else z[i] = last; }
-  return { x0, y0, cell: c, W, H, z, source: { ...SOURCES.survey, step: gap, native: Math.max(1, Math.round(gap)), points: pts.length, shift: off } };
+  return { x0, y0, cell: c, nx: W, ny: H, z, source: { ...SOURCES.survey, step: gap, native: Math.max(1, Math.round(gap)), points: pts.length, shift: off } };
 }
 
 /* ── Contours ── every line at a multiple of `every`, over a window of the grid, as
    { level, lines: [[x, y], …][] }. z defaults to the grid's own heights. */
-export function contours(g, every, z = g.z, win, skip = 1) {
-  const i0 = win ? Math.max(0, Math.floor((win[0] - g.x0) / g.cell)) : 0, j0 = win ? Math.max(0, Math.floor((win[1] - g.y0) / g.cell)) : 0, i1 = win ? Math.min(g.W - 1, Math.ceil((win[2] - g.x0) / g.cell)) : g.W - 1, j1 = win ? Math.min(g.H - 1, Math.ceil((win[3] - g.y0) / g.cell)) : g.H - 1;
-  const segs = new Map(), W = g.W, at = (i, j) => z[j * W + i], S = skip;
-  for (let j = j0; j + S <= j1; j += S) for (let i = i0; i + S <= i1; i += S) {
-    const a = at(i, j), b = at(i + S, j), c = at(i + S, j + S), d = at(i, j + S), lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d); if (!(hi > lo)) continue;
-    for (let k = Math.ceil(lo / every); k * every <= hi; k++) {
-      const h = k * every + 1e-6, e = [];
-      const cut = (p, q, x, y, u, v, id) => { if ((p > h) !== (q > h)) { const t = (h - p) / (q - p); e.push([g.x0 + (x + (u - x) * t) * g.cell, g.y0 + (y + (v - y) * t) * g.cell, id]); } };
-      cut(a, b, i, j, i + S, j, 'h' + i + ',' + j); cut(b, c, i + S, j, i + S, j + S, 'v' + (i + S) + ',' + j); cut(d, c, i, j + S, i + S, j + S, 'h' + i + ',' + (j + S)); cut(a, d, i, j, i, j + S, 'v' + i + ',' + j);
-      if (!segs.has(k)) segs.set(k, []); const s = segs.get(k); if (e.length === 2) s.push(e); else if (e.length === 4) s.push([e[0], e[1]], [e[2], e[3]]);
-    }
-  }
-  const out = [];
-  for (const [k, list] of segs) {
-    const by = new Map(); list.forEach((s, n) => s.forEach(p => { if (!by.has(p[2])) by.set(p[2], []); by.get(p[2]).push(n); })); const used = new Uint8Array(list.length), lines = [];
-    for (let n = 0; n < list.length; n++) {
-      if (used[n]) continue; used[n] = 1; const line = [list[n][0], list[n][1]];
-      for (const end of [1, 0]) for (;;) { const p = end ? line[line.length - 1] : line[0], m = (by.get(p[2]) || []).find(q => !used[q]); if (m == null) break; used[m] = 1; const o = list[m][0][2] === p[2] ? list[m][1] : list[m][0]; if (end) line.push(o); else line.unshift(o); }
-      lines.push(line.map(p => [p[0], p[1]]));
-    }
-    out.push({ level: +(k * every).toFixed(3), lines });
-  }
-  return out.sort((a, b) => a.level - b.level);
+export function contours(g, every, z, win) {
+  const F = z ? { ...g, z } : g, w = win && { x0: win[0], y0: win[1], x1: win[2], y1: win[3] }, [lo, hi] = Heights.range(F, w), out = new Map(); if (!(hi > lo)) return [];
+  for (const c of Heights.contours(F, Heights.levels(lo, hi, every), w)) { if (!out.has(c.v)) out.set(c.v, []); out.get(c.v).push(c.line); }
+  return [...out].map(([level, lines]) => ({ level, lines }));
 }

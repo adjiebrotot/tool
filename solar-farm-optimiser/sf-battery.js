@@ -1,4 +1,4 @@
-/* Farm kit: a battery run through a year, for the solar and the wind tool (M10 to M13).
+/* Solar Farm Site Optimiser: a battery run through a year (M10 to M13).
  *
  * Everything is per MW of grid limit, so one year of output prices a farm of any size. x is
  * what the farm could send in every step, before the grid limit; the battery stores c, holds

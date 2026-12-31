@@ -1,73 +1,28 @@
-/* Farm kit: the land. A flat plane in metres, polygons, open map data, and the usable ground.
+/* Solar Farm Site Optimiser: the land. A flat plane in metres, open map data, the usable ground and the rows on it.
  *
- * Every shape a reader draws is kept as longitude and latitude. The work is done on a plane:
- * the UTM grid of the site's zone (MGA2020 in Australia), less a round origin, x east and
- * y north, so a coordinate on a drawing is the plane's plus the origin. */
+ * The map grid and the measuring of polygons are farm-kit/land.js's. Every shape a reader draws is
+ * kept as longitude and latitude. The work is done on a plane: the UTM grid of the site's zone
+ * (MGA2020 in Australia), less a round origin, x east and y north, so a coordinate on a drawing is
+ * the plane's plus the origin. */
+import { Land } from './sf-kit.js';
 
-const D2R = Math.PI / 180, A = 6378137, F = 1 / 298.257222101;
-
-/* ── The map grid (transverse Mercator, Krüger's series, good to a millimetre in a zone) ── */
-const n = F / (2 - F), R1 = A / (1 + n) * (1 + n * n / 4 + n ** 4 / 64), K0 = 0.9996, E = Math.sqrt(F * (2 - F));
-const AL = [n / 2 - 2 * n * n / 3 + 5 * n ** 3 / 16, 13 * n * n / 48 - 3 * n ** 3 / 5, 61 * n ** 3 / 240];
-const BE = [n / 2 - 2 * n * n / 3 + 37 * n ** 3 / 96, n * n / 48 + n ** 3 / 15, 17 * n ** 3 / 480];
-const DE = [2 * n - 2 * n * n / 3 - 2 * n ** 3, 7 * n * n / 3 - 8 * n ** 3 / 5, 56 * n ** 3 / 15];
-export const zoneOf = lon => Math.min(60, Math.max(1, Math.floor((lon + 180) / 6) + 1));
-export function toGrid(lon, lat, zone, south) {
-  const la = lat * D2R, dl = (lon - (zone * 6 - 183)) * D2R, s = Math.sin(la);
-  const t = Math.sinh(Math.atanh(s) - E * Math.atanh(E * s)), xi = Math.atan2(t, Math.cos(dl)), et = Math.asinh(Math.sin(dl) / Math.hypot(t, Math.cos(dl)));
-  let x = xi, y = et;
-  for (let j = 1; j <= 3; j++) { x += AL[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * et); y += AL[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * et); }
-  return [500000 + K0 * R1 * y, (south ? 1e7 : 0) + K0 * R1 * x];
-}
-export function fromGrid(e, nn, zone, south) {
-  const x = (nn - (south ? 1e7 : 0)) / (K0 * R1), y = (e - 500000) / (K0 * R1); let xi = x, et = y;
-  for (let j = 1; j <= 3; j++) { xi -= BE[j - 1] * Math.sin(2 * j * x) * Math.cosh(2 * j * y); et -= BE[j - 1] * Math.cos(2 * j * x) * Math.sinh(2 * j * y); }
-  const c = Math.asin(Math.sin(xi) / Math.cosh(et)); let la = c;
-  for (let j = 1; j <= 3; j++) la += DE[j - 1] * Math.sin(2 * j * c);
-  return [zone * 6 - 183 + Math.atan2(Math.sinh(et), Math.cos(xi)) / D2R, la / D2R];
-}
+const D2R = Math.PI / 180;
 export function plane(lon, lat) {
-  const zone = zoneOf(lon), south = lat < 0, o = toGrid(lon, lat, zone, south), e0 = Math.round(o[0] / 1000) * 1000, n0 = Math.round(o[1] / 1000) * 1000;
-  const au = lat < -9 && lat > -45 && lon > 112 && lon < 154 && zone >= 49 && zone <= 56;
+  const g = Land.proj(lat, lon), o = g.fwd(lat, lon), e0 = Math.round(o[0] / 1000) * 1000, n0 = Math.round(o[1] / 1000) * 1000;
+  const au = lat < -9 && lat > -45 && lon > 112 && lon < 154 && g.zone >= 49 && g.zone <= 56;
   return {
-    zone, south, e0, n0, lon, lat, name: au ? `MGA2020 zone ${zone}` : `WGS 84 / UTM zone ${zone}${south ? 'S' : 'N'}`,
-    to: (a, b) => { const p = toGrid(a, b, zone, south); return [p[0] - e0, p[1] - n0]; },
-    back: (x, y) => fromGrid(x + e0, y + n0, zone, south),
+    zone: g.zone, south: g.south, e0, n0, lon, lat, name: au ? `MGA2020 zone ${g.zone}` : g.name,
+    to: (a, b) => { const p = g.fwd(b, a); return [p[0] - e0, p[1] - n0]; },
+    back: (x, y) => { const p = g.inv(x + e0, y + n0); return [p[1], p[0]]; },
     // How far grid north lies east of true north, in degrees.
-    turn: Math.atan(Math.tan((lon - (zone * 6 - 183)) * D2R) * Math.sin(lat * D2R)) / D2R
+    turn: Math.atan(Math.tan((lon - (g.zone * 6 - 183)) * D2R) * Math.sin(lat * D2R)) / D2R
   };
 }
 
 /* ── Polygons: arrays of [x, y], not closed ── */
-export function area(p) { let s = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += p[j][0] * p[i][1] - p[i][0] * p[j][1]; return s / 2; }
-export function centroid(p) {
-  let s = 0, x = 0, y = 0;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const c = p[j][0] * p[i][1] - p[i][0] * p[j][1]; s += c; x += (p[j][0] + p[i][0]) * c; y += (p[j][1] + p[i][1]) * c; }
-  return Math.abs(s) < 1e-9 ? [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length] : [x / (3 * s), y / (3 * s)];
-}
-export function box(list) {
-  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
-  for (const p of list) for (const q of p) { if (q[0] < a) a = q[0]; if (q[0] > c) c = q[0]; if (q[1] < b) b = q[1]; if (q[1] > d) d = q[1]; }
-  return [a, b, c, d];
-}
-export function inside(p, x, y) {
-  let r = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r;
-  return r;
-}
-export function toSegment(x, y, a, b) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
-  return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
-}
-export function toEdge(p, x, y) { let d = Infinity; for (let i = 0, j = p.length - 1; i < p.length; j = i++) d = Math.min(d, toSegment(x, y, p[j], p[i])); return d; }
-const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-export function meet(a, b, c, d) { const p = side(a, b, c), q = side(a, b, d), r = side(c, d, a), s = side(c, d, b); return ((p > 0) !== (q > 0)) && ((r > 0) !== (s > 0)) && p !== 0 && q !== 0 && r !== 0 && s !== 0; }
-/* The two sides of a ring that cross, or null. */
-export function crossing(p) {
-  const m = p.length;
-  for (let i = 0; i < m; i++) for (let j = i + 2; j < m; j++) { if (i === 0 && j === m - 1) continue; if (meet(p[i], p[(i + 1) % m], p[j], p[(j + 1) % m])) return [i, j]; }
-  return null;
-}
+export const area = Land.area, centroid = Land.centre, toSegment = Land.segDist, meet = Land.segsCross, crossing = Land.crosses;
+export const box = list => { const b = Land.box(list); return [b.x0, b.y0, b.x1, b.y1]; };
+export const inside = (p, x, y) => Land.inside([p], x, y), toEdge = (p, x, y) => Land.lineDist(x, y, p, true);
 /* Whether two rings touch: a side crosses, or one lies in the other. */
 export function overlap(p, q) {
   const a = box([p]), b = box([q]); if (a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3]) return false;

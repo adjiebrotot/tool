@@ -12,22 +12,22 @@ async function open(b, theme, size = [W, H]) {
   await p.route(/googlesyndication|googletagmanager|buymeacoffee|doubleclick|google-analytics/, r => r.abort()); await p.goto(BASE + 'solar-farm-optimiser/builder/'); await p.waitForFunction(() => document.documentElement.dataset.ready === '1'); return p;
 }
 const settled = p => p.waitForFunction(() => { const S = SFApp.S; return S.fig && !S.busy && !S.searching; }, null, { timeout: 60000 }), wait = (p, t = 500) => p.waitForTimeout(t);
-async function farm(p) { await p.evaluate(() => document.querySelector('#fkStart [data-close]').click()); await p.evaluate(() => SFApp.quick('merredin')); await settled(p); await wait(p, 900); await p.evaluate(() => document.querySelectorAll('#fkToasts > *').forEach(e => e.remove())); }
+async function farm(p) { await p.evaluate(() => document.querySelector('#fkStart .fk-dlg-close').click()); await p.evaluate(() => SFApp.quick('merredin')); await settled(p); await wait(p, 900); await p.evaluate(() => document.querySelectorAll('#fkToasts > *').forEach(e => e.remove())); }
 const go = async (p, v, t = 700) => { await p.evaluate(v => SFApp.view(v), v); await p.evaluate(() => SFApp.fit()); await wait(p, t); }, tab = (p, k) => p.evaluate(k => document.querySelector(`#fkSide [data-tab="${k}"]`).click(), k);
 const GUIDE = {
   start: async p => { await p.evaluate(() => document.querySelector('#fkQuick').click()); await wait(p); },
   screen: async p => { await farm(p); await go(p, 'plan'); await tab(p, 'design'); await wait(p); },
   land: async p => { await farm(p); await go(p, 'map', 2500); await tab(p, 'design'); await wait(p); },
-  technology: async p => { await farm(p); await go(p, 'plan'); await p.evaluate(() => { for (const [i, v] of [['panel', 'all'], ['mount', 'all']]) { const e = document.getElementById(i); if ([...e.options].some(o => o.value === v)) { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } } }); await wait(p, 300); await p.evaluate(() => SFApp.run()); await p.waitForFunction(() => SFApp.S.results && !SFApp.S.searching && document.querySelector('#fkWorkT').textContent === 'Results', null, { timeout: 90000 }); await wait(p, 600); await p.evaluate(() => { const h = [...document.querySelectorAll('#fkWorkBody h3')].find(e => /each technology/.test(e.textContent)); h.scrollIntoView({ block: 'start' }); }); await wait(p, 300); },
+  technology: async p => { await farm(p); await go(p, 'plan'); await p.evaluate(() => { for (const [i, v] of [['panel', 'all'], ['mount', 'all']]) { const e = document.getElementById(i); if ([...e.options].some(o => o.value === v)) { e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } } }); await wait(p, 300); await p.evaluate(() => SFApp.run()); await p.waitForFunction(() => SFApp.S.results && !SFApp.S.searching && document.querySelector('#fkWork h2')?.textContent === 'Results', null, { timeout: 90000 }); await wait(p, 600); await p.evaluate(() => { const h = [...document.querySelectorAll('#fkWorkBody h3')].find(e => /each technology/.test(e.textContent)); h.scrollIntoView({ block: 'start' }); }); await wait(p, 300); },
   ground: async p => { await farm(p); await go(p, 'earth'); await tab(p, 'design'); await wait(p); },
   section: async p => { await farm(p); await go(p, 'sec', 1200); },
-  results: async p => { await farm(p); await go(p, 'plan'); await p.evaluate(() => SFApp.run()); await p.waitForFunction(() => SFApp.S.results && !SFApp.S.searching && document.querySelector('#fkWorkT').textContent === 'Results', null, { timeout: 90000 }); await wait(p, 900); },
+  results: async p => { await farm(p); await go(p, 'plan'); await p.evaluate(() => SFApp.run()); await p.waitForFunction(() => SFApp.S.results && !SFApp.S.searching && document.querySelector('#fkWork h2')?.textContent === 'Results', null, { timeout: 90000 }); await wait(p, 900); },
   money: async p => { await farm(p); await go(p, 'plan'); await tab(p, 'money'); await wait(p); },
   checks: async p => { await farm(p); await go(p, 'plan'); await tab(p, 'checks'); await wait(p); },
   three: async p => { await farm(p); await go(p, '3d', 6000); }
 };
 const HERO = {
-  'hero-3d': async b => { const p = await open(b, 'light', [1400, 860]); await farm(p); await p.addStyleTag({ content: '#fkApp > :not(#fkCanvas), .fk-top, .fk-viewbar, .fk-tags { display: none !important }' }); await go(p, '3d', 5000);
+  'hero-3d': async b => { const p = await open(b, 'light', [1400, 860]); await farm(p); await p.addStyleTag({ content: '#fkApp > :not(#fkCanvas), .fk-top, .fk-viewbar, .sf-tags { display: none !important }' }); await go(p, '3d', 5000);
     const drag = async (dx, dy, button) => { await p.mouse.move(700, 430); await p.mouse.down({ button }); await p.mouse.move(700 + dx, 430 + dy, { steps: 6 }); await p.mouse.up({ button }); await wait(p, 300); }; await p.evaluate(() => SFApp.v3.zoom(2.8)); await drag(30, 150, 'right'); await wait(p, 1500); await save(p, 'img', 'hero-3d', { wide: 1400, q: 80 }); },
   'hero-sheets': async b => {
     const p = await open(b, 'light', [1400, 1000]); await farm(p); const svg = await p.evaluate(async () => { const m = await import('./js/export.js'), d = m.set(), y = await import('./js/yield.js'); return { plan: d.plan[0].svg(), cut: d.cut[0].svg(), rep: y.pages(null)[0].svg() }; });

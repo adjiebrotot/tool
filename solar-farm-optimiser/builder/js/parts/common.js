@@ -5,7 +5,7 @@
  * Its 3D shape is boxes and posts in metres above its pad:
  *   { box: [w, l, h], at: [x, y, z], c }  { post: [radius, height], at, c } */
 export const GROUPS = [
-  { key: 'panel', name: 'Panels', c: '--fk-panel-c', ink: '#2f63b8' }, { key: 'inv', name: 'Inverters', c: '--fk-inv-c', ink: '#7a4bb8' }, { key: 'bat', name: 'Batteries', c: '--fk-bat-c', ink: '#1f7f5c' }, { key: 'grid', name: 'Grid and cables', c: '--fk-grid-c', ink: '#b4500f' }, { key: 'site', name: 'Site', c: '--fk-site-c', ink: '#5b6680' }
+  { key: 'panel', name: 'Panels', c: '--sf-panel', ink: '#2f63b8' }, { key: 'inv', name: 'Inverters', c: '--sf-inv', ink: '#7a4bb8' }, { key: 'bat', name: 'Batteries', c: '--sf-bat', ink: '#1f7f5c' }, { key: 'grid', name: 'Grid and cables', c: '--sf-grid', ink: '#b4500f' }, { key: 'site', name: 'Site', c: '--sf-site', ink: '#5b6680' }
 ];
 export const num = (k, label, unit, min, max, o = {}) => ({ k, label, unit, min, max, ...o });
 export const seg = (k, label, opts, o = {}) => ({ k, label, opts, ...o });

@@ -65,8 +65,8 @@ const TOOLS = {
   })),
   'solar-farm-optimiser': [['plan', 'plan-pdf', /-plan\.pdf$/, [3370.39, 2383.94], 1, ['NOTES', 'Scale 1:5000', 'Merredin']], ['cut and fill', 'cut-pdf', /-cut-and-fill\.pdf$/, [3370.39, 2383.94], 1, ['NOTES', 'CUT AND FILL PLAN', 'Merredin']], ['yield report', 'yield-pdf', /-energy-yield\.pdf$/, [595.28, 841.89], 0, ['Energy yield report', 'P50', 'P90']]].map(([name, job, file, size, pages, words]) => ({
     name, path: 'solar-farm-optimiser/builder',
-    open: async p => { await p.waitForFunction(() => window.SFApp); await p.evaluate(() => { document.querySelector('#fkStart [data-close]')?.click(); return window.SFApp.quick('merredin'); }); await p.waitForFunction(j => window.SFApp.S.fig?.pdc && !window.SFApp.S.busy && !document.querySelector('[data-export=' + j + ']').disabled, job); },
-    press: '[data-export=' + job + ']', file, size, pages: n => pages ? n === pages : n > 3, pictures: job === 'yield-pdf', text: t => words.find(w => !t.includes(w)) || ''
+    open: async p => { await p.waitForFunction(() => window.SFApp); await p.evaluate(() => { document.querySelector('#fkStart .fk-dlg-close')?.click(); return window.SFApp.quick('merredin'); }); await p.waitForFunction(j => window.SFApp.S.fig?.pdc && !window.SFApp.S.busy && !document.querySelector('[data-export=' + j + ']').disabled, job); },
+    press: '[data-do=' + job + ']', file, size, pages: n => pages ? n === pages : n > 3, pictures: job === 'yield-pdf', text: t => words.find(w => !t.includes(w)) || ''
   }))
 };
 

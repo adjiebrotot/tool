@@ -1,9 +1,9 @@
-/* Farm kit: a small DXF writer (R12, the version every CAD program reads), in metres on the real grid, so a drawing lands
+/* Solar Farm Site Optimiser: a small DXF writer (R12, the version every CAD program reads), in metres on the real grid, so a drawing lands
  * in its place beside a survey. Layers, polylines at their own level, blocks for what repeats, and text. */
-import { lineTypes, dxfText } from '../../substation-designer/builder/js/dxf-lines.js';
-import { contours, heightAt } from './heights.js';
-import { changeOn } from './earthworks.js';
-import { rect, box } from './land.js';
+import { lineTypes, dxfText } from '../../../substation-designer/builder/js/dxf-lines.js';
+import { contours, heightAt } from '../../sf-heights.js';
+import { changeOn } from '../../sf-earth.js';
+import { rect, box } from '../../sf-land.js';
 
 const n = (v, d = 3) => { const s = (Math.round(v * 10 ** d) / 10 ** d).toString(); return s === '-0' ? '0' : s; };
 export class Dxf {
@@ -37,7 +37,7 @@ export function layoutDxf(m, kind) {
   if (m.h) {
     const b = box(m.rings), w = [b[0] - 30, b[1] - 30, b[2] + 30, b[3] + 30], e = cutting ? Math.min(0.5, m.every) : m.every; for (const c of contours(m.h, e, m.h.z, w)) for (const l of c.lines) d.poly(old, thin(l), false, c.level);
     if (g && g.D) {
-      const cell = g.cell, W = Math.ceil((w[2] - w[0]) / cell) + 1, H = Math.ceil((w[3] - w[1]) / cell) + 1, z = new Float32Array(W * H), q = new Float32Array(W * H); for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) { const x = w[0] + k * cell, y = w[1] + j * cell, c = changeOn(g, x, y); q[i] = c / 0.02; z[i] = heightAt(m.h, x, y) + c; } const F = { x0: w[0], y0: w[1], cell, W, H, z };
+      const cell = g.cell, W = Math.ceil((w[2] - w[0]) / cell) + 1, H = Math.ceil((w[3] - w[1]) / cell) + 1, z = new Float32Array(W * H), q = new Float32Array(W * H); for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) { const x = w[0] + k * cell, y = w[1] + j * cell, c = changeOn(g, x, y); q[i] = c / 0.02; z[i] = heightAt(m.h, x, y) + c; } const F = { x0: w[0], y0: w[1], cell, nx: W, ny: H, z };
       for (const c of contours(F, e)) for (const l of c.lines) d.poly(now, thin(l), false, c.level);
       if (cutting) { L('CUT', 1); L('FILL', 5); for (let i = 0; i < q.length; i++) q[i] = Math.max(-1.5, Math.min(1.5, q[i])); for (const c of contours(F, 1, q)) if (Math.abs(c.level) === 1) for (const l of c.lines) d.poly(c.level < 0 ? 'CUT' : 'FILL', thin(l, 0.05), true); }
     }

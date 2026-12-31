@@ -1,6 +1,6 @@
 // Net present cost and revenue, against sums by hand and a year-by-year sum written apart from the engine (T-N1 to T-N5).
 import { check, near, done } from './lib.mjs';
-import * as M from '../kit/money.js';
+import * as M from '../sf-money.js';
 const base = { life: 30, rate: 0.07, fade: 0.005, first: 2028, runMW: 2e6 / 100, rent: 0, swapYear: 15, swapShare: 0, close: 0, lines: [] }, f = { build: 1e8, mwh: 200000, value: 200000 * 60, pac: 100, pdc: 100, ha: 200, inverter: 0 };
 { const r = M.cash(f, base); near('T-N1', 'US$100M to build, US$2M a year to run, 200 GWh fading 0.5%, US$60/MWh', r.npc / 1e6, -17.10, 0.005, ' US$M'); near('T-N1', 'its break-even price', r.breakEven, 52.77, 0.005, ' US$/MWh'); near('T-N1', 'the straight line the search uses gives the same', M.priceOf(M.rates(base), f) / 1e6, r.npc / 1e6, 1e-6, '', 4); }
 

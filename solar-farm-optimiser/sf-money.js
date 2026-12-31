@@ -1,4 +1,4 @@
-/* Farm kit: costs, revenue lines and net present cost, for the solar and the wind tool.
+/* Solar Farm Site Optimiser: costs, revenue lines and net present cost.
  *
  * All money is today's, before tax. Year 0 is paid when the farm is built, year t runs from
  * the start of the t-th year of running and counts at (1 + d)^-t.

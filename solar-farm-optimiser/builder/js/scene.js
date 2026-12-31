@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { S, on, emit } from './state.js';
-import { $, $$, fmt, debounce } from '../../kit/builder-shell.js';
-import { FarmView } from '../../kit/view3d.js';
+import { $, $$, fmt, debounce } from './dom.js';
+import { FarmView } from './view3d.js';
 import { solidModel, project, siteText } from './model.js';
-import { rect } from '../../kit/land.js';
+import { rect } from '../../sf-land.js';
 
 /* From the side fixed panels face, so their glass is seen. */
 const from = (d, m) => m.fig.pick.mount === 'fixed' && m.side > 0 ? [d[0], d[1], -d[2]] : d;
@@ -13,7 +13,7 @@ const LOOK = { iso: [-0.55, 0.62, 0.82], top: [0, 1, 0.001], s: [0, 0.42, 1], n:
 /* Cut and fill has its own step only where the ground is changed. */
 export const steps = () => S.job.E.dig || S.doc.works.length ? [0, 1, 2] : [0, 2];
 export async function open(host) {
-  let v = null, ctl = null, made = null, look = 'iso', step = 2, moved = false, pad = [0, 0, 0, 0], tags = document.createElement('div'); tags.className = 'fk-tags'; host.append(tags);
+  let v = null, ctl = null, made = null, look = 'iso', step = 2, moved = false, pad = [0, 0, 0, 0], tags = document.createElement('div'); tags.className = 'sf-tags'; host.append(tags);
   const size = () => { if (v) { v.size(host.clientWidth, host.clientHeight, Math.min(2, devicePixelRatio || 1)); v.pads(...pad); } }, names = () => { const show = v && step === 2 && $('#names3d').checked ? S.fig.stations : []; if (tags.childElementCount !== show.length) tags.innerHTML = show.map(s => `<span>${s.name}</span>`).join(''); show.forEach((s, i) => { const [x, y, ok] = v.spot(s.x, s.y, 6), e = tags.children[i]; e.hidden = !ok; e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }); }, draw = () => { if (v && S.view === '3d') { v.draw(); names(); } };
   const fit = () => { if (!v) return; ctl.target.copy(v.frame(look === 'iso' ? from(LOOK.iso, v.m) : LOOK[look])); ctl.maxDistance = v.span * 6; ctl.update(); moved = false; draw(); };
   function build(keep) {

@@ -17,7 +17,7 @@ Each line gives the test's number, what was held and the figures. A section exit
 | `ground` | T-G1 to T-G4, T-G8 | plain geometry: volumes, levels, balance, pads level across |
 | `heights` | T-G5 to T-G7 | every pair of heights for one table, a proven lower bound for the farm, the farm with no digging |
 | `layout` | T-L1, T-L3 to T-L5, T-L7 | each part inside its ground, the shortest tree of cable, locked tables left where they are |
-| `builder` | T-L6, T-L7 | the page itself: edits by hand against a full recalculation, undo, and every field through a file, a Share link and the cache |
+| `builder` | T-L6, T-L7 | the page itself: edits by hand against a full recalculation, undo and redo, and every field through a file, a Share link and the cache |
 | `files` | T-D4 | what every export holds against the screen, and no words over other words on any sheet |
 | `plants` | T-E1 to T-E4, T-E10 to T-E16 | what real farms, their owners and their reports say |
 

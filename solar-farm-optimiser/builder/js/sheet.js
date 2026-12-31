@@ -1,4 +1,4 @@
-/* Farm kit: a drawing sheet. Everything is in paper millimetres, y down. A sheet collects lines, areas and words and gives
+/* Solar Farm Site Optimiser: a drawing sheet. Everything is in paper millimetres, y down. A sheet collects lines, areas and words and gives
  * them back as one SVG, which page-pdf turns into a vector PDF: no clip paths, patterns or styles, so what is on screen is
  * what is printed. Frame and fields to ISO 5457, title block to ISO 7200, line widths to ISO 128, letter heights to ISO 3098. */
 export const PAPERS = { A4: [210, 297], A0: [1189, 841], A1: [841, 594], E: [1117.6, 863.6], D: [863.6, 558.8] };

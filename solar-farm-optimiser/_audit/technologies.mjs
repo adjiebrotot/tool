@@ -1,7 +1,7 @@
 // What the search says of each technology on wide open land at Merredin, and how the price moves the spacing (T-B5, T-B6, T-N6).
 import { check, near, note, done, site, C } from './lib.mjs';
-import * as B from '../kit/battery.js';
-import * as M from '../kit/money.js';
+import * as B from '../sf-battery.js';
+import * as M from '../sf-money.js';
 const Y = site('merredin').ctx.Y, money = { life: 30, rate: 0.07, fade: 0.007, first: 2028, runMW: 17000, lines: [] }, memo = new Map();
 const run = (D = {}, cap = Infinity) => C.search({ Y, memo, D: { goal: { kind: 'set', mw: 100, count: 'ac', limit: 0 }, gridMW: 100, panels: C.PANELS, inverters: C.INVERTERS, panel: 'all', inv: 'all', mount: 'all', battery: { mode: 'none' }, eff: { inv: 0.87, grid: 0.85 }, price: { day: 60, eve: 60, from: 17, to: 21 }, albedo: 0.2, table: { L: 41, W: 2.38, kW: 21, rows: 1 }, ...D }, C: C.COSTS, M: money, L: C.LOSSES, rates: M.rates(money), batteryCost: (a, b) => B.batteryCost(a, b, B.BATTERY), twoPrice: B.twoPrice, anyPrice: B.anyPrice, fits: () => cap, tick: async () => {} });
 const all = await run(), of = (l, mount, panel, inv = 'central') => l.techs.map(t => t.best).find(b => b.mount === mount && b.panel === panel && b.inv === inv);

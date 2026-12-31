@@ -1,11 +1,11 @@
 /* Solar Farm Site Optimiser: what breaks a rule, what passed, and what to keep in mind.
  * Each finding: { kind: 'bad' | 'look' | 'ok' | 'note', name, text, act: [label, run] }. */
 import { S, on, emit, choose } from './state.js';
-import { WHY, inside, overlap, area } from '../../kit/land.js';
-import { clashes } from '../../kit/money.js';
+import { WHY, inside, overlap, area } from '../../sf-land.js';
+import { clashes } from '../../sf-money.js';
 import { outlineOf, isStation, sizeOf } from '../../sf-layout.js';
 import { PART } from './parts/index.js';
-import { $, esc, fmt, debounce } from '../../kit/builder-shell.js';
+import { $, esc, fmt, debounce } from './dom.js';
 import { el } from './inputs.js';
 import { usd } from './money.js';
 
@@ -42,10 +42,10 @@ export function checks() {
   if (S.land && d.survey == null && d.found.length === 0 && S.data.osm === 'ok') add('note', 'Nothing to avoid on the map', 'Unmarked trees, creeks and rock can halve the MW that fit.'); if (!j.C.connection) add('note', 'The grid connection has no price', 'It is left out of the build cost. Set it under Money, Build prices.'); if (j.D.battery.mode === 'none' && !d.parts.some(p => p.kind === 'battery' || p.kind === 'yard')) add('note', 'No battery', j.D.price.day === j.D.price.eve && !d.price.hours ? 'One flat price gives a battery little to earn.' : 'The evening price differs, so one may pay. Try Best size.');
   if (d.rings.length && Math.abs(d.rings.reduce((a, r) => a + Math.abs(area(r)), 0)) / 1e4 > 2000) add('bad', 'Too much land', 'The tool takes up to 2,000 ha.'); return out;
 }
-const HEAD = [['bad', 'Breaks a rule', '--fk-err', '✕'], ['look', 'To look at', '--fk-warn', '!'], ['ok', 'Passed', '--fk-good', ''], ['note', 'Notes', '--fk-panel-c', 'i']];
+const HEAD = [['bad', 'Breaks a rule', 'bad', '✕'], ['look', 'To look at', 'warn', '!'], ['ok', 'Passed', 'ok', '✓'], ['note', 'Notes', 'note', 'i']];
 let list = [];
 export function drawChecks() {
   list = checks(); const n = list.filter(c => c.kind === 'bad').length, m = list.filter(c => c.kind === 'look').length, b = $('#fkCount'); b.hidden = !(n + m); b.textContent = n + m; b.classList.toggle('is-err', n > 0); b.title = n ? `${n} to fix` : `${m} to look at`;
-  $('#checkList').innerHTML = list.length ? HEAD.map(([k, t, c]) => { const l = list.filter(q => q.kind === k); return l.length ? `<div class="fk-results-h">${t} <span>${l.length}</span></div>${l.map(q => `<div class="fk-check" style="--c:var(${c})"><b>${esc(q.name)}</b>${esc(q.text)}${q.act ? `<br><button type="button" data-i="${list.indexOf(q)}">${esc(q.act[0])}</button>` : ''}</div>`).join('')}` : ''; }).join('') : '<p class="fk-pal-empty">Nothing to check until there is a boundary.</p>';
+  $('#checkList').innerHTML = list.length ? HEAD.map(([k, t, c, m]) => { const l = list.filter(q => q.kind === k); return l.length ? `<h2 class="fk-chk-head">${t} <span class="fk-badge">${l.length}</span></h2>${l.map(q => `<div class="fk-chk is-${c}"><i aria-hidden="true">${m}</i><div><b>${esc(q.name)}</b><span>${esc(q.text)}</span>${q.act ? `<button type="button" class="fk-link" data-i="${list.indexOf(q)}">${esc(q.act[0])}</button>` : ''}</div></div>`).join('')}` : ''; }).join('') : '<p class="fk-pal-none">Nothing to check until there is a boundary.</p>';
 }
 export function wireChecks() { on('fig change data restored land', debounce(drawChecks, 60)); $('#checkList').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) list[+b.dataset.i].act[1](); }); }

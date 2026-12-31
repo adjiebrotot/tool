@@ -1,8 +1,8 @@
 // Cut and fill: volumes by hand and by a second method, the soil's balance, and locked ground (T-G1 to T-G4, T-G8).
 import { check, near, done, site, figure, H } from './lib.mjs';
-import * as G from '../kit/earthworks.js';
+import * as G from '../sf-earth.js';
 import * as R from '../sf-rows.js';
-const S = R.SOIL, grid = (f, W = 81, cell = 5) => ({ x0: 0, y0: 0, cell, W, H: W, z: Float32Array.from({ length: W * W }, (_, i) => f((i % W) * cell, Math.floor(i / W) * cell)) });
+const S = R.SOIL, grid = (f, W = 81, cell = 5) => ({ x0: 0, y0: 0, cell, nx: W, ny: W, z: Float32Array.from({ length: W * W }, (_, i) => f((i % W) * cell, Math.floor(i / W) * cell)) });
 
 { const h = grid(x => 0.05 * x), r = [[100, 100], [160, 100], [160, 140], [100, 140]], v = G.finished({ h, win: [80, 80, 180, 160], cell: 2, batter: 0, works: [{ kind: 'level', r, level: 0.05 * 130 }] }); near('T-G1', 'a 60 by 40 m pad on an even 5% slope: cut', v.cut, 900, 9, ' m³', 1); near('T-G1', 'and fill', v.fill, 900, 9, ' m³', 1); }
 

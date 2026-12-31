@@ -106,14 +106,14 @@ const STATES = {
     ['Drawing style', p => p.evaluate(() => window.SDB.openDrawStyle())]
   ],
   'solar-farm-optimiser/builder/': [
-    ['Merredin', async p => { await p.waitForFunction(() => window.SFApp); await p.evaluate(async () => { document.querySelector('#fkStart [data-close]')?.click(); await window.SFApp.quick('merredin'); }); await p.waitForFunction(() => window.SFApp.S.fig?.pdc && !window.SFApp.S.busy); }],
+    ['Merredin', async p => { await p.waitForFunction(() => window.SFApp); await p.evaluate(async () => { document.querySelector('#fkStart .fk-dlg-close')?.click(); await window.SFApp.quick('merredin'); }); await p.waitForFunction(() => window.SFApp.S.fig?.pdc && !window.SFApp.S.busy); }],
     ...['money', 'checks', 'sheets', 'design'].map(t => ['Tab ' + t, p => p.evaluate(t => document.querySelector('.ctrl-tab[data-tab="' + t + '"]').click(), t)]),
     ['A revenue line', p => p.evaluate(() => document.getElementById('lineAdd').click())],
-    ['The price by hour and month', p => p.evaluate(() => { document.querySelector('#fkAsk [data-close]').click(); document.getElementById('shapeBtn').click(); })],
+    ['The price by hour and month', p => p.evaluate(() => { document.querySelector('#fkAsk .fk-dlg-close').click(); document.getElementById('shapeBtn').click(); })],
     // One of every part and every piece of earthworks, each selected in turn
     ['Selected', async p => {
       const ids = await p.evaluate(async () => {
-        document.querySelector('#fkAsk [data-close]').click();
+        document.querySelector('#fkAsk .fk-dlg-close').click();
         const { PARTS } = await import('./js/parts/index.js'), S = window.SFApp.S; let x = 0;
         for (const q of PARTS) if (q.kind !== 'grid') { x += 60; S.doc.parts.push({ id: 'z' + q.kind, kind: q.kind, ...(q.make ? q.make(S) : {}), ...(['road', 'cable', 'fence'].includes(q.kind) ? { line: [[x, 0], [x, 80]] } : { x, y: 0 }) }); }
         const r = [[-600, 0], [-500, 0], [-500, 80], [-600, 80]];

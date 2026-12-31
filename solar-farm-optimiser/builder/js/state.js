@@ -3,9 +3,9 @@
  * doc holds what the reader drew and chose beyond the plain fields. Places are metres on the
  * land's own plane (P), rounded to a centimetre. The rows and stations the tool places are not
  * kept: they are worked out again from the fields, doc.pick and doc.gone (section 11.5). */
-import { plane, box, centroid } from '../../kit/land.js';
+import { plane, box, centroid } from '../../sf-land.js';
 import { readJob, readPick, putPick, put, num, on as isOn, pick as pickField, pitchOf, coverOf, startTilt, el } from './inputs.js';
-import { Undo, debounce } from '../../kit/builder-shell.js';
+import { history, debounce } from './dom.js';
 
 export const blank = () => ({ v: 1, site: null, rings: [], keep: [], found: [], off: [], offKinds: [], grid: null, parts: [], gone: [], works: [], lines: [], pick: null, price: {}, sun: null, survey: null, next: 1, qs: null });
 export const S = { doc: blank(), P: null, job: null, pick: null, fig: null, land: null, wx: null, h: null, box: null, map: null, sel: new Set(), view: 'map', data: { wx: 'none', h: 'none', osm: 'none' }, why: {}, busy: false, searching: false, stale: false, results: null };
@@ -37,14 +37,14 @@ export function tidy(d) {
 }
 /* Undo keeps what is heavy and rarely changes by reference, out of its text. */
 const heavy = [], ref = v => { if (!v || (Array.isArray(v) && !v.length)) return null; let i = heavy.indexOf(v); if (i < 0) i = heavy.push(v) - 1; return i; };
-export const undo = new Undo(() => { const b = persist ? { f: persist.collect() } : {}, { found, sun, survey, ...d } = S.doc; return JSON.stringify({ ...b, d, h: [ref(found), ref(sun), ref(survey)] }); },
-  t => { const o = JSON.parse(t), [a, b, c] = o.h; const d = { ...o.d, found: a == null ? [] : heavy[a], sun: b == null ? null : heavy[b], survey: c == null ? null : heavy[c] }, was = S.doc; persist.load({ __fields: o.f, __extra: '' }); S.doc = d; S.P = d.site ? plane(d.site.lon, d.site.lat) : null; persist.schedule(); emit('restored', was); }, () => emit('undo'));
+export const undo = history(() => { const b = persist ? { f: persist.collect() } : {}, { found, sun, survey, ...d } = S.doc; return { ...b, d, h: [ref(found), ref(sun), ref(survey)] }; },
+  o => { const [a, b, c] = o.h; const d = { ...o.d, found: a == null ? [] : heavy[a], sun: b == null ? null : heavy[b], survey: c == null ? null : heavy[c] }, was = S.doc; undo.turning = true; try { persist.load({ __fields: o.f, __extra: '' }); } finally { undo.turning = false; } S.doc = d; S.P = d.site ? plane(d.site.lon, d.site.lat) : null; persist.schedule(); emit('restored', was); }, () => emit('undo'));
 
 /* ── After any change ── */
 export function refresh() { S.job = readJob(S.doc, lat()); S.pick = readPick(S.doc, S.job); return S; }
 /* tag: a run of changes of one kind is one step back. quiet: nothing new to work out. */
 export function changed(tag, o = {}) {
-  if (o.pick) S.doc.pick = { ...(S.doc.pick || {}), ...o.pick }; refresh(); sync(); if (persist) persist.schedule(); if (!o.silent) undo.mark(tag); emit('change', o); if (!o.quiet) emit('work', o); sought();
+  if (o.pick) S.doc.pick = { ...(S.doc.pick || {}), ...o.pick }; refresh(); sync(); if (persist) persist.schedule(); if (!o.silent) undo.commit(tag); emit('change', o); if (!o.quiet) emit('work', o); sought();
 }
 /* The search's own question: when it differs from the last one answered, Optimise has more to say. */
 const ask = (land = S.job.land) => { const j = S.job, { cover, ratio, tilt, ...D } = j.D; return JSON.stringify([D, j.C, j.M, j.L, j.S, j.P, j.E, j.K, j.battery, j.roads, land, j.works, isOn('lockCover') && cover, isOn('lockRatio') && ratio, isOn('lockTilt') && tilt, S.doc.parts.filter(p => p.lock).map(p => [p.id, p.x, p.y, p.turn]), !!S.doc.sun, !!S.doc.survey]); };

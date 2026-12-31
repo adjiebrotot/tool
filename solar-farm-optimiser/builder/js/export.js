@@ -1,10 +1,10 @@
 /* Solar Farm Site Optimiser: taking the design away. Drawings and the report as PDF through page-pdf, the drawings as DXF,
  * the layout as KML and GeoJSON, the figures as CSV and the 3D view as a picture. */
 import { S, on } from './state.js';
-import { $, $$, toast, fmt } from '../../kit/builder-shell.js';
+import { $, $$, toast, fmt } from './dom.js';
 import { deps, number } from './sheets.js';
-import { drawings, fit, picture, soilPicture, INKS } from '../../kit/drawings.js';
-import { STANDARDS, Sheet } from '../../kit/sheet.js';
+import { drawings, fit, picture, soilPicture, INKS } from './drawings.js';
+import { STANDARDS, Sheet } from './sheet.js';
 import { pages, csv } from './yield.js';
 import { kml, geojson, tablesCsv } from './layout-files.js';
 import { drawModel, project, siteText, setStandards, PAGE } from './model.js';
@@ -23,7 +23,7 @@ deps.plan = deps.cut = pickOf;
 
 const pdf = (sheets, title, name, first) => ToolReport.make({ title: 'Making your PDF', file: name, failed: 'The PDF could not be made', first, files: ['../../page-pdf/page-pdf.js'], run: at => PagePDF.sheets(sheets, { title, creator: PAGE, cancelled: at.stopped, onProgress: at.to }) });
 const paged = l => l.map(s => ({ svg: s.svg(), w: s.W, h: s.H }));
-const dxf = async kind => { const { layoutDxf } = await import('../../kit/dxf.js'); words(layoutDxf(drawModel(), kind), file(kind === 'cut' ? 'cut-and-fill' : 'plan', 'dxf'), 'application/dxf'); };
+const dxf = async kind => { const { layoutDxf } = await import('./dxf.js'); words(layoutDxf(drawModel(), kind), file(kind === 'cut' ? 'cut-and-fill' : 'plan', 'dxf'), 'application/dxf'); };
 /* The 3D pictures, or none where this browser can't draw them: the report stands without them. */
 const steps3 = async () => { try { return (await import('./scene.js')).forReport(); } catch (e) { console.error(e); return null; } };
 const report = pics => pages(pics).map(s => ({ svg: s.svg(), w: s.W, h: s.H }));

@@ -95,7 +95,6 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261227">
 <link rel="stylesheet" href="../../report/button.css?v=20261228">
-<link rel="stylesheet" href="../kit/builder.css">
 <link rel="stylesheet" href="style.css">
 <!-- three.js for the 3D view, from its CDN. It loads only when the 3D view opens; without it every
      other view and drawing still works. -->
@@ -105,8 +104,8 @@
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/stage.js">
-<link rel="modulepreload" href="../kit/builder-shell.js">
-<link rel="modulepreload" href="../kit/site-map.js">
+<link rel="modulepreload" href="../../farm-kit/builder-shell.js">
+<link rel="modulepreload" href="../../farm-kit/site-map.js">
 </head>
 <body class="light fk-page">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
@@ -137,8 +136,8 @@
     </section>
 
     <div class="fk-toolbar fk-card" id="fkToolbar" role="toolbar" aria-label="Drawing" data-no-persist>
-      <button class="btn-bare fk-tb" id="fkUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
-      <button class="btn-bare fk-tb" id="fkRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+      <button class="btn-bare fk-tb is-wide on-phone" id="fkUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+      <button class="btn-bare fk-tb is-wide" id="fkRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
       <div class="seg-group fk-views" id="fkViews" role="group" aria-label="View" data-seg-fit="off">
         <button class="seg-btn active" type="button" data-view="map" title="Map (1)">Map</button>
         <button class="seg-btn" type="button" data-view="plan" title="Plan (2)">Plan</button>
@@ -146,17 +145,17 @@
         <button class="seg-btn" type="button" data-view="sec" title="Section (4)">Section</button>
         <button class="seg-btn" type="button" data-view="3d" title="3D (5)">3D</button>
       </div>
-      <button class="btn-bare fk-tb" id="fkZoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
-      <button class="btn-bare fk-tb" id="fkZoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
-      <button class="btn-bare fk-tb" id="fkFit" type="button" title="Fit the land in view (F)" aria-label="Fit the land in view">⟳</button>
+      <button class="btn-bare fk-tb is-wide" id="fkZoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+      <button class="btn-bare fk-tb is-wide" id="fkZoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+      <button class="btn-bare fk-tb is-wide" id="fkFit" type="button" title="Fit the land in view (F)" aria-label="Fit the land in view">⟳</button>
       <span class="fk-tb-sep" aria-hidden="true"></span>
       <button class="btn-bare fk-tb fk-tb-text" id="fkQuick" type="button" title="Open a stored site, or empty land" aria-label="Quick start"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick start</span></button>
       <span class="fk-tb-sep" aria-hidden="true"></span>
-      <button class="btn-bare fk-tb" id="fkSave" type="button" data-icon="save" title="Save the design to a file" aria-label="Save the design to a file"></button>
-      <button class="btn-bare fk-tb" id="fkOpen" type="button" data-icon="open" title="Open a design file, or a boundary (KML, GeoJSON)" aria-label="Open a design file or a boundary file"></button>
-      <button class="btn-bare fk-tb fk-tb-clear" id="fkClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
-      <button class="btn-primary fk-act" id="fkRun" type="button" title="Find the layout with the best net present cost"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2L10 10z"/></svg><span>Optimise</span></button>
-      <button class="btn-primary fk-act" id="fkExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="fkExportMenu" title="Drawings, report, data and links"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 20h15"/></svg><span>Export</span></button>
+      <button class="btn-bare fk-tb is-wide on-phone" id="fkSave" type="button" data-icon="save" title="Save the design to a file" aria-label="Save the design to a file"></button>
+      <button class="btn-bare fk-tb is-wide" id="fkOpen" type="button" data-icon="open" title="Open a design file, or a boundary (KML, GeoJSON)" aria-label="Open a design file or a boundary file"></button>
+      <button class="btn-bare fk-tb fk-tb-clear is-wide" id="fkClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
+      <button class="btn-primary fk-go" id="fkRun" type="button" title="Find the layout with the best net present cost"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5-6.5-2L10 10z"/></svg><span class="fk-word">Optimise</span></button>
+      <button class="btn-primary fk-go" id="fkExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="fkExportMenu" title="Drawings, report, data and links"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5M4.5 20h15"/></svg><span class="fk-word">Export</span></button>
     </div>
 
     <nav class="fk-nav header-nav" aria-label="Site">
@@ -167,17 +166,17 @@
 
   <div class="fk-menu fk-card" id="fkExportMenu" role="menu" hidden data-no-abbr data-no-persist>
     <div class="fk-menu-head">The four deliverables</div>
-    <button type="button" role="menuitem" data-export="3d">3D in three steps <span>PNG</span></button>
-    <button type="button" role="menuitem" data-export="plan-pdf">Plan drawing <span>PDF</span></button>
-    <button type="button" role="menuitem" data-export="plan-dxf">Plan drawing <span>DXF</span></button>
-    <button type="button" role="menuitem" data-export="cut-pdf">Cut and fill drawing <span>PDF</span></button>
-    <button type="button" role="menuitem" data-export="cut-dxf">Cut and fill drawing <span>DXF</span></button>
-    <button type="button" role="menuitem" data-export="yield-pdf">Energy yield report <span>PDF</span></button>
-    <button type="button" role="menuitem" data-export="yield-csv">Energy yield report <span>its tables, CSV</span></button>
+    <button type="button" role="menuitem" data-do="3d">3D in three steps <span>PNG</span></button>
+    <button type="button" role="menuitem" data-do="plan-pdf">Plan drawing <span>PDF</span></button>
+    <button type="button" role="menuitem" data-do="plan-dxf">Plan drawing <span>DXF</span></button>
+    <button type="button" role="menuitem" data-do="cut-pdf">Cut and fill drawing <span>PDF</span></button>
+    <button type="button" role="menuitem" data-do="cut-dxf">Cut and fill drawing <span>DXF</span></button>
+    <button type="button" role="menuitem" data-do="yield-pdf">Energy yield report <span>PDF</span></button>
+    <button type="button" role="menuitem" data-do="yield-csv">Energy yield report <span>its tables, CSV</span></button>
     <div class="fk-menu-head">Take the data</div>
-    <button type="button" role="menuitem" data-export="kml">Layout <span>KML</span></button>
-    <button type="button" role="menuitem" data-export="geojson">Layout <span>GeoJSON</span></button>
-    <button type="button" role="menuitem" data-export="csv">Tables, costs and yearly cash <span>CSV</span></button>
+    <button type="button" role="menuitem" data-do="kml">Layout <span>KML</span></button>
+    <button type="button" role="menuitem" data-do="geojson">Layout <span>GeoJSON</span></button>
+    <button type="button" role="menuitem" data-do="csv">Tables, costs and yearly cash <span>CSV</span></button>
     <div class="fk-menu-head">Share</div>
     <div class="share-host chart-card"><div class="btn-cluster"><button class="btn-secondary btn-sm" id="planSvg" type="button" title="Download the plan as SVG">⬇ SVG</button><button class="btn-secondary btn-sm" id="planPng" type="button" title="Download the plan as PNG">⬇ PNG</button><button class="btn-secondary btn-sm btn-icon" id="planCopy" type="button" title="Copy the plan to the clipboard" aria-label="Copy the plan to the clipboard">⧉</button></div>
       <!-- The plan as one picture: what Share downloads, copies and embeds. -->
@@ -186,85 +185,87 @@
 
   <!-- One bar a view, over the drawing -->
   <div class="fk-viewbar fk-card" id="barMap" hidden data-no-persist>
-    <span class="fk-vb">Tool</span>
+    <span class="fk-opt">Tool</span>
     <div class="seg-group" id="mapTool" role="group" aria-label="Tool" data-seg-fit="off"><button class="seg-btn active" type="button" data-tool="select">Select</button><button class="seg-btn" type="button" data-tool="draw">Draw</button><button class="seg-btn" type="button" data-tool="edit" title="Reshape an outline by its corners">Points</button></div>
-    <label class="fk-wide" title="Alt: no snap"><span>Snap</span><select class="sel-sm" id="mapSnap" aria-label="Snap"><option value="corner">Corners</option><option value="square">Square</option><option value="off">Off</option></select></label>
-    <label class="fk-vb"><span>Labels</span><span class="toggle-switch"><input type="checkbox" id="mapLabels" data-no-persist checked aria-label="Labels"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+    <label class="fk-opt fk-long" title="Alt: no snap"><span>Snap</span><select class="sel-sm" id="mapSnap" aria-label="Snap"><option value="corner">Corners</option><option value="square">Square</option><option value="off">Off</option></select></label>
+    <label class="fk-opt"><span>Labels</span><span class="toggle-switch"><input type="checkbox" id="mapLabels" data-no-persist checked aria-label="Labels"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
   </div>
   <div class="fk-viewbar fk-card" id="barPlan" hidden data-no-persist>
-    <label title="Alt: no snap"><span>Snap</span><select class="sel-sm" id="planSnap" aria-label="Snap"><option value="auto">Auto</option><option value="1">1 m</option><option value="5">5 m</option><option value="off">Off</option></select></label>
-    <label class="fk-wide" title="Tables under a part you place"><span>Neighbours</span><select class="sel-sm" id="planPush" aria-label="Tables under a part you place"><option value="move">Always move</option><option value="stay">Stay</option></select></label>
-    <label><span>Colour by</span><select class="sel-sm" id="planColour" aria-label="Colour by"><option value="part">Part</option><option value="station">Station</option><option value="circuit">Circuit</option><option value="shade">Shade from slopes</option><option value="post">Post length</option></select></label>
+    <label class="fk-opt" title="Alt: no snap"><span>Snap</span><select class="sel-sm" id="planSnap" aria-label="Snap"><option value="auto">Auto</option><option value="1">1 m</option><option value="5">5 m</option><option value="off">Off</option></select></label>
+    <label class="fk-opt fk-long" title="Tables under a part you place"><span>Neighbours</span><select class="sel-sm" id="planPush" aria-label="Tables under a part you place"><option value="move">Always move</option><option value="stay">Stay</option></select></label>
+    <label class="fk-opt"><span>Colour by</span><select class="sel-sm" id="planColour" aria-label="Colour by"><option value="part">Part</option><option value="station">Station</option><option value="circuit">Circuit</option><option value="shade">Shade from slopes</option><option value="post">Post length</option></select></label>
   </div>
   <div class="fk-viewbar fk-card" id="barEarth" hidden data-no-persist>
-    <label><span>Show</span><select class="sel-sm" id="earthShow" aria-label="Show"><option value="depth">Cut and fill depth</option><option value="slope">Slope of the ground</option><option value="none">Contours only</option></select></label>
-    <label class="fk-wide"><span>Contours</span><select class="sel-sm" id="earthEvery" aria-label="Contours every"><option value="auto">Auto</option><option value="0.25">0.25 m</option><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option></select></label>
-    <label class="fk-vb"><span>Tables</span><span class="toggle-switch"><input type="checkbox" id="earthTables" data-no-persist checked aria-label="Tables"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+    <label class="fk-opt"><span>Show</span><select class="sel-sm" id="earthShow" aria-label="Show"><option value="depth">Cut and fill depth</option><option value="slope">Slope of the ground</option><option value="none">Contours only</option></select></label>
+    <label class="fk-opt fk-long"><span>Contours</span><select class="sel-sm" id="earthEvery" aria-label="Contours every"><option value="auto">Auto</option><option value="0.25">0.25 m</option><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option></select></label>
+    <label class="fk-opt"><span>Tables</span><span class="toggle-switch"><input type="checkbox" id="earthTables" data-no-persist checked aria-label="Tables"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
   </div>
   <div class="fk-viewbar fk-card" id="barSec" hidden data-no-persist>
-    <label><span>Section</span><select class="sel-sm" id="secPick" aria-label="Which section to draw"></select></label>
-    <label class="fk-wide"><span>Sun</span><select class="sel-sm" id="secSun" aria-label="Where the sun is"><option value="am">12° up, in the east</option><option value="noon">At noon</option><option value="pm" selected>12° up, in the west</option></select></label>
-    <label class="fk-vb"><span>Ground before</span><span class="toggle-switch"><input type="checkbox" id="secBefore" data-no-persist checked aria-label="Ground before"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+    <label class="fk-opt"><span>Section</span><select class="sel-sm" id="secPick" aria-label="Which section to draw"></select></label>
+    <label class="fk-opt fk-long"><span>Sun</span><select class="sel-sm" id="secSun" aria-label="Where the sun is"><option value="am">12° up, in the east</option><option value="noon">At noon</option><option value="pm" selected>12° up, in the west</option></select></label>
+    <label class="fk-opt"><span>Ground before</span><span class="toggle-switch"><input type="checkbox" id="secBefore" data-no-persist checked aria-label="Ground before"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
   </div>
   <div class="fk-viewbar fk-card" id="bar3d" hidden data-no-persist>
-    <span class="fk-vb fk-wide">Look</span>
-    <div class="seg-group fk-wide" id="look3d" role="group" aria-label="Look" data-seg-fit="off"><button class="seg-btn active" type="button" data-look="iso">Iso</button><button class="seg-btn" type="button" data-look="top">Top</button><button class="seg-btn" type="button" data-look="s" title="From the south">S</button><button class="seg-btn" type="button" data-look="e" title="From the east">E</button><button class="seg-btn" type="button" data-look="n" title="From the north">N</button><button class="seg-btn" type="button" data-look="w" title="From the west">W</button></div>
-    <span class="fk-vb fk-wide">Step</span>
+    <span class="fk-opt fk-long">Look</span>
+    <div class="seg-group fk-long" id="look3d" role="group" aria-label="Look" data-seg-fit="off"><button class="seg-btn active" type="button" data-look="iso">Iso</button><button class="seg-btn" type="button" data-look="top">Top</button><button class="seg-btn" type="button" data-look="s" title="From the south">S</button><button class="seg-btn" type="button" data-look="e" title="From the east">E</button><button class="seg-btn" type="button" data-look="n" title="From the north">N</button><button class="seg-btn" type="button" data-look="w" title="From the west">W</button></div>
+    <span class="fk-opt fk-long">Step</span>
     <div class="seg-group" id="step3d" role="group" aria-label="Step" data-seg-fit="off"><button class="seg-btn" type="button" data-step="0">Raw land</button><button class="seg-btn" type="button" data-step="1">Cut and fill</button><button class="seg-btn active" type="button" data-step="2">Finished</button></div>
   </div>
 
-  <div class="fk-drawbar fk-card" id="fkDrawbar" role="status" hidden data-no-persist><span id="fkDrawText"></span><button type="button" class="btn-primary" id="fkDrawDone">Done</button><button type="button" class="btn-secondary" id="fkDrawStop">Cancel</button></div>
-  <div class="warning fk-alert" id="fkAlert" role="alert"></div>
+  <div class="fk-hint fk-card" id="fkDrawbar" role="status" hidden data-no-persist><span id="fkDrawText"></span><button type="button" class="btn-primary" id="fkDrawDone">Done</button><button type="button" class="btn-secondary" id="fkDrawStop">Cancel</button></div>
+  <div class="warning sf-alert" id="fkAlert" role="alert"></div>
 
   <!-- Left: the parts to place, and the land and earthworks tools -->
-  <aside class="fk-dock fk-palette" id="fkPalette" aria-label="Components and drawing tools" data-no-persist>
+  <aside class="fk-dock fk-pal" id="fkPalette" aria-label="Components and drawing tools" data-no-persist>
     <div class="fk-dock-head">
       <span class="fk-grip" aria-hidden="true">⠿</span>
       <div class="ctrl-tabs fk-tabs" role="tablist">
-        <button class="ctrl-tab active" data-pal="parts" role="tab" aria-selected="true" aria-controls="palParts" type="button">Components</button>
-        <button class="ctrl-tab" data-pal="draw" role="tab" aria-selected="false" aria-controls="palDraw" type="button">Draw</button>
+        <button class="ctrl-tab active" data-tab="parts" role="tab" aria-selected="true" aria-controls="pal-parts" type="button">Components</button>
+        <button class="ctrl-tab" data-tab="draw" role="tab" aria-selected="false" aria-controls="pal-draw" type="button">Draw</button>
       </div>
-      <button type="button" class="btn-bare fk-dock-fold" aria-expanded="true" title="Fold this panel" aria-label="Fold this panel">▾</button>
+      <button type="button" class="btn-bare fk-fold" aria-expanded="true" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>
     <div class="fk-dock-body">
-      <div class="fk-pal-side" id="palParts" role="tabpanel"><div class="fk-pal-head"><input class="txt-input fk-pal-search" type="search" placeholder="Search, e.g. battery" aria-label="Search the components" autocomplete="off" spellcheck="false"></div><div class="fk-pal-list"></div></div>
-      <div class="fk-pal-side fk-draw" id="palDraw" role="tabpanel" hidden><div class="fk-pal-head"><input class="txt-input fk-pal-search" type="search" placeholder="Search, e.g. level area" aria-label="Search the drawing tools" autocomplete="off" spellcheck="false"></div><div class="fk-pal-list"></div></div>
+      <div class="fk-pal-side" id="pal-parts" role="tabpanel"><div class="fk-pal-head"><input class="txt-input" type="search" placeholder="Search, e.g. battery" aria-label="Search the components" autocomplete="off" spellcheck="false"></div><div class="fk-pal-list"></div></div>
+      <div class="fk-pal-side" id="pal-draw" role="tabpanel" hidden><div class="fk-pal-head"><input class="txt-input" type="search" placeholder="Search, e.g. level area" aria-label="Search the drawing tools" autocomplete="off" spellcheck="false"></div><div class="fk-pal-list"></div></div>
     </div>
   </aside>
 
-  <div class="fk-kpi fk-card" id="fkKpi" aria-live="polite" hidden data-no-persist></div>
-  <div class="fk-legend fk-card" id="fkLegend" hidden data-no-abbr data-no-persist></div>
-  <div class="fk-tip fk-card" id="fkTip" hidden data-no-persist></div>
+  <!-- Cards over the drawing -->
+  <div class="fk-float is-left" id="fkLeft" data-no-persist><div class="fk-tile fk-card" id="fkKpi" aria-live="polite" hidden></div></div>
+  <div class="fk-float is-right" data-no-abbr data-no-persist><div class="fk-tile fk-card" id="fkLegend" hidden></div></div>
+  <div class="sf-tip fk-card" id="fkTip" hidden data-no-persist></div>
 
   <!-- Right: Design, Money, Checks and Sheets -->
   <aside class="fk-dock fk-side" id="fkSide" aria-label="Design, Money, Checks and Sheets">
     <div class="fk-dock-head">
       <span class="fk-grip" aria-hidden="true">⠿</span>
       <div class="ctrl-tabs fk-tabs" role="tablist">
+        <button class="ctrl-tab is-phone" id="fkParts" type="button">Parts</button>
         <button class="ctrl-tab active" data-tab="design" role="tab" aria-selected="true" aria-controls="tab-design" type="button">Design</button>
         <button class="ctrl-tab" data-tab="money" role="tab" aria-selected="false" aria-controls="tab-money" type="button">Money</button>
         <button class="ctrl-tab" data-tab="checks" role="tab" aria-selected="false" aria-controls="tab-checks" type="button">Checks<span class="fk-badge" id="fkCount" hidden></span></button>
         <button class="ctrl-tab" data-tab="sheets" role="tab" aria-selected="false" aria-controls="tab-sheets" type="button">Sheets</button>
       </div>
-      <button type="button" class="btn-bare fk-dock-fold" aria-expanded="true" title="Fold this panel" aria-label="Fold this panel">▾</button>
+      <button type="button" class="btn-bare fk-fold" aria-expanded="true" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>
     <div class="fk-dock-body fk-panels" id="fkPanels">
     <div id="fkAgent" data-no-persist></div>
     <div class="ctrl-panel active" id="tab-design" role="tabpanel">
-      <div id="inspect" hidden data-no-persist></div>
-      <div id="viewForm" hidden data-no-persist>
+      <div class="fk-form" id="inspect" hidden data-no-persist></div>
+      <div class="fk-form" id="viewForm" hidden data-no-persist>
         <div class="field-group">
           <div class="group-title">View</div>
           <div class="field-row"><label class="field-label" for="lift3d">Heights drawn</label><select id="lift3d"><option value="1">As they are</option><option value="3" selected>3 times</option><option value="6">6 times</option><option value="10">10 times</option></select></div>
-          <label class="toggle-row"><span>Names on stations</span><span class="toggle-switch"><input type="checkbox" id="names3d" aria-label="Names on stations"><span class="toggle-track"><span class="toggle-knob"></span></span></span></label>
+          <div class="toggle-row"><div class="toggle-label">Names on stations</div><label class="toggle-switch"><input type="checkbox" id="names3d" aria-label="Names on stations"><span class="toggle-track"><span class="toggle-knob"></span></span></label></div>
           <div class="fk-acts"><button type="button" class="btn-secondary" id="png3d">⬇ This picture</button><button type="button" class="btn-secondary" id="all3d" data-export="3d">⬇ All steps</button></div>
         </div>
         <div class="field-group"><div class="group-title">Steps</div><div id="steps3d"></div></div>
       </div>
-      <div id="siteForm">
+      <div class="fk-form" id="siteForm">
       <div class="field-group">
         <div class="group-title">Find the place</div>
-        <div class="field-row"><input type="search" class="txt-input" id="place" data-no-persist placeholder="A town, or -31.54, 118.23" aria-label="Find a place by name or coordinates" autocomplete="off" spellcheck="false"><div class="fk-list" id="placeList" hidden></div></div>
+        <div class="field-row"><input type="search" class="txt-input" id="place" data-no-persist placeholder="A town, or -31.54, 118.23" aria-label="Find a place by name or coordinates" autocomplete="off" spellcheck="false"><div id="placeList" hidden></div></div>
       </div>
       <div class="field-group">
         <div class="group-title">Land</div>
@@ -272,7 +273,7 @@
       </div>
       <div class="field-group">
         <div class="group-title">Found on the map</div>
-        <div class="fk-list" id="foundList"></div>
+        <div class="fk-lines" id="foundList"></div>
         <p class="fk-note" id="foundNote"></p>
       </div>
       <div class="field-group">
@@ -293,7 +294,7 @@
         <div class="field-row"><label class="field-label" for="gridAt">Place</label><input type="text" class="txt-input" id="gridAt" value="" data-no-persist placeholder="Latitude, longitude" autocomplete="off" spellcheck="false"></div>
         <p class="fk-note" id="gridNote"></p>
       </div>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Clear distances</summary>
         <div class="field-stack">
         <div class="field-cols">
@@ -314,16 +315,16 @@
         </div>
         </div>
       </details>
-      <details class="fk-fold" id="wxFold">
+      <details class="sf-fold" id="wxFold">
         <summary>Weather and heights</summary>
         <div class="field-stack">
         <div class="field-row"><label class="field-label" for="wxYear">Weather year</label><select id="wxYear"><option value="2025" selected>2025</option><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option><option value="2021">2021</option><option value="2020">2020</option><option value="2019">2019</option><option value="2018">2018</option><option value="2017">2017</option><option value="2016">2016</option><option value="2015">2015</option><option value="2014">2014</option><option value="2013">2013</option><option value="2012">2012</option><option value="2011">2011</option><option value="2010">2010</option><option value="2009">2009</option><option value="2008">2008</option><option value="2007">2007</option><option value="2006">2006</option><option value="2005">2005</option><option value="2004">2004</option><option value="2003">2003</option><option value="2002">2002</option><option value="2001">2001</option></select></div>
         <div id="wxInfo"></div>
-        <div class="fk-acts" style="margin:4px 0 8px"><button type="button" class="btn-secondary" id="yearsBtn">Compare five years</button><button type="button" class="btn-secondary" id="sunBtn">Load your own sunlight</button><button type="button" class="btn-secondary" id="surveyBtn">Load survey heights</button></div>
+        <div class="fk-acts"><button type="button" class="btn-secondary" id="yearsBtn">Compare five years</button><button type="button" class="btn-secondary" id="sunBtn">Load your own sunlight</button><button type="button" class="btn-secondary" id="surveyBtn">Load survey heights</button></div>
         </div>
       </details>
       </div>
-      <div id="designForm">
+      <div class="fk-form" id="designForm">
       <div class="field-group" id="goalCard">
         <div class="group-title">Goal</div>
         <div class="field-row"><label class="field-label" for="goal">Find</label><select id="goal" data-seg><option value="set" selected>Best cost at a set MW</option><option value="most">Most MW that pays</option></select></div>
@@ -386,7 +387,7 @@
         </div>
         <p class="fk-note" id="digNote"></p>
       </div>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Table and rows</summary>
         <div class="field-stack">
         <div class="field-cols is-3">
@@ -406,7 +407,7 @@
         <div class="field-row"><label class="field-label" for="turnMax">Trackers turn up to</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="turnMax" value="60" min="20" max="90" step="any"><span class="suffix">°</span></div></div>
         </div>
       </details>
-      <details class="fk-fold" id="postFold">
+      <details class="sf-fold" id="postFold">
         <summary>Posts</summary>
         <div class="field-stack">
         <div class="field-cols">
@@ -421,7 +422,7 @@
         <div class="field-row"><label class="field-label" for="climbMax">Climb along a table, up to</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="climbMax" value="15" min="0" max="30" step="any"><span class="suffix">%</span></div></div>
         </div>
       </details>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Stations and cable</summary>
         <div class="field-stack">
         <div class="field-cols">
@@ -452,7 +453,7 @@
         <p class="fk-note" id="cabNote">Cable ratings and prices are assumed. Change them to the maker’s.</p>
         </div>
       </details>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Panel and inverter records</summary>
         <div class="field-stack">
         <div class="field-row"><div class="field-label"><b>One-sided</b></div></div>
@@ -510,7 +511,7 @@
         <p class="fk-note" id="recNote">Starting figures of 30 December 2026. Prices are assumed; put the maker’s own in to use another panel.</p>
         </div>
       </details>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Losses</summary>
         <div class="field-stack">
         <div class="field-cols">
@@ -547,7 +548,7 @@
       </details>
       </div>
     </div>
-    <div class="ctrl-panel" id="tab-money" role="tabpanel">
+    <div class="ctrl-panel fk-form" id="tab-money" role="tabpanel" hidden>
       <div id="moneyFig"></div>
       <div class="field-group" id="priceCard">
         <div class="group-title">Energy price</div>
@@ -564,12 +565,12 @@
       </div>
       <div class="field-group">
         <div class="group-title">Revenue</div>
-        <div class="fk-list" id="lineList"></div>
-        <div class="fk-acts" style="margin:0 0 10px"><button type="button" class="btn-secondary" id="lineAdd">+ Add a revenue line</button><button type="button" class="btn-secondary" id="schemeAdd">Scheme rates</button></div>
+        <div class="fk-lines" id="lineList"></div>
+        <div class="fk-acts"><button type="button" class="btn-secondary" id="lineAdd">+ Add a revenue line</button><button type="button" class="btn-secondary" id="schemeAdd">Scheme rates</button></div>
         <p class="fk-note is-warn" id="lineNote"></p>
       </div>
       <div id="buildFig"></div>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Build prices</summary>
         <div class="field-stack">
         <div class="field-cols is-3">
@@ -615,7 +616,7 @@
         </div>
         <div class="field-row"><label class="field-label" for="closing">Closing cost, less resale</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="closing" value="0" step="any"><span class="suffix">US$</span></div></div>
       </div>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Battery</summary>
         <div class="field-stack">
         <div class="field-cols">
@@ -649,12 +650,12 @@
         </div>
       </div>
     </div>
-    <div class="ctrl-panel" id="tab-checks" role="tabpanel"><div id="checkList" data-no-persist></div></div>
-    <div class="ctrl-panel" id="tab-sheets" role="tabpanel">
+    <div class="ctrl-panel" id="tab-checks" role="tabpanel" hidden><div id="checkList" data-no-persist></div></div>
+    <div class="ctrl-panel fk-form" id="tab-sheets" role="tabpanel" hidden>
       <div class="field-group">
         <div class="group-title">The four deliverables</div>
         <div id="sheetCards"></div>
-        <div class="fk-acts" style="margin:4px 0 10px"><button type="button" class="btn-secondary" id="takeAll">⬇ Take all four</button></div>
+        <div class="fk-acts"><button type="button" class="btn-secondary" id="takeAll">⬇ Take all four</button></div>
       </div>
       <div class="field-group">
         <div class="group-title">Title block</div>
@@ -687,7 +688,7 @@
           <div class="field-row"><label class="field-label" for="contourEvery">Contours every</label><div class="affix-wrap"><input type="number" class="affix-input has-suffix" id="contourEvery" value="1" min="0.1" max="20" step="any"><span class="suffix">m</span></div></div>
         </div>
       </div>
-      <details class="fk-fold">
+      <details class="sf-fold">
         <summary>Uncertainty of the energy</summary>
         <div class="field-stack">
         <div class="field-row"><label class="field-label" for="uKind">Taken from</label><select id="uKind"><option value="whole" selected>Metered farms, as a whole</option><option value="list">A list of causes</option></select></div>
@@ -719,42 +720,18 @@
     </div>
   </aside>
 
-  <!-- On a phone the panels are five tabs at the bottom -->
-  <nav class="fk-phone" id="fkPhone" aria-label="Panels" data-no-persist></nav>
-
   <div class="fk-status" id="fkStatus" aria-live="off" data-no-abbr data-bmc-ignore></div>
 
   <footer class="fk-foot" id="fkFoot">
     <button type="button" class="fk-foot-more" id="fkFootMore" aria-expanded="false" aria-controls="fkFoot" aria-label="Show the whole footer" title="About, contact and licence"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
     <span class="fk-foot-item" id="fkCredit" hidden></span>
     <span class="fk-foot-item">Compares layouts on open data. Not for construction or investment.</span>
-    <span class="fk-foot-item is-more footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
+    <span class="fk-foot-item fk-foot-rest footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
     <span class="fk-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="../guides/">Guide</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-30">30 December 2026</time></span></span>
-    <span class="fk-foot-item is-more"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
-    <span class="fk-foot-item is-more"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+    <span class="fk-foot-item fk-foot-rest"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
+    <span class="fk-foot-item fk-foot-rest"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
   </footer>
 </main>
-
-<div class="fk-overlay" id="fkStart" hidden data-no-persist>
-  <div class="fk-dlg" role="dialog" aria-modal="true" aria-labelledby="fkStartT" tabindex="-1">
-    <div class="fk-dlg-head"><h2 id="fkStartT">Quick start</h2><button type="button" class="btn-bare fk-dlg-close" data-close data-icon="close" title="Close" aria-label="Close"></button></div>
-    <div class="fk-dlg-body" id="fkStartBody"></div>
-  </div>
-</div>
-<div class="fk-overlay" id="fkWork" hidden data-no-persist>
-  <div class="fk-dlg" role="dialog" aria-modal="true" aria-labelledby="fkWorkT" tabindex="-1">
-    <div class="fk-dlg-head"><h2 id="fkWorkT">Results</h2><button type="button" class="btn-bare fk-dlg-close" data-close data-icon="close" title="Close" aria-label="Close"></button></div>
-    <div class="fk-dlg-body" id="fkWorkBody"></div>
-    <div class="fk-dlg-foot" id="fkWorkFoot"></div>
-  </div>
-</div>
-<div class="fk-overlay" id="fkAsk" hidden data-no-persist>
-  <div class="fk-dlg is-mid" role="dialog" aria-modal="true" aria-labelledby="fkAskT" tabindex="-1">
-    <div class="fk-dlg-head"><h2 id="fkAskT"></h2><button type="button" class="btn-bare fk-dlg-close" data-close data-icon="close" title="Close" aria-label="Close"></button></div>
-    <div class="fk-dlg-body" id="fkAskBody"></div>
-    <div class="fk-dlg-foot" id="fkAskFoot"></div>
-  </div>
-</div>
 
 <div class="fk-toasts" id="fkToasts" role="status" aria-live="polite" data-no-abbr data-no-persist></div>
 
