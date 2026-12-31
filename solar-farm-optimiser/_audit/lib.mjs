@@ -5,8 +5,8 @@ import { dirname, join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as C from '../sf-core.js';
 import * as Y from '../sf-layout.js';
-import * as L from '../kit/land.js';
-import * as H from '../kit/heights.js';
+import * as L from '../sf-land.js';
+import * as H from '../sf-heights.js';
 import { weatherOf, mapOf } from '../builder/js/stored.js';
 export { C, Y, L, H };
 
@@ -53,7 +53,7 @@ export async function open(o = {}) {
   await p.goto((await web).url + (o.hash || ''), { waitUntil: 'load' }); await p.waitForFunction(() => window.SFApp);
   const idle = () => p.waitForFunction(() => { const S = window.SFApp.S; return S.fig && !S.busy && !S.searching; }, null, { timeout: 60000 });
   const settled = async () => { await p.waitForTimeout(350); await idle(); await p.waitForTimeout(250); await idle(); };
-  const quick = async k => { await p.evaluate(k => { const c = document.querySelector('#fkStart [data-close]'); if (c) c.click(); return window.SFApp.quick(k); }, k); await settled(); };
+  const quick = async k => { await p.evaluate(k => { const c = document.querySelector('#fkStart .fk-dlg-close'); if (c) c.click(); return window.SFApp.quick(k); }, k); await settled(); };
   const set = async (id, v) => { await p.evaluate(([id, v]) => { const e = document.getElementById(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]); await settled(); };
   return { p, ctx, errs, idle, settled, quick, set };
 }

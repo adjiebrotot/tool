@@ -8,7 +8,7 @@
  * c: body, pale, box, pad, thin, dark, post, hid, ground, soil, wire
  * The sizes a farm uses come from the engine; the rest are typical. */
 import { DEFAULTS, across, batterySize, yardSize } from '../sf-layout.js';
-import { Dxf } from '../kit/dxf.js';
+import { Dxf } from '../builder/js/dxf.js';
 
 const J = DEFAULTS(), D = J.D, P = J.P, K = J.K, T = D.table, W = T.W, RAD = Math.PI / 180;
 const f = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('en-AU', { minimumFractionDigits: d, maximumFractionDigits: d }), m = (v, d = 2) => f(v, d) + ' m';

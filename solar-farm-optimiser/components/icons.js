@@ -1,4 +1,4 @@
-/* Farm kit: the pictures of parts and tools, 24 by 24, drawn with the colour around them. */
+/* Solar Farm Site Optimiser: the pictures of parts and tools, 24 by 24, drawn with the colour around them. */
 const P = {
   // Panels
   track: '<path d="M4 15.5 20 7.5M12 11.5V20"/>',

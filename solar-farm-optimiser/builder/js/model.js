@@ -3,7 +3,7 @@
 import { S } from './state.js';
 import { num, txt, pick, on } from './inputs.js';
 import { number } from './sheets.js';
-import { fmt } from '../../kit/builder-shell.js';
+import { fmt } from './dom.js';
 import { tableSize } from './items.js';
 import { sizeOf, outlineOf, isTable, isStation, across } from '../../sf-layout.js';
 import { PART } from './parts/index.js';

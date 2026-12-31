@@ -1,11 +1,11 @@
-/* Farm kit: the finished ground. Pads, slopes, roads and drains shaped by the reader or the
+/* Solar Farm Site Optimiser: the finished ground. Pads, slopes, roads and drains shaped by the reader or the
  * tool, their batters, and the soil dug and needed.
  *
  * The change from the old ground is one fine grid, D: above zero is fill, below is cut.
  * Every piece of work writes the ground it wants inside its outline; past the outline the
  * change runs out at the batter, 1 in 4 by default. Locked ground never changes. */
-import { box, inside, toSegment, area, centroid, rect } from './land.js';
-import { heightAt } from './heights.js';
+import { box, inside, toSegment, area, centroid, rect } from './sf-land.js';
+import { heightAt } from './sf-heights.js';
 
 export const TOOLS = {
   level:  { name: 'Level area', job: 'Digs or fills to one level' },

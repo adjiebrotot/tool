@@ -4,11 +4,11 @@
   "terms": {},
   "skip": [
     {
-      "path": "kit/sheet.js",
+      "path": "builder/js/sheet.js",
       "why": "Words printed on the drawings' own frame and title block"
     },
     {
-      "path": "kit/drawings.js",
+      "path": "builder/js/drawings.js",
       "why": "Words printed on the drawings"
     },
     {

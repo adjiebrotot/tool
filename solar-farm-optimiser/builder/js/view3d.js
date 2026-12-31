@@ -1,12 +1,12 @@
-/* Farm kit: the farm in 3D, on its own ground, in three steps: 0 raw land, 1 after cut and fill, 2 after installation.
+/* Solar Farm Site Optimiser: the farm in 3D, on its own ground, in three steps: 0 raw land, 1 after cut and fill, 2 after installation.
  * three.js draws; this file only says what stands where. x is east, y is up, z is south, in metres about the window's middle,
  * with the ground's heights drawn `rise` times taller and everything standing on it at its true size.
  * m: the drawings' model, with: posts { n, gap, usual }, mount, tilt, side (1 the panels face north), lists of
  *    solids [{ x, y, turn, z, shapes: [{ box, at, c } | { post, at, c }], marker }]. */
 import * as THREE from 'three';
-import { contours, heightAt } from './heights.js';
-import { changeOn } from './earthworks.js';
-import { rect, box, inside } from './land.js';
+import { contours, heightAt } from '../../sf-heights.js';
+import { changeOn } from '../../sf-earth.js';
+import { rect, box, inside } from '../../sf-land.js';
 
 const LAND = '#b0a76c', OUT = '#b3ae9c', SOIL = '#bda184', CUT = [194, 74, 40], FILL = [38, 106, 176], CABLE = 0xe8611c;
 export class FarmView {
@@ -17,10 +17,10 @@ export class FarmView {
   }
   keep(t) { this.kit.push(t); return t; }
   build() {
-    const { m, o } = this, b = o.win || box(m.rings), span = Math.max(b[2] - b[0], b[3] - b[1]), pad = o.win ? 0 : Math.max(60, span * 0.05); let w = [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad]; const h = m.h; if (h) w = [Math.max(w[0], h.x0), Math.max(w[1], h.y0), Math.min(w[2], h.x0 + (h.W - 1) * h.cell), Math.min(w[3], h.y0 + (h.H - 1) * h.cell)];
+    const { m, o } = this, b = o.win || box(m.rings), span = Math.max(b[2] - b[0], b[3] - b[1]), pad = o.win ? 0 : Math.max(60, span * 0.05); let w = [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad]; const h = m.h; if (h) w = [Math.max(w[0], h.x0), Math.max(w[1], h.y0), Math.min(w[2], h.x0 + (h.nx - 1) * h.cell), Math.min(w[3], h.y0 + (h.ny - 1) * h.cell)];
     const cell = Math.max(o.win ? 1 : 2, Math.max(w[2] - w[0], w[3] - w[1]) / o.cells), W = Math.floor((w[2] - w[0]) / cell) + 1, H = Math.floor((w[3] - w[1]) / cell) + 1, z = [new Float32Array(W * H), new Float32Array(W * H)], s = m.fig && m.fig.soil; let lo = Infinity, hi = -Infinity;
     for (let j = 0, i = 0; j < H; j++) for (let q = 0; q < W; q++, i++) { const x = w[0] + q * cell, y = w[1] + j * cell, a = h ? heightAt(h, x, y) : 0; z[0][i] = a; z[1][i] = a + (s && s.D ? changeOn(s, x, y) : 0); if (a < lo) lo = a; if (a > hi) hi = a; }
-    this.w = [w[0], w[1], w[0] + (W - 1) * cell, w[1] + (H - 1) * cell]; this.cx = (this.w[0] + this.w[2]) / 2; this.cy = (this.w[1] + this.w[3]) / 2; this.lo = lo; this.hi = hi; this.grids = z.map(v => ({ x0: w[0], y0: w[1], cell, W, H, z: v })); this.span = Math.max(this.w[2] - this.w[0], this.w[3] - this.w[1]);
+    this.w = [w[0], w[1], w[0] + (W - 1) * cell, w[1] + (H - 1) * cell]; this.cx = (this.w[0] + this.w[2]) / 2; this.cy = (this.w[1] + this.w[3]) / 2; this.lo = lo; this.hi = hi; this.grids = z.map(v => ({ x0: w[0], y0: w[1], cell, nx: W, ny: H, z: v })); this.span = Math.max(this.w[2] - this.w[0], this.w[3] - this.w[1]);
     const R = o.rise, every = o.every || [0.5, 1, 2, 5, 10, 20].find(e => (hi - lo) / e < 45) || 50; this.every = every; this.base = -(o.win ? 6 : Math.max(12, this.span * 0.022)) / 1; this.ground = [0, 1, 2].map(k => { const g = new THREE.Group(); g.visible = false; this.scene.add(g); return g; }); this.made = [false, false, false]; this.parts = new THREE.Group(); this.scene.add(this.parts); this.R = R;
     this.shapes = this.grids.map(g => { const p = new Float32Array(W * H * 3), uv = new Float32Array(W * H * 2), ix = new Uint32Array((W - 1) * (H - 1) * 6); for (let j = 0, i = 0; j < H; j++) for (let q = 0; q < W; q++, i++) { p[3 * i] = w[0] + q * cell - this.cx; p[3 * i + 1] = (g.z[i] - lo) * R; p[3 * i + 2] = this.cy - w[1] - j * cell; uv[2 * i] = q / (W - 1); uv[2 * i + 1] = j / (H - 1); } for (let j = 0, n = 0; j < H - 1; j++) for (let q = 0; q < W - 1; q++) { const a = j * W + q; ix.set([a, a + 1, a + W, a + 1, a + W + 1, a + W], n); n += 6; } const G = this.keep(new THREE.BufferGeometry()); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); G.setIndex(new THREE.BufferAttribute(ix, 1)); G.computeVertexNormals(); return G; });
     this.walls(); this.install();

@@ -1,9 +1,10 @@
-/* Farm kit: stations and the medium voltage circuits that join them to the grid point.
+/* Solar Farm Site Optimiser: stations and the medium voltage circuits that join them to the grid point.
  *
  * Tables are shared evenly between stations, then stations are joined by circuits that keep
  * a cable's MW limit. Cables run on a net of lines laid in the gaps between the rows, inside
  * the boundary, and cross it only when the grid point is outside. */
-import { WHY, NOGO } from './land.js';
+import { Land } from './sf-kit.js';
+import { WHY, NOGO } from './sf-land.js';
 
 /* A small repeatable random number, so the same site gives the same circuits. */
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d); s = Math.imul(s ^ s >>> 12, 0x297a2d39); s ^= s >>> 15; return (s >>> 0) / 4294967296; }; }
@@ -89,7 +90,7 @@ export function tidy(p) {
   for (let changed = true; changed;) { changed = false; for (let i = 1; i + 1 < out.length; i++) { const [a, b, c] = [out[i - 1], out[i], out[i + 1]], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], cr = Math.abs(u[0] * v[1] - u[1] * v[0]) / (Math.hypot(...u) * Math.hypot(...v)); if (cr < 0.002) { out.splice(i, 1); changed = true; i--; } } }
   return out;
 }
-export const pathLength = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
+export const pathLength = Land.length;
 
 /* ── Circuits (D7) ──
    Esau and Williams' savings rule for trees with a load limit, from several starts with the

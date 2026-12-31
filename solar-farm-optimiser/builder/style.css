@@ -1,15 +1,52 @@
+@import url('../../fonts.css');
+@import url('../../farm-kit/builder.css');
 /* =============================================================================================
-   Solar Farm Site Optimiser: the builder. The frame is kit/builder.css; here is only what
-   this tool draws of its own: the Optimise and Results windows, the Quick start cards, and the
-   tables of hours and months.
+   Solar Farm Site Optimiser: the builder. The frame is farm-kit/builder.css; here is only what
+   this tool draws of its own: its colours, the folded groups of fields, the Optimise and Results
+   windows, the Quick start cards, and the tables of hours and months. Prefix: .sf-
    ============================================================================================= */
+/* Read by the drawings too (js/map.js, cssInk) */
+body {
+  --sf-hair: color-mix(in srgb, var(--text) 13%, var(--panel));
+  --sf-panel: #2f63b8; --sf-inv: #7a4bb8; --sf-bat: #1f7f5c; --sf-grid: #b4500f; --sf-site: #5b6680; --sf-earth: #a5503c;
+  --sf-cut: #d9742c; --sf-fill: #2f7fc9; --sf-land: var(--accent-strong); --sf-no: #c0392b;
+}
+body:not(.light) { --sf-panel: #7fb0ff; --sf-inv: #c39bf2; --sf-bat: #63d0a5; --sf-grid: #f2a45e; --sf-site: #a9b4cc; --sf-earth: #eb9a83; --sf-cut: #f0975a; --sf-fill: #6cb2f2; --sf-no: #f07f73; }
+
+/* ---- On the drawing ------------------------------------------------------------------------- */
+.fk-stage.is-grip { cursor: nwse-resize; } .fk-stage.is-turn { cursor: alias; }
+.fk-three { background: linear-gradient(#d8e6f3, #f4f8fb 78%); } body:not(.light) .fk-three { background: linear-gradient(#0d1626, #22314a 78%); }
+.fk-three.is-loading::after { content: "Starting the 3D view…"; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: var(--muted); }
+.sf-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sf-tags span { position: absolute; left: 0; top: 0; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--panel); border: 1px solid var(--border); color: var(--text); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.sf-tip { position: absolute; z-index: 24; pointer-events: none; max-width: 280px; padding: 6px 11px; border-radius: var(--radius-md); font-size: .8rem; line-height: 1.35; }
+.sf-tip b { display: block; } .sf-tip span { color: var(--muted); }
+.sf-alert.warning { position: absolute; z-index: 26; top: calc(var(--fk-top) + 52px); left: var(--fk-mid); transform: translateX(-50%); width: max-content; max-width: min(560px, calc(100% - 24px)); margin: 0; display: flex; align-items: center; gap: 10px; }
+.sf-alert.warning:empty { display: none; } .sf-alert button { flex-shrink: 0; padding: 4px 10px; font-size: .8rem; }
+.sf-depth { width: calc(100vw - var(--fk-pal-w) - var(--fk-side-w) - 48px); }
+.sf-depth b { display: block; margin-bottom: 4px; color: var(--text); } .sf-depth svg { display: block; width: 100%; height: 62px; } .sf-depth text { font: 500 10.5px 'DM Mono', monospace; fill: var(--fk-soft); }
+.fk-app[data-view=sec] .fk-float.is-right { bottom: 184px; }
+/* With both panels open there is room for one card and for the bar's main choices. */
+@media (max-width: 1276px) { .fk-viewbar { overflow-x: auto; scrollbar-width: none; } .fk-viewbar .fk-long { display: none; } }
+@media (max-width: 1240px) { .fk-app:not(:has(.fk-pal.is-folded)) .fk-float.is-right { display: none; } }
+@media (max-width: 1000px) { #fkZoomIn, #fkZoomOut { display: none; } }
+@media (max-width: 767px) { .sf-depth { width: calc(100vw - 16px); } }
+
+/* ---- In the panels --------------------------------------------------------------------------- */
+.fk-menu .share-host { margin: 0; padding: 4px 6px 6px; border: 0; background: none; box-shadow: none; }
+.fk-note a { color: var(--accent-strong); } .fk-lines .fk-note { padding-top: 6px; }
+.fk-kv > b.is-good { color: var(--fk-good); } .fk-kv > b.is-bad { color: var(--fk-err); } .fk-kv > b.is-more, .fk-note.is-warn { color: var(--fk-warn); }
+.sf-fold { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-subtle); }
+.sf-fold > summary { padding: 10px 14px; font-size: var(--fs-xs); font-weight: 700; color: var(--accent-strong); cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+.sf-fold > summary::-webkit-details-marker { display: none; }
+.sf-fold > summary::after { content: '▾'; color: var(--muted); transition: transform var(--motion-fast); } .sf-fold:not([open]) > summary::after { transform: rotate(-90deg); }
+.sf-fold > .field-stack { padding: 0 14px 8px; border-top: 1px solid var(--border); }
 #designForm[data-only=earth] > :not(#groundCard) { display: none; }
 #designForm[data-only=sec] > :not(#postFold) { display: none; }
 
 /* ---- Optimise at work ---------------------------------------------------------------------- */
-#fkWork .fk-dlg { width: min(1240px, calc(100vw - 32px)); }
-#fkWork .fk-dlg.is-work { width: min(760px, calc(100vw - 24px)); }
-#fkWorkT small { display: block; margin-top: 3px; font-size: .86rem; font-weight: 500; color: var(--muted); }
+.fk-overlay.is-side { background: none; backdrop-filter: none; pointer-events: none; } .fk-overlay.is-side > .fk-dlg { pointer-events: auto; }
+#fkWork .fk-dlg-head { flex-wrap: wrap; column-gap: 10px; row-gap: 2px; padding-right: 54px; position: relative; } #fkWork .fk-dlg-close { position: absolute; top: 9px; right: 12px; }
 .sf-prog { height: 10px; border-radius: 5px; background: var(--input-bg); overflow: hidden; }
 .sf-prog i { display: block; height: 100%; width: 4%; border-radius: 5px; background: var(--fk-good); transition: width .25s; }
 .sf-prog-t { display: flex; justify-content: space-between; margin: 7px 0 14px; font-size: .84rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -43,16 +80,13 @@
 .sf-assumes { margin: 0; padding-left: 18px; font-size: .88rem; line-height: 1.65; }
 .sf-chart { display: block; width: 100%; height: auto; font: 500 12px 'DM Sans', sans-serif; }
 .sf-chart text { fill: var(--muted); } .sf-chart .t { font-weight: 700; } .sf-chart .n { fill: var(--text); font-weight: 700; } .sf-chart .g { stroke: var(--border); fill: none; }
-/* Comparing takes the place of the key figures: each button carries its own cost. */
-.sf-strip { left: calc((var(--fk-pal-w) + 100vw - var(--fk-side-w)) / 2); max-width: calc(100vw - var(--fk-pal-w) - var(--fk-side-w) - 48px); overflow-x: auto; }
-.fk-app:has(.sf-strip) .fk-kpi { display: none; }
-@media (max-width: 1100px) { .sf-strip { left: 50%; max-width: calc(100vw - 24px); } }
+.sf-strip { overflow-x: auto; }
 .sf-strip .seg-btn { display: grid; line-height: 1.25; } .sf-strip small { font-weight: 500; }
 
 /* ---- Quick start --------------------------------------------------------------------------- */
 .sf-lead { margin: 0 0 14px; color: var(--muted); }
 .sf-qs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.sf-q { display: block; text-align: left; padding: 12px 14px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; transition: border-color var(--motion-fast, .15s); }
+.sf-q { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 12px 14px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; transition: border-color var(--motion-fast, .15s); }
 .sf-q:hover, .sf-q:focus-visible { border-color: var(--accent-strong); }
 .sf-q-pic { display: grid; place-items: center; height: 150px; margin-bottom: 10px; border-radius: var(--radius-md); background: var(--input-bg); } .sf-q-pic svg { width: 92%; height: 138px; }
 .sf-q b { display: block; font-size: 1.02rem; } .sf-q small { color: var(--muted); }
@@ -66,11 +100,9 @@
 
 @media (max-width: 1100px) { .sf-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .sf-two, .sf-work { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 767px) { .sf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sf-qs { grid-template-columns: minmax(0, 1fr); } .sf-q-pic { height: 110px; } .sf-q-pic svg { height: 100px; } .sf-grid.is-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); } #fkWork .is-work .sf-steps span { display: none; } #fkWork .is-work .sf-steps li { padding-bottom: 7px; } }
+@media (max-width: 767px) { .sf-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sf-qs { grid-template-columns: minmax(0, 1fr); } .sf-q-pic { height: 110px; } .sf-q-pic svg { height: 100px; } .sf-grid.is-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); } #fkWork.is-side .sf-steps span { display: none; } #fkWork.is-side .sf-steps li { padding-bottom: 7px; } }
 
 /* The plan picture that Share takes, drawn off the screen. */
 .sf-share { position: fixed; left: -20000px; top: 0; pointer-events: none; }
-/* The first card of a panel sits as close to its top as on every other tab. */
-#viewForm > .field-group:first-child, #siteForm > .field-group:first-child, #designForm > .field-group:first-child { margin-top: 0; }
 #viewForm:not([hidden]) ~ #designForm > .field-group:first-child { margin-top: 14px; }
 .sf-no-own .seg-btn[data-val="own"] { display: none; }

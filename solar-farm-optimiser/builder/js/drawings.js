@@ -1,10 +1,10 @@
-/* Farm kit: the plan drawing and the cut and fill drawing, each on one sheet that picks its own scale and paper.
+/* Solar Farm Site Optimiser: the plan drawing and the cut and fill drawing, each on one sheet that picks its own scale and paper.
  * m: { P, h, fig, rings, keep, land, grid, mw, kv, extras: [{ ring | line, name, w }], size(j), row: { mount, W, L, turn, tilt, rows, lo, hi, usual, n, gap, name },
  *      roads, soil, facts: [[name, value]], every, scale, paper, std, notes: { plan, cut }, meta } */
 import { Sheet, PAPERS, STANDARDS, clipLine, clipArea, wide } from './sheet.js';
-import { contours, heightAt } from './heights.js';
-import { changeOn, changeAt } from './earthworks.js';
-import { rect, box, bearing, bearingText, area, inside, WHY } from './land.js';
+import { contours, heightAt } from '../../sf-heights.js';
+import { changeOn, changeAt } from '../../sf-earth.js';
+import { rect, box, bearing, bearingText, area, inside, WHY } from '../../sf-land.js';
 
 const SCALES = [500, 1000, 2000, 5000, 10000, 20000, 50000];
 export const INKS = ['#c4532a', '#2457d6', '#22854f', '#8a2fc4', '#a86b00', '#0c7f8c', '#c2185b', '#555555'], BLUE = '#2f5f9e', SHADE = '#dbe6f3';
@@ -31,7 +31,7 @@ function levels(s, v, list, every, o, put2 = []) {
 }
 function slim(p, d) { const out = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const a = out[out.length - 1]; if (Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) >= d * 4) out.push(p[i]); } out.push(p[p.length - 1]); return out; }
 /* The finished ground over a window, read between the cells so a flat pad draws flat. */
-function finished(m, b, cell) { const W = Math.ceil((b[2] - b[0]) / cell) + 1, H = Math.ceil((b[3] - b[1]) / cell) + 1, z = new Float32Array(W * H), s = m.fig.soil; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = b[0] + i * cell, y = b[1] + j * cell; z[j * W + i] = heightAt(m.h, x, y) + (s && s.D ? changeOn(s, x, y) : 0); } return { x0: b[0], y0: b[1], cell, W, H, z }; }
+function finished(m, b, cell) { const W = Math.ceil((b[2] - b[0]) / cell) + 1, H = Math.ceil((b[3] - b[1]) / cell) + 1, z = new Float32Array(W * H), s = m.fig.soil; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = b[0] + i * cell, y = b[1] + j * cell; z[j * W + i] = heightAt(m.h, x, y) + (s && s.D ? changeOn(s, x, y) : 0); } return { x0: b[0], y0: b[1], cell, nx: W, ny: H, z }; }
 
 /* ── Ground kept clear ── hatched at 45° by walking the land's own cells, so what is hatched is what the layout left out. */
 function hatch(s, v, l, gap, o) {
@@ -136,7 +136,7 @@ function cutSheets(m, pick) {
   const mark = t => { const a = v.to([t.x, t.y]), w = Math.max(3 * k, t.padW * v.f), h = Math.max(5 * k, t.padL * v.f); return { a, w, h, text: [`${t.name}  ${t.made == null ? '' : pad(t.made)}`, a[0] + w / 2 + 1, a[1] - h / 2, { h: s.t.s, b: true, bare: true }] }; }; F.stations.forEach(t => s.hold(...mark(t).text));
   const marks = []; levels(s, v, contours(m.h, every, m.h.z, v.b), every, { w: 0.13, c: '#9a9a9a', dash: '1.8 0.9', least: 45, apart: 34 }, marks); depths(s, v, G);
   // The finished contours, only where the ground changes: a line over the old one everywhere else would hide it
-  const fresh = []; { const z = Float32Array.from(m.h.z), t = new Uint8Array(m.h.z.length); for (let j = 0; j < m.h.H; j++) for (let i = 0; i < m.h.W; i++) { const d = changeAt(G, m.h.x0 + i * m.h.cell, m.h.y0 + j * m.h.cell); if (d) { z[j * m.h.W + i] += d; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const n = (j + a) * m.h.W + i + c; if (n >= 0 && n < t.length) t[n] = 1; } } } for (const c of contours(m.h, every, z, v.b)) for (const l of c.lines) { let run = null; for (const p of l) { const n = Math.round((p[1] - m.h.y0) / m.h.cell) * m.h.W + Math.round((p[0] - m.h.x0) / m.h.cell); if (t[n]) { if (!run) fresh.push(run = []); run.push(p); } else run = null; } } } put(s, v, fresh, { w: 0.35, c: '#222' });
+  const fresh = []; { const z = Float32Array.from(m.h.z), t = new Uint8Array(m.h.z.length); for (let j = 0; j < m.h.ny; j++) for (let i = 0; i < m.h.nx; i++) { const d = changeAt(G, m.h.x0 + i * m.h.cell, m.h.y0 + j * m.h.cell); if (d) { z[j * m.h.nx + i] += d; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const n = (j + a) * m.h.nx + i + c; if (n >= 0 && n < t.length) t[n] = 1; } } } for (const c of contours(m.h, every, z, v.b)) for (const l of c.lines) { let run = null; for (const p of l) { const n = Math.round((p[1] - m.h.y0) / m.h.cell) * m.h.nx + Math.round((p[0] - m.h.x0) / m.h.cell); if (t[n]) { if (!run) fresh.push(run = []); run.push(p); } else run = null; } } } put(s, v, fresh, { w: 0.35, c: '#222' });
   const g = crosses(s, v, m); boundary(s, v, m, false); for (const e of m.extras) if (e.ring) ringOn(s, v, e.ring, { w: 0.35 }); for (const t of F.stations) { const { a, w, h, text } = mark(t); s.rect(a[0] - w / 2, a[1] - h / 2, w, h, { w: 0.35 }); s.text(...text); }
   gridMark(s, v, m, { sub: F.gridLevel != null ? `Pad level ${pad(F.gridLevel)}` : '' }); s.north(q.plan[2] - 8 * k, 10 + 40 * k, 9 * k); scaleBar(s, v);
   const [x0, y0, x1, y1] = q.mid, W = x1 - x0; let y = y0 + 6 * k; const st = showcase(m, W * 0.9, s.H * 0.26), at = st || (m.grid ? { x: m.grid.x, y: m.grid.y, name: 'the grid connection', padW: m.grid.w, padL: m.grid.l, made: F.gridLevel } : null);

@@ -10,12 +10,12 @@
  * site's plane, x east and y north. */
 import * as F from './sf-core.js';
 import * as R from './sf-rows.js';
-import * as A from './kit/land.js';
-import { heightAt, slopeAt } from './kit/heights.js';
-import * as G from './kit/earthworks.js';
-import * as W from './kit/cable.js';
-import * as B from './kit/battery.js';
-import { cash, rates } from './kit/money.js';
+import * as A from './sf-land.js';
+import { heightAt, slopeAt } from './sf-heights.js';
+import * as G from './sf-earth.js';
+import * as W from './sf-cable.js';
+import * as B from './sf-battery.js';
+import { cash, rates } from './sf-money.js';
 
 export const KIT = { stationMW: 5, padL: 28, padW: 16, stringKW: 250, gridL: 60, gridW: 40, circuitMW: 30, kv: 33, cables: W.CABLES.map(c => ({ ...c })), feeder: 300 };
 export const DEFAULTS = () => ({

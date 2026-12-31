@@ -1,6 +1,6 @@
 // Rows inside their ground, stations and cable, and tables the reader locked (T-L1, T-L3 to T-L5, T-L7).
 import { check, near, note, done, site, figure, C, Y, L } from './lib.mjs';
-import * as W from '../kit/cable.js';
+import * as W from '../sf-cable.js';
 const s = site('merredin'), f = await figure(s);
 { const kW = C.tableKW(s.job.D, 'track', 'one'), mw = c => Y.room(s.ctx, s.job, 'track', Y.pitchOf(s.job.D, 'track', c)) * kW / 1000, g = Y.land(s.ctx, s.job, 'track'); near('T-L1', "what Merredin's outline holds at the design's spacing. The real farm has 132 MW", mw(s.pick.cover), 132, 13.2, ' MW', 1); note(`${g.ha[1].toFixed(0)} of ${g.drawn.toFixed(0)} ha usable`); }
 

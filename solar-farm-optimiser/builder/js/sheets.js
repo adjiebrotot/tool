@@ -1,7 +1,7 @@
 /* Solar Farm Site Optimiser: the Sheets tab. The four things to take away, each with what it is
  * at the size it would come out, and the uncertainty behind the energy. */
 import { S, on, emit } from './state.js';
-import { $, $$, esc, fmt, debounce } from '../../kit/builder-shell.js';
+import { $, $$, esc, fmt, debounce } from './dom.js';
 import { num, txt, pick } from './inputs.js';
 
 /* What the drawings pick for this land: a scale and a sheet. export.js draws with the same ones. */
@@ -14,7 +14,7 @@ export const CAUSES = [['uSun', 'Sunlight on flat ground'], ['uPlane', 'Light on
 export const spread = () => { const whole = pick('uKind') !== 'list', s = (whole ? num('uAll') : Math.hypot(...CAUSES.map(([k]) => num(k)))) / 100; return { whole, s, p75: 1 - 0.6745 * s, p90: 1 - 1.2816 * s }; };
 export function sheets() {
   const f = S.fig, ready = !!(f && f.pdc), t = k => { if (!ready) return 'Needs a layout'; if (k === '3d') return S.job.E.dig ? 'Raw land, cut and fill, finished' : 'Raw land, finished'; if (k === 'yield') return '5 pages, A4'; const d = deps[k] && deps[k](); return d ? `${d.scale} on ${d.paper}` : ''; };
-  $('#sheetCards').innerHTML = CARDS.map(([k, n, , , b]) => { const off = !ready || (k === 'cut' && !S.h); return `<div class="fk-sheet"><div class="fk-thumb" data-thumb="${k}"></div><b>${n}</b><small>${esc(k === 'cut' && ready && !S.h ? 'Needs heights' : t(k))}</small><div class="fk-pills"><span>${esc(number(k))}</span>${b.map(([e, l]) => `<button type="button" class="btn-secondary" data-export="${e}"${off ? ' disabled' : ''}>${l}</button>`).join('')}</div></div>`; }).join(''); $$('[data-export]', $('#fkExportMenu')).forEach(b => { const k = b.dataset.export; b.disabled = !ready && k !== 'kml' && k !== 'geojson'; if (k === 'kml' || k === 'geojson') b.disabled = !S.doc.rings.length; if (k.startsWith('cut') && !S.h) b.disabled = true; }); $('#takeAll').disabled = !ready;
+  $('#sheetCards').innerHTML = CARDS.map(([k, n, , , b]) => { const off = !ready || (k === 'cut' && !S.h); return `<div class="fk-sheet"><div class="fk-sheet-pic" data-thumb="${k}"></div><div class="fk-sheet-t"><b>${n}</b><span>${esc(k === 'cut' && ready && !S.h ? 'Needs heights' : t(k))}</span><div class="fk-sheet-f"><code>${esc(number(k))}</code>${b.map(([e, l]) => `<button type="button" class="btn-secondary" data-export="${e}"${off ? ' disabled' : ''}>${l}</button>`).join('')}</div></div></div>`; }).join(''); $$('[data-do]', $('#fkExportMenu')).forEach(b => { const k = b.dataset.do; b.disabled = !ready && k !== 'kml' && k !== 'geojson'; if (k === 'kml' || k === 'geojson') b.disabled = !S.doc.rings.length; if (k.startsWith('cut') && !S.h) b.disabled = true; }); $('#takeAll').disabled = !ready;
   emit('thumbs'); const u = spread(); $$('[data-u]').forEach(e => { e.hidden = (e.dataset.u === 'whole') !== u.whole; }); $('#uNote').textContent = ready ? `${u.whole ? '' : `Together ${fmt(100 * u.s, 1)}%. `}Three years in four reach ${fmt(f.mwh * u.p75 / 1000)} GWh, nine in ten ${fmt(f.mwh * u.p90 / 1000)}.` : u.whole ? '' : `Together ${fmt(100 * u.s, 1)}%.`;
 }
 export const wireSheets = () => on('fig change restored data', debounce(sheets, 60));

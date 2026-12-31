@@ -1,8 +1,8 @@
 /* Solar Farm Site Optimiser: what a straight line across the farm cuts through. Pure, so the
  * Section view, the drawings and the audit share it. Distances run along the line from its
  * west or north end; levels are metres above datum. */
-import { heightAt } from '../../kit/heights.js';
-import { changeOn } from '../../kit/earthworks.js';
+import { heightAt } from '../../sf-heights.js';
+import { changeOn } from '../../sf-earth.js';
 import { isTable } from '../../sf-layout.js';
 const RAD = Math.PI / 180;
 /* o: { fig, h, job, dir 'we' | 'ns', at (north of a west-east line, east of the other), from, to, step } */
