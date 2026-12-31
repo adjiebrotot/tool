@@ -5,4 +5,5 @@ export default { kind: 'yard', page: 'battery-yard', group: 'bat', name: 'Batter
   make: () => ({ mw: 25, mwh: 100 }),
   shape: (p, [w, l]) => [['r', -w / 2, -l / 2, w, l, 'pad'], ...grid(w, l).map(([x, y]) => ['r', x - 3, y - 1.2, 6, 2.4, 'body'])],
   solid: (p, [w, l]) => [{ box: [w, l, 0.15], at: [0, 0, 0], c: CONCRETE }, ...grid(w, l).map(([x, y], i) => ({ box: [6, 2.4, i % 6 === 5 ? 2.2 : 2.8], at: [x, y, 0.15], c: i % 6 === 5 ? DARK : WHITE }))],
+  kit: (p, [w, l]) => [{ yard: 'fenced' }, ...grid(w, l).map(([x, y], i) => ({ piece: i % 6 === 5 ? 'inverter' : 'bat6', at: [x, y] }))],
   groups: [{ title: 'Battery', rows: batteryFields }], facts: batteryFacts };

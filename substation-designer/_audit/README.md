@@ -19,7 +19,11 @@ near a point (`--at`, `--r`), with a switch part way open (`--pose`) or with one
 values side by side (`--sweep`). `--count` prints the primitives and triangles it takes at every voltage.
 A 400 kV yard holds hundreds of these, so build shapes from one `ext`, `rev` or `bolts` primitive
 (`builder/js/geo.js`, `parts/shapes.js`), not from stacks of boxes. In the builder, fittings under 70 mm
-are drawn only within 45 m of the eye and insulators lose their sheds past it (`NEAR` in `view3d.js`).
+are drawn only within 45 m of the eye and insulators lose their sheds past it (`NEAR` in `mesh.js`).
+
+The wind and solar farms' 3D views stand some of these components in their own yards, baked into
+`farm-kit/plant/`. After changing how a component is drawn run `node farm-kit/_build/plant.mjs`
+(`--check` says whether they still match).
 
 Run `node substation-designer/_audit/ui-copy.mjs` (with the static server) after changing any words in
 the builder, beside the `ui-copy` skill's checker, which reads the source. It reads every component

@@ -97,7 +97,8 @@ async function wind() {
   await p.evaluate(() => WindFarm.openQuick('collgar', true));
   await p.waitForFunction(() => WindFarm.E.R && !WindFarm.E.busy && !WindFarm.E.due);
   await p.evaluate(() => WindFarm.show('3d'));
-  await p.waitForFunction(() => WindFarm.v3?.S.R.info.render.frame);
+  // (its sky is drawn once before the farm, whose shaders are still being made ready)
+  await p.waitForFunction(() => WindFarm.v3?.S.R.info.render.triangles > 1000);
   await overview(p, 'Collgar');
   const result = await p.evaluate(async () => {
     const v = WindFarm.v3, S = v.S, id = WindFarm.d.items.find(q => q.k === 'wt').id;

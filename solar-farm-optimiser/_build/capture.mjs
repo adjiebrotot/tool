@@ -1,7 +1,7 @@
 /* Takes the pictures of the main page (img/) and the guide (guides/media/) from the builder itself, on the Merredin
  * Quick Start, light and dark. Serve the repository first (python3 -m http.server 8412), then:
  *   node solar-farm-optimiser/_build/capture.mjs [name ...]     all of them, or the ones named
- * The webp files are written with Python's Pillow. */
+ * The webp files are written with Python's Pillow. Offline, THREE names a folder holding three@0.170.0. */
 import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { mkdirSync, rmSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright'), ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), BASE = process.env.BASE || 'http://localhost:8412/', want = process.argv.slice(2), TMP = mkdtempSync(join(tmpdir(), 'sf-shots-')), jobs = [];
 const W = 1280, H = 800;
@@ -9,7 +9,7 @@ const W = 1280, H = 800;
 async function save(p, dir, name, o = {}) { const png = join(TMP, `${name}.png`); await p.screenshot({ path: png, ...(o.crop ? { clip: { x: o.crop[0], y: o.crop[1], width: o.crop[2], height: o.crop[3] } } : {}) }); mkdirSync(join(ROOT, dir), { recursive: true }); jobs.push([png, join(ROOT, dir, `${name}.webp`), o.wide || W, o.q || 82]); }
 async function open(b, theme, size = [W, H]) {
   const c = await b.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 2, timezoneId: 'Australia/Perth' }); await c.addInitScript(t => { try { localStorage.setItem('abt-theme', t); } catch (e) { /* none */ } }, theme); const p = await c.newPage(); p.on('pageerror', e => console.log('page error:', String(e).slice(0, 200)));
-  await p.route(/googlesyndication|googletagmanager|buymeacoffee|doubleclick|google-analytics/, r => r.abort()); await p.goto(BASE + 'solar-farm-optimiser/builder/'); await p.waitForFunction(() => document.documentElement.dataset.ready === '1'); return p;
+  await p.route(/googlesyndication|googletagmanager|buymeacoffee|doubleclick|google-analytics/, r => r.abort()); if (process.env.THREE) await p.route(/three@0\.170\.0\//, r => r.fulfill({ path: join(process.env.THREE, r.request().url().split('three@0.170.0/')[1]), contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } })); await p.goto(BASE + 'solar-farm-optimiser/builder/'); await p.waitForFunction(() => document.documentElement.dataset.ready === '1'); return p;
 }
 const settled = p => p.waitForFunction(() => { const S = SFApp.S; return S.fig && !S.busy && !S.searching; }, null, { timeout: 60000 }), wait = (p, t = 500) => p.waitForTimeout(t);
 async function farm(p) { await p.evaluate(() => document.querySelector('#fkStart .fk-dlg-close').click()); await p.evaluate(() => SFApp.quick('merredin')); await settled(p); await wait(p, 900); await p.evaluate(() => document.querySelectorAll('#fkToasts > *').forEach(e => e.remove())); }

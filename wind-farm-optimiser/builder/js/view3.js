@@ -1,8 +1,12 @@
 /* The 3D view: the farm on its ground in three steps, and the picture sheet of all three.
-   The ground, contours and camera are farm-kit/view3d.js; here are the turbines, yards and houses that stand on it. */
-import { grit } from '../../../farm-kit/landscape.js';
+   The ground, contours and camera are farm-kit/view3d.js, its stations and fences farm-kit/plant.js and the turbine
+   turbine.js; here is where each of them stands. */
 import { docNo } from './sheets.js';
-import { createScene, loft, box, rod, join } from '../../../farm-kit/view3d.js';
+import { createScene, box, join } from '../../../farm-kit/view3d.js';
+import { surface, fence, yard, enclose, connection, switching } from '../../../farm-kit/plant.js';
+import { apron, platform, stone } from '../../../farm-kit/daylight.js';
+import { mast } from '../../../farm-kit/skids.js';
+import { turbineKit } from './turbine.js';
 import { num, short } from '../../../farm-kit/builder-shell.js';
 import { own, names, item } from './state.js';
 import { CIRC } from './plan.js';
@@ -11,98 +15,46 @@ const FL = window.FarmLand, FH = window.FarmHeights, D2R = Math.PI / 180;
 export async function createThree(app, host) {
   const S = await createScene(host, { label: 'The farm in 3D' }), T = S.T, V = { S }, u = app.ui; let key = '', farm = null, seen = null;
   S.free = () => (V.shot ? { l: 0, r: 0, t: 0, b: 0 } : app.inset()); S.theme(document.body.classList.contains('light') ? 'day' : 'night');
-  const M = (k, c, o) => S.mat(k, () => new T.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0, ...o })), white = () => { const m = M('white', 0xf3f4f5, { roughness: 0.42, emissive: 0xffffff }); m.emissiveIntensity = S.slab ? 0.5 : 0.14; return m; }, grey = () => M('grey', 0xc3c8cd), dark = () => M('dark', 0x5b636c, { metalness: 0.3 }), conc = () => M('conc', 0xb9b6ae, { roughness: 0.9 }), rust = () => M('rust', 0x8d5a45, { roughness: 0.8 }), green = () => M('green', 0xdfe5e2);
-  const cast = m => { m.castShadow = true; m.receiveShadow = true; return m; }, put = (g, m) => { if (g) S.world.add(cast(new T.Mesh(g, m))); };
+  const P = S.plant;
 
-  /* ── One turbine, made for a rotor of 175 m and scaled ── */
-  let KIT = null;
-  function kit() {
-    if (KIT) return KIT; const turn = (g, a) => { g.rotateX(a); return g; };
-    // Along x first, then stood up: chord, thickness and twist at shares of the length
-    const blade = loft([[0.018, 3.2, 3.2, 14], [0.05, 3.2, 3.1, 14], [0.12, 4.3, 2.3, 13], [0.21, 5, 1.5, 10], [0.4, 3.9, 0.85, 6], [0.62, 2.8, 0.52, 3], [0.82, 1.9, 0.32, 1], [0.95, 1.1, 0.18, 0], [1, 0.25, 0.05, 0]].map(q => ({ c: [q[0] * 87.5, 0, 0], w: q[1], h: q[2], turn: q[3], off: q[0] > 0.08 ? -q[1] * 0.16 : 0, n: 2 })), 12); blade.rotateY(-Math.PI / 2);
-    const spinner = loft([[-1.9, 3.7], [0, 4], [1.4, 3.4], [2.5, 2], [3, 0.3]].map(q => ({ c: [q[0], 0, 0], w: q[1], h: q[1] })), 18);
-    const access = [box(2.62, 0, 0.96, 0.3, 1.15, 2.4), box(3.32, 0, 0.87, 1.25, 1.4, 0.1)];
-    const rails = [box(2.83, -0.36, 1.95, 0.09, 0.07, 0.31)], vents = [], bolts = [];
-    for (let j = 0; j < 5; j++) access.push(box(4.1 + j * 0.3, 0, 0.77 - j * 0.17, 0.32, 1.24, 0.12));
-    for (const y of [-0.65, 0.65]) {
-      for (const [x, z] of [[2.9, 0.96], [3.94, 0.96], [5.4, 0.08]]) rails.push(rod([x, y, z], [x, y, z + 1], 0.04));
-      for (const h of [0.5, 1]) {
-        rails.push(rod([2.9, y, h + 0.96], [3.94, y, h + 0.96], 0.04));
-        rails.push(rod([3.94, y, h + 0.96], [5.4, y, h + 0.08], 0.04));
-      }
-    }
-    for (let j = 0; j < 24; j++) {
-      const x = 2.96 * Math.cos(j * Math.PI / 12), y = 2.96 * Math.sin(j * Math.PI / 12);
-      bolts.push(rod([x, y, 0.44], [x, y, 0.62], 0.074, 0.074, 6));
-    }
-    for (const side of [-1, 1]) {
-      vents.push(box(-7.8, 1.45 * side, 3.51, 2.1, 0.06, 0.08));
-      for (let j = 0; j < 6; j++) vents.push(box(-6, 2.16 * side, 0.08 + j * 0.19, 3.8, 0.06, 0.1));
-      vents.push(rod([-5, side, 2.6], [-5, side, 4.2], 0.055), rod([-5.6, side, 4.2], [-4.4, side, 4.2], 0.055));
-    }
-    // The projected chord and taper still read at a distance with four
-    // sections per blade, even when the hub is only a pixel across.
-    const farBlade = loft([[0, 3.2, 3.2], [18, 5, 1.6], [64, 2.5, 0.48], [87.5, 0.3, 0.1]]
-      .map(([x, w, h]) => ({ c: [x, 0, 0], w, h })), 4).rotateY(-Math.PI / 2);
-    KIT = {
-      farTower: rod([0, 0, 0], [0, 0, 1], 2.7, 1.8, 7),
-      farNacelle: box(-2.2, 0, -1.8, 14, 4.4, 4.4),
-      farRotor: join([farBlade, turn(farBlade.clone(), 120 * D2R), turn(farBlade.clone(), 240 * D2R)]),
-      tower: rod([0, 0, 0], [0, 0, 1], 2.7, 1.8, 32),
-      seams: join([0.24, 0.49, 0.74].map(z => rod([0, 0, z], [0, 0, z + 0.0015], 2.73 - 0.9 * z, 2.73 - 0.9 * z, 32))),
-      base: join([rod([0, 0, -1.2], [0, 0, 0.3], 5.2, 5, 32), rod([0, 0, 0.3], [0, 0, 0.45], 3.3, 3.2, 32)]),
-      access: join([...access, ...bolts]), rails: join(rails), vents: join(vents),
-      beacon: rod([-8.7, 0.9, 4.8], [-8.7, 0.9, 5.15], 0.2),
-      nacelle: join([loft([[-9.5, 3.4, 3.2, 5], [-9, 4.3, 4.2, 5], [2.6, 4.5, 4.4, 5], [3.6, 3.4, 3.4, 3]].map(q => ({ c: [q[0], 0, 0.5], w: q[1], h: q[2], n: q[3] })), 28), box(-7.6, 0, 2.6, 2.4, 3.2, 0.9), rod([-8.7, 0.9, 2.6], [-8.7, 0.9, 4.8], 0.06), rod([0, 0, -2.6], [0, 0, -1.4], 1.9, 1.9, 24)]),
-      rotor: join([spinner, blade, turn(blade.clone(), 120 * D2R), turn(blade.clone(), 240 * D2R)]),
-    };
-    return KIT;
-  }
-
+  /* ── The turbines ── turbine.js draws one for a rotor of 175 m, and each is scaled to its own */
   const HUB = 5.4, TILT = -5 * D2R;
+  const PARTS = ['tower', 'foot', 'nacelle', 'rotor'];
   function turbines() {
     const list = own(app.d);
     if (!list.length) return;
-    const K = kit(), m = new T.Matrix4(), p = new T.Vector3(), scale = new T.Vector3();
+    const m = new T.Matrix4(), p = new T.Vector3(), scale = new T.Vector3(), up = new T.Vector3(0, 0, 1);
     const wd = (app.mainDir() || 0) * D2R, yaw = Math.atan2(Math.cos(wd), Math.sin(wd));
-    const heading = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), yaw);
+    const heading = new T.Quaternion().setFromAxisAngle(up, yaw), facing = new T.Quaternion();
     const tilted = new T.Quaternion().setFromEuler(new T.Euler(0, TILT, yaw, 'ZYX'));
     const rotation = new T.Quaternion(), axis = new T.Vector3(1, 0, 0);
-    function batch(g, material, shadow = true) {
-      const mesh = new T.InstancedMesh(g, material, list.length);
-      mesh.userData.shared = true; // kit geometry lives across edits and picture steps
-      mesh.castShadow = shadow;
-      mesh.count = 0;
-      S.world.add(mesh);
-      return mesh;
-    }
-    const near = {
-      tower: batch(K.tower, white()), seams: batch(K.seams, grey(), false),
-      base: batch(K.base, conc()), access: batch(K.access, dark(), false),
-      rails: batch(K.rails, M('handrail', 0xe4aa39), false),
-      nacelle: batch(K.nacelle, white()), vents: batch(K.vents, dark(), false),
-      beacon: batch(K.beacon, M('beacon', 0xcb4227, { emissive: 0x832111 }), false),
-      rotor: batch(K.rotor, white()),
-    };
-    const far = { tower: batch(K.farTower, white()), nacelle: batch(K.farNacelle, white()), rotor: batch(K.farRotor, white()) };
-    const batches = [...Object.values(near), ...Object.values(far)];
-    for (const b of [near, far]) {
-      b.rotor.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      // A stationary bounding sphere around each hub contains every blade angle.
-      b.rotor.boundingSphere = new T.Sphere();
-    }
-    farm = list.map((q, i) => ({
-      q, phase: i * 1.7, D: app.E.typeOf(q).rotor, H: app.E.hubOf(q), g: S.at(q.x, q.y), head: new T.Vector3(),
-    }));
+    // Three levels of detail, each a mesh a surface for every part, instanced over the turbines drawn at it
+    const levels = turbineKit().map(kit => {
+      const at = { count: 0, meshes: [], sphere: new T.Sphere() };
+      for (const part of PARTS) at[part] = kit[part].map(q => {
+        const mesh = new T.InstancedMesh(q.geometry, surface(q.kind), list.length);
+        Object.assign(mesh.userData, { shared: true, part }); // the kit lives across edits and picture steps
+        mesh.castShadow = q.shade; mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false;
+        if (part === 'rotor') { mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.boundingSphere = at.sphere; }
+        S.world.add(mesh); at.meshes.push(mesh);
+        return mesh;
+      });
+      return at;
+    });
+    farm = list.map((q, i) => {
+      // The door and its stairs face the crane pad
+      const pad = app.E.padOf(q.id);
+      return { q, phase: i * 1.7, D: app.E.typeOf(q).rotor, H: app.E.hubOf(q), g: S.at(q.x, q.y), door: pad ? Math.atan2(pad.cy - q.y, pad.cx - q.x) : yaw + Math.PI, head: new T.Vector3() };
+    });
     V.turn = angle => {
       V.last = angle;
-      if (!farm[0].batch) return;
+      if (!farm[0].on) return;
       for (const t of farm) {
         rotation.setFromAxisAngle(axis, angle * 160 / t.D + t.phase).premultiply(tilted);
         m.compose(t.head, rotation, scale.setScalar(t.k));
-        t.batch.rotor.setMatrixAt(t.index, m);
+        for (const mesh of t.on.rotor) mesh.setMatrixAt(t.index, m);
       }
-      for (const b of [near, far]) if (b.rotor.count) b.rotor.instanceMatrix.needsUpdate = true;
+      for (const l of levels) if (l.count) for (const mesh of l.rotor) mesh.instanceMatrix.needsUpdate = true;
     };
     const sphere = new T.Sphere(), frustum = new T.Frustum();
     let previous = 0;
@@ -110,7 +62,7 @@ export async function createThree(app, host) {
       const camera = S.cam;
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      const pixels = S.el.height / (2 * Math.tan(camera.fov * D2R / 2));
+      const pixels = S.el.height / (2 * Math.tan(camera.fov * D2R / 2)), zoom = Math.max(1, Math.min(2, S.el.height / 1000));
       let changed = previous !== S.big;
       previous = S.big;
       S.visibleRotor = false;
@@ -121,31 +73,24 @@ export async function createThree(app, host) {
         sphere.set(t.head, 87.5 * t.k);
         const radius = pixels * sphere.radius / Math.max(1, camera.position.distanceTo(t.head));
         if (radius >= 5 && frustum.intersectsSphere(sphere)) S.visibleRotor = true;
-        const batch = radius > 55 || camera.position.distanceTo(t.g) < 650 ? near : far;
-        if (t.batch !== batch) { changed = true; t.batch = batch; }
+        // How far the eye is from the nearest of its tower and its hub
+        const e = camera.position, d = Math.hypot(e.x - t.g.x, e.y - t.g.y, Math.max(0, t.g.z - e.z, e.z - t.g.z - t.top)) / t.k;
+        const on = levels[d < 230 * zoom ? 0 : radius > 55 || d < 650 ? 1 : 2];
+        if (t.on !== on) { changed = true; t.on = on; }
       }
       if (!changed) return;
-      for (const mesh of batches) mesh.count = 0;
-      for (const b of [near, far]) b.rotor.boundingSphere.makeEmpty();
+      for (const l of levels) { l.count = 0; l.sphere.makeEmpty(); }
       for (const t of farm) {
-        const b = t.batch, i = t.index = b.tower.count++;
-        m.compose(t.g, heading, scale.set(t.k, t.k, t.top - 2 * t.k));
-        b.tower.setMatrixAt(i, m);
-        if (b === near) {
-          b.seams.setMatrixAt(i, m);
-          m.compose(t.g, heading, scale.setScalar(t.k));
-          b.base.setMatrixAt(i, m); b.access.setMatrixAt(i, m); b.rails.setMatrixAt(i, m);
-        }
-        p.set(t.g.x, t.g.y, t.g.z + t.top);
-        m.compose(p, heading, scale.setScalar(t.k));
-        b.nacelle.setMatrixAt(i, m);
-        if (b === near) { b.vents.setMatrixAt(i, m); b.beacon.setMatrixAt(i, m); }
-        b.rotor.boundingSphere.union(sphere.set(t.head, 88 * t.k));
+        const i = t.index = t.on.count++, set = part => { for (const mesh of t.on[part]) mesh.setMatrixAt(i, m); };
+        m.compose(t.g, heading, scale.set(t.k, t.k, t.top - 2 * t.k)); set('tower');
+        m.compose(t.g, facing.setFromAxisAngle(up, t.door), scale.setScalar(t.k)); set('foot');
+        m.compose(p.set(t.g.x, t.g.y, t.g.z + t.top), heading, scale); set('nacelle');
+        t.on.sphere.union(sphere.set(t.head, 88 * t.k)); // it holds every angle of the blades
       }
-      for (const b of [near, far]) for (const mesh of Object.values(b)) {
-        mesh.count = b.tower.count;
-        mesh.visible = mesh.count > 0;
-        if (!mesh.visible || mesh === b.rotor) continue;
+      for (const l of levels) for (const mesh of l.meshes) {
+        mesh.count = l.count;
+        mesh.visible = l.count > 0;
+        if (!mesh.visible || mesh.userData.part === 'rotor') continue;
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
       }
@@ -153,65 +98,49 @@ export async function createThree(app, host) {
       S.R.shadowMap.needsUpdate = true;
     };
   }
+
   /* ── Yards, houses, masts and fences ── */
-  // A level slab with a skirt, and a function that turns the yard's own metres into the scene's
-  function yard(q, l, w, pave = true) {
-    const a = (q.a || 0) * D2R, c = Math.cos(a), n = Math.sin(a), lv = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(p => S.level(q.x + (p[0] * l * c - p[1] * w * n) / 2, q.y + (p[0] * l * n + p[1] * w * c) / 2)), top = S.Z(Math.max(...lv)) + 0.15, low = S.Z(Math.min(...lv)) - 1, o = S.at(q.x, q.y); o.z = top;
-    const set = g => { if (g) { g.rotateZ(a); g.translate(o.x, o.y, o.z); } return g; }; if (pave) { const g = box(0, 0, low - top, l, w, top - low); put(set(g), M('gravel', 0xbdb6a6, { roughness: 1 })); } return { set, l, w };
-  }
-  function fence(pts, h = 2.4) { // pts in the scene's metres
-    const P = [], E = [], posts = []; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; P.push(...a, ...b, b[0], b[1], b[2] + h, ...a, b[0], b[1], b[2] + h, a[0], a[1], a[2] + h); E.push(a[0], a[1], a[2] + h, b[0], b[1], b[2] + h); posts.push(rod([a[0], a[1], a[2] - 0.5], [a[0], a[1], a[2] + h + 0.1], 0.05, 0.05, 5)); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); S.world.add(new T.Mesh(g, S.mat('mesh', () => new T.MeshLambertMaterial({ color: 0xaab2b8, transparent: true, opacity: 0.28, side: T.DoubleSide, depthWrite: false })))); put(join(posts), grey());
-    const k = new T.BufferGeometry(); k.setAttribute('position', new T.Float32BufferAttribute(E, 3)); S.world.add(new T.LineSegments(k, S.mat('rail', () => new T.LineBasicMaterial({ color: 0x7c868e }))));
-  }
-  const round = (Y, l, w) => { const o = [], c = [[-l / 2, -w / 2], [l / 2, -w / 2], [l / 2, w / 2], [-l / 2, w / 2], [-l / 2, -w / 2]], g = new T.BufferGeometry(); for (let i = 1; i < 5; i++) { const n = Math.ceil(Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]) / 3); for (let k = i === 1 ? 0 : 1; k <= n; k++) o.push(c[i - 1][0] + (c[i][0] - c[i - 1][0]) * k / n, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * k / n, 0); } g.setAttribute('position', new T.Float32BufferAttribute(o, 3)); Y.set(g); const p = g.attributes.position, out = []; for (let i = 0; i < p.count; i++) out.push([p.getX(i), p.getY(i), p.getZ(i)]); fence(out); };
-  const slab = (b, r) => box(b[0], b[1], 0, b[2], b[3], r);
-  function station(q, l, w, room) { // a switch room, a transformer behind its wall, and the gantry the line leaves from
-    const Y = yard(q, l, w), at = -l / 2; round(Y, l - 1.5, w - 1.5); put(Y.set(join([slab([at + 11, -w / 4, 16, 7], 3.6)])), green()); put(Y.set(join([box(at + 11, -w / 4, 3.6, 16.8, 7.8, 0.35), box(at + 7, -w / 4 - 3.55, 0, 1.2, 0.15, 2.2)])), dark()); if (room) return;
-    put(Y.set(join([box(2, -w / 6, 0.4, 6.4, 3.4, 3.4), box(2, -w / 6 - 2.5, 0.8, 5.4, 0.9, 2.6), box(2, -w / 6 + 2.5, 0.8, 5.4, 0.9, 2.6), rod([0.2, -w / 6, 5], [5, -w / 6, 5], 0.6)])), grey()); put(Y.set(join([box(2, -w / 6, 0, 9.5, 7.5, 0.4)])), conc()); put(Y.set(join([-1.6, 0, 1.6].map(d => rod([2 + d, -w / 6, 3.8], [2 + d, -w / 6 + 0.7, 6.2], 0.16, 0.12)))), rust());
-    const x = l / 2 - 9, H = 12, legs = [-w / 2 + 6, w / 2 - 6], b = 0.09, gan = []; legs.forEach(y => { [[-0.7, -0.7], [0.7, -0.7], [0.7, 0.7], [-0.7, 0.7]].forEach(d => gan.push(rod([x + d[0], y + d[1], 0], [x + d[0] * 0.6, y + d[1] * 0.6, H], b, b, 5))); for (let z = 0; z < H; z += 1.5) { const s = z / 1.5 % 2 ? 1 : -1; [-0.7, 0.7].forEach(d => gan.push(rod([x + d, y - 0.7 * s, z], [x + d, y + 0.7 * s, z + 1.5], 0.05, 0.05, 4), rod([x - 0.7 * s, y + d, z], [x + 0.7 * s, y + d, z + 1.5], 0.05, 0.05, 4))); } }); [-0.4, 0.4].forEach(d => [H - 0.9, H].forEach(z => gan.push(rod([x + d, legs[0], z], [x + d, legs[1], z], b, b, 5)))); put(Y.set(join(gan)), grey());
-    put(Y.set(join([-1, 0, 1].flatMap(i => [rod([x - 5, i * 3, 0], [x - 5, i * 3, 3], 0.12), rod([x - 5, i * 3, 3], [x - 5, i * 3, 5.6], 0.16), rod([x - 5, i * 3, 5.6], [x, i * 3, H - 1], 0.03, 0.03, 4), rod([x - 5, i * 3, 5.6], [2 + i * 1.6, -w / 6 + 0.7, 6.2], 0.03, 0.03, 4)]))), rust());
+  // A level platform of crushed rock with its banks run out to the ground, and the plant laid out on it
+  const beds = [];
+  function bed(q, l, w) {
+    const a = (q.a || 0) * D2R, c = Math.cos(a), n = Math.sin(a), at = (x, y) => S.level(q.x + x * c - y * n, q.y + x * n + y * c), lv = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(p => at(p[0] * l / 2, p[1] * w / 2)), o = S.at(q.x, q.y);
+    beds.push({ x: o.x, y: o.y, z: S.Z(Math.max(...lv)) + 0.15, l, w, a, ground: (x, y) => S.Z(at(x, y)) });
+    return yard(P, [o.x, o.y, S.Z(Math.max(...lv)) + 0.15], q.a || 0);
   }
   function battery(q) {
-    const l = q.l || 60, w = q.w || 40, Y = yard(q, l, w), list = [], tops = [], n = Math.max(1, Math.ceil((q.mwh || 200) / 4)); round(Y, l - 1.5, w - 1.5); let k = 0;
-    for (let y = -w / 2 + 6; y < w / 2 - 5 && k < n; y += 5.4) for (let x = -l / 2 + 6.5; x < l / 2 - 5 && k < n; x += 7.6, k++) { list.push(box(x, y, 0.2, 6.06, 2.44, 2.9)); tops.push(box(x + 1.9, y, 3.1, 1.7, 1.9, 0.28), box(x - 1.9, y, 3.1, 1.7, 1.9, 0.28)); } put(Y.set(join(list)), white()); put(Y.set(join(tops)), dark());
+    const l = q.l || 60, w = q.w || 40, put = bed(q, l, w), n = Math.max(1, Math.ceil((q.mwh || 200) / 4));
+    enclose(P, put, l, w, { lights: l > 24 }); let k = 0;
+    for (let y = -w / 2 + 6; y < w / 2 - 5 && k < n; y += 5.4) for (let x = -l / 2 + 6.5; x < l / 2 - 5 && k < n; x += 7.6, k++) put('bat6', x, y);
   }
   function things() {
-    const d = app.d, houses = []; app.E.features().forEach(q => { if (q.kind === 'home' && houses.length < 900) { const r = q.g[0], x = r.reduce((s, p) => s + p[0], 0) / r.length, y = r.reduce((s, p) => s + p[1], 0) / r.length; houses.push([x, y]); } });
+    const d = app.d;
     d.items.forEach(q => {
-      if (q.k === 'home') houses.push([q.x, q.y]); if (u.step < 2) return;
-      if (q.k === 'sw') station(q, q.l || 50, q.w || 30, true); if (q.k === 'bat') battery(q);
-      if (q.k === 'inv') { const Y = yard(q, 8, 4, false); put(Y.set(join([box(0, 0, 0, 6, 2.4, 2.6), box(-3.6, 0, 0, 1.2, 2, 2)])), green()); }
-      if (q.k === 'tx') { const Y = yard(q, 5, 4, false); put(Y.set(join([box(0, 0, 0.2, 2.6, 2.2, 2.3), box(0, 1.35, 0.4, 2.2, 0.5, 1.7), box(0, -1.35, 0.4, 2.2, 0.5, 1.7)])), dark()); }
-      if (q.k === 'mast') { const g = S.at(q.x, q.y), h = q.h || 100, L = [rod([g.x, g.y, g.z], [g.x, g.y, g.z + h], 0.3, 0.2, 8)]; [0.35, 0.68, 0.98].forEach(f => [0, 120, 240].forEach(a => L.push(rod([g.x, g.y, g.z + h * f], [g.x + Math.cos(a * D2R) * h * 0.45, g.y + Math.sin(a * D2R) * h * 0.45, g.z - 0.5], 0.03, 0.03, 4)))); [0.5, 0.75, 1].forEach(f => L.push(rod([g.x - 2.2, g.y, g.z + h * f], [g.x + 2.2, g.y, g.z + h * f], 0.05, 0.05, 5))); put(join(L), grey()); }
-      if (q.k === 'fence') { const P = [], l = q.p.concat([q.p[0]]); for (let i = 1; i < l.length; i++) { const n = Math.max(1, Math.ceil(FL.length([l[i - 1], l[i]]) / 3)); for (let k = i === 1 ? 0 : 1; k <= n; k++) { const g = S.at(l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / n, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * k / n); P.push([g.x, g.y, g.z]); } } if (P.length < 4000) fence(P); }
+      if (u.step < 2) return;
+      const o = q.x == null ? null : S.at(q.x, q.y);
+      if (q.k === 'sw') { const l = q.l || 50, w = q.w || 30; switching(P, bed(q, l, w), l, w); }
+      if (q.k === 'bat') battery(q);
+      if (q.k === 'inv') P.add('inverter', o.x, o.y, o.z, q.a || 0);
+      if (q.k === 'tx') P.add('tx2', o.x, o.y, o.z, q.a || 0);
+      if (q.k === 'mast') { const h = Math.round(q.h || 100), name = 'mast-' + h; P.define(name, () => mast(h)); P.add(name, o.x, o.y, o.z); }
+      // A bay every 3 m, each standing on its own bit of ground
+      if (q.k === 'fence' && FL.length(q.p.concat([q.p[0]])) < 12000) {
+        const l = q.p.concat([q.p[0]]), pts = [];
+        for (let i = 1; i < l.length; i++) { const n = Math.max(1, Math.round(FL.length([l[i - 1], l[i]]) / 3)); for (let k = i === 1 ? 0 : 1; k <= n; k++) pts.push(S.at(l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / n, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * k / n).toArray()); }
+        fence(P, pts, { kind: 'fence-plain', shut: false });
+      }
       if (q.k === 'mv') S.line(q.p, 2, CIRC.light[6], S.world, 1);
     });
-    if (houses.length && !S.slab) { const n = houses.length, wall = join([box(0, 0, -1, 14, 9, 4)]), roof = new T.BufferGeometry(); roof.setAttribute('position', new T.Float32BufferAttribute([-7.4, -5, 2.9, 7.4, -5, 2.9, 7.4, 0, 5.4, -7.4, -5, 2.9, 7.4, 0, 5.4, -7.4, 0, 5.4, 7.4, 5, 2.9, -7.4, 5, 2.9, -7.4, 0, 5.4, 7.4, 5, 2.9, -7.4, 0, 5.4, 7.4, 0, 5.4, 7.4, -5, 2.9, 7.4, 5, 2.9, 7.4, 0, 5.4, -7.4, 5, 2.9, -7.4, -5, 2.9, -7.4, 0, 5.4], 3)); roof.computeVertexNormals(); const A = new T.InstancedMesh(wall, M('wall', 0xe6e0d4, { roughness: 0.9 }), n), B = new T.InstancedMesh(roof, M('roof', 0x8a5a4a, { roughness: 0.8 }), n), m = new T.Matrix4(); houses.forEach((h, i) => { const g = S.at(h[0], h[1]); m.makeRotationZ(i * 0.9 % 3.1); m.setPosition(g.x, g.y, g.z); A.setMatrixAt(i, m); B.setMatrixAt(i, m); }); S.world.add(cast(A), cast(B)); }
-    V.houses = houses; if (u.step === 2 && d.hub && !(d.items.some(q => q.k === 'sw' && Math.hypot(q.x - d.hub.x, q.y - d.hub.y) < 40))) { if (S.slab) { const g = S.at(d.hub.x, d.hub.y), b = 150; put(box(g.x, g.y, g.z, b, b, 40), M('mark', 0xc0392b)); } else station(d.hub, 70, 46, false); }
+    if (u.step !== 2 || !d.hub || d.items.some(q => q.k === 'sw' && Math.hypot(q.x - d.hub.x, q.y - d.hub.y) < 40)) return;
+    if (S.slab) { const g = S.at(d.hub.x, d.hub.y), b = 150; S.world.add(new T.Mesh(box(g.x, g.y, g.z, b, b, 40), S.mat('mark', () => new T.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.7 })))); }
+    else connection(P, bed(d.hub, 70, 46), 70, 46, d.grid.kv);
   }
   function pads(R) {
     if (u.step === 2 && !S.slab) {
-      const slabs = R.pads.filter(p => p && p.level != null).map(p => {
-        const g = new T.PlaneGeometry(p.l, p.w);
-        g.rotateZ(p.ang * D2R);
-        const c = S.at(p.cx, p.cy, p.level);
-        return g.translate(c.x, c.y, c.z + 0.05);
-      });
-      const g = join(slabs);
-      if (g) {
-        const p = g.attributes.position, uv = new Float32Array(p.count * 2);
-        for (let i = 0; i < p.count; i++) { uv[2 * i] = p.getX(i); uv[2 * i + 1] = p.getY(i); }
-        g.setAttribute('uv', new T.BufferAttribute(uv, 2));
-        const pad = new T.Mesh(g, S.mat('pad', () => new T.MeshLambertMaterial({
-          color: 0xd6d0c3, map: grit(T, 1, 1, 8), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-        })));
-        pad.receiveShadow = true;
-        S.world.add(pad);
-      }
+      const list = R.pads.filter(p => p && p.level != null).map(p => { const c = S.at(p.cx, p.cy, p.level); return { x: c.x, y: c.y, z: c.z + 0.05, l: p.l, w: p.w, a: p.ang * D2R }; });
+      if (list.length) { const m = new T.Mesh(apron(list), stone(S.L.stone)); m.receiveShadow = true; S.world.add(m); }
     }
     // From far off a pad is a speck: on the slab it is painted wider, dug side and built-up side
-    if (u.step === 1 && S.slab) { const B = app.E.earth(), P = { cut: [], fill: [] }; R.pads.forEach(p => { if (!p) return; const a = p.ang * D2R, nx = -Math.sin(a), ny = Math.cos(a), far = p.w * 0.35, s = B.depth(p.cx + nx * far, p.cy + ny * far) - B.depth(p.cx - nx * far, p.cy - ny * far); [1, -1].forEach(k => { const g = new T.PlaneGeometry(230, 90); g.translate(0, 45 * k, 0); g.rotateZ(a); const c = S.at(p.cx, p.cy, p.level); g.translate(c.x, c.y, c.z + 14); P[s * k < 0 ? 'cut' : 'fill'].push(g); }); }); for (const k in P) { const g = join(P[k]); if (g) S.world.add(new T.Mesh(g, S.mat('p' + k, () => new T.MeshBasicMaterial({ color: S.L[k], side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })))); } }
+    if (u.step === 1 && S.slab) { const B = app.E.earth(), Q = { cut: [], fill: [] }; R.pads.forEach(p => { if (!p) return; const a = p.ang * D2R, nx = -Math.sin(a), ny = Math.cos(a), far = p.w * 0.35, s = B.depth(p.cx + nx * far, p.cy + ny * far) - B.depth(p.cx - nx * far, p.cy - ny * far); [1, -1].forEach(k => { const g = new T.PlaneGeometry(230, 90); g.translate(0, 45 * k, 0); g.rotateZ(a); const c = S.at(p.cx, p.cy, p.level); g.translate(c.x, c.y, c.z + 14); Q[s * k < 0 ? 'cut' : 'fill'].push(g); }); }); for (const k in Q) { const g = join(Q[k]); if (g) S.world.add(new T.Mesh(g, S.mat('p' + k, () => new T.MeshBasicMaterial({ color: S.L[k], toneMapped: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })))); } }
   }
 
   /* ── Keeping up with the design ── */
@@ -221,7 +150,7 @@ export async function createThree(app, host) {
     S.before = null;
     S.visibleRotor = false;
     V.turn = null;
-    S.empty(S.world);
+    S.empty(S.world); P.clear(); beds.length = 0;
     if (!G) { S.spin = null; return false; }
     S.shade = u.step === 1;
     const features = app.E.features().map(q => ({
@@ -229,8 +158,11 @@ export async function createThree(app, host) {
     }));
     const roads = u.step && R ? R.roads.concat(R.hand || []).filter(r => r.st)
       .map(r => ({ st: r.st, w: r.w || app.d.road.w })) : [];
-    S.land({ G, features, round: app.data.S.round, rings: app.d.rings, B, works: R ? R.works : [], roads }, !!B);
-    things(); if (u.step && R) { pads(R); if (u.step === 2) turbines(); } return true;
+    const homes = V.houses = app.E.features().filter(q => q.kind === 'home').slice(0, 900).map(q => { const r = q.g[0]; return [r.reduce((s, p) => s + p[0], 0) / r.length, r.reduce((s, p) => s + p[1], 0) / r.length]; }).concat(app.d.items.filter(q => q.k === 'home').map(q => [q.x, q.y]));
+    S.land({ G, features, homes, round: app.data.S.round, rings: app.d.rings, B, works: R ? R.works : [], roads }, !!B);
+    things(); if (u.step && R) { pads(R); if (u.step === 2) turbines(); }
+    if (beds.length) { const m = new T.Mesh(platform(beds), S.mat('bed' + S.L.stone, () => stone(S.L.stone, { edge: false, depthWrite: true, polygonOffset: false }))); m.castShadow = m.receiveShadow = true; S.world.add(m); }
+    return true;
   };
   V.update = force => {
     if (V.shot) return; const G = app.data.ground(), R = app.E.R; let msg = host.querySelector('.fk-msg'); if (!G) { if (!msg) { msg = document.createElement('div'); msg.className = 'fk-msg'; host.appendChild(msg); } msg.innerHTML = `<div>${app.d.rings.length ? 'Waits for the heights.' : 'Draw the boundary first.'}</div>`; } else if (msg) msg.remove();
