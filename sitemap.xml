@@ -3855,15 +3855,21 @@
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/cable-designer-simulator/builder/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/cable-designer-simulator/guides/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/ai/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
   <!-- solar-farm-optimiser:start (written by solar-farm-optimiser/_build/pages.mjs) -->
   <url>
@@ -3996,15 +4002,21 @@
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/substation-designer/builder/</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/substation-designer/guides/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/substation-designer/ai/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
   <url>
     <loc>https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/</loc>

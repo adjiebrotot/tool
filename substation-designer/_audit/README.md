@@ -243,6 +243,11 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
   it is measured or moved, its marks stay on it through a scale, a turn, a move, an undo and a redo,
   and the tool ends with another view, another tool, another design or the picture gone. On a phone
   two fingers move the sheet and mark nothing. Requires Playwright and the static server; ten seconds.
+- `links.mjs [menu] [chat] [keys]` — a design in an address: the Export menu's Share link and AI link
+  open the same design on the same view, and Undo gives back the one they were opened over; the links a
+  chatbot writes lay the substation out or say why not; and designs written as a link's keys
+  (`builder/js/agent.js`) and laid out again from them are the same. Requires Playwright and the static
+  server; about 45 seconds.
 - `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
   one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2, one set of handles on
   what is selected after each zoom, and plant dragged on the diagram (let go where the pointer is,

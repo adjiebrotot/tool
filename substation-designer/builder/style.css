@@ -417,6 +417,10 @@ h1.sdb-title span { text-wrap: balance; }
 
 .sdb-alert.warning { position: absolute; z-index: 40; top: calc(var(--sdb-dock-top) + 48px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); margin: 0; }
 .sdb-alert:empty { display: none; }
+/* What an AI link set, between the two panels */
+.sdb-agent { position: absolute; z-index: 40; left: calc(50% + (var(--sdb-pal-w) - var(--sdb-side-w)) / 2); bottom: 68px; transform: translateX(-50%); width: min(620px, calc(100% - var(--sdb-pal-w) - var(--sdb-side-w) - 48px)); max-height: 42vh; overflow-y: auto; border-radius: var(--radius-xl); }
+.sdb-agent:empty { display: none; }
+.sdb-agent .agent-banner { margin: 0; }
 
 /* ---- Docks ---------------------------------------------------------------------------------- */
 .sdb-dock { position: absolute; z-index: 20; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); overflow: hidden; }
@@ -930,6 +934,9 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-tb-text span { display: none; }
   .sdb-tb-text { padding: 0 8px; }
 }
+/* Beside the toolbar there is no room for the words of Use in AI: its picture stays */
+@media (min-width: 1101px) and (max-width: 1280px) { .sdb-top .pf-tour-word { display: none; } .sdb-top .btn-theme[data-abt-ai-link] { padding: 0 9px; } }
+@media (min-width: 1101px) and (max-width: 1180px) { .sdb-top .nav-long { display: none; } .sdb-top .nav-short { display: inline; } }
 @media (max-width: 1100px) {
   .sdb-app { --sdb-dock-top: 118px; }
   .sdb-top { flex-wrap: wrap; }
@@ -967,6 +974,7 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-dl-word { display: none; }
   .sdb-export { margin-left: 4px; padding: 6px 10px; font-size: .8rem; }
   .sdb-menu { top: 96px; right: 8px; left: auto !important; }
+  .sdb-agent { left: 50%; bottom: 96px; width: calc(100% - 16px); }
   .sdb-palette { left: 8px; width: min(320px, calc(100vw - 16px)); max-height: calc(100% - var(--sdb-dock-top) - 60px); }
   .sdb-dock-head { cursor: default; }
   .sdb-grip { display: none; }

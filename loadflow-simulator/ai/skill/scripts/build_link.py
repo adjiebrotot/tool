@@ -259,7 +259,7 @@ def make(params, spec):
                 problems.append('%s is empty: leave the key out to keep the base value' % key)
                 continue
             fam = key not in page.get('lists', [])
-            if fam and key.count('.') < 2:
+            if fam and key.count('.') < 2 and any(key.startswith(pre) for pre in page.get('named', [])):
                 problems.append('%s: write a part setting as <prefix><name>.<setting>, as the reference shows' % key)
                 continue
             notes.append('%s=%s  (%s: the tool checks it when the link opens; follow the reference\'s syntax)' % (key, val, 'part setting' if fam else 'list'))

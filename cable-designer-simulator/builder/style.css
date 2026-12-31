@@ -77,6 +77,10 @@ h1.cds-title span { text-wrap: balance; }
 .cds-views .seg-btn.is-due::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); }
 .cds-alert.warning { position: absolute; z-index: 40; top: calc(var(--cds-dock-top) + 48px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); margin: 0; }
 .cds-alert:empty { display: none; }
+/* What an AI link set, between the two panels */
+.cds-agent { position: absolute; z-index: 40; left: calc(50% + (var(--cds-pal-w) - var(--cds-side-w)) / 2); bottom: 44px; transform: translateX(-50%); width: min(620px, calc(100% - var(--cds-pal-w) - var(--cds-side-w) - 48px)); max-height: 42vh; overflow-y: auto; border-radius: var(--radius-xl); }
+.cds-agent:empty { display: none; }
+.cds-agent .agent-banner { margin: 0; }
 .cds-dock { position: absolute; z-index: 20; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); overflow: hidden; }
 .cds-dock-head { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 6px 6px 6px 8px; border-bottom: 1px solid var(--border); cursor: grab; user-select: none; touch-action: none; }
 .cds-dock.is-dragging { box-shadow: 0 10px 40px color-mix(in srgb, var(--text) 18%, transparent); }
@@ -267,6 +271,7 @@ body.cds-modal-open { overflow: hidden; }
   .cds-tabs .ctrl-tab { padding: 8px 4px; font-size: .78rem; }
   .cds-foot { bottom: 52px; font-size: .6rem; }
   .cds-toasts { bottom: 76px; }
+  .cds-agent { left: 50%; bottom: 84px; width: calc(100% - 16px); }
   .cds-viewbar { top: calc(var(--cds-dock-top) + 2px); }
   .cds-viewbar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
   .cds-viewbar:has(> :nth-child(4)) { border-radius: var(--radius-md); }

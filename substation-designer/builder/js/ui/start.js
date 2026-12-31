@@ -433,7 +433,7 @@ export function createStart(app, overlay, body) {
     busy('Building…');
     await new Promise(done => requestAnimationFrame(() => setTimeout(done, 0)));
     if (overlay.hidden) return;
-    app.load(design, 'Quick Builder: ' + qb.title, { qb });
+    app.load(design, 'Quick Builder: ' + qb.title, { qb, from: o });
     close();
     if (!fit) return;
     const say = [];
@@ -453,7 +453,7 @@ export function createStart(app, overlay, body) {
     for (const t of TEMPLATES) {
       const th = h('span', { class: 'sdb-tpl-thumb', 'aria-hidden': 'true', 'data-tpl': t.id },
         h('span', { class: 'sdb-tpl-view', 'data-cap': 'Plan' }), h('span', { class: 'sdb-tpl-view', 'data-cap': 'SLD' }));
-      grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { const design = designFor(t.o); if (!design) return app.toast(lastFit.message, 'warn'); app.load(design, 'Template: ' + t.name); close(); } },
+      grid.appendChild(h('button', { type: 'button', class: 'sdb-tpl', onclick: () => { const design = designFor(t.o); if (!design) return app.toast(lastFit.message, 'warn'); app.load(design, 'Template: ' + t.name, { from: t.o }); close(); } },
         th, h('span', { class: 'sdb-tpl-name', text: t.name }), h('span', { class: 'sdb-tpl-text', text: t.text })));
     }
     pane.appendChild(grid);

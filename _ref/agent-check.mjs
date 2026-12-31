@@ -43,6 +43,7 @@
 //       kept link uses the keys s, open or embed.
 //   A8. PEOPLE AND ASSISTANTS FIND THE SKILL. Each page's tool has its AI page
 //       (<tool>/ai/index.html), its skill zip and the same skill unzipped (SKILL.md first),
+//       its build_link.py builds the example link its reference prints,
 //       and the tool page's own HTML points to the AI page in a hidden pointer people never
 //       see, whose data-ai is where the header's "Use in AI" button goes: on an Indonesian
 //       page (lang 'id'), the tool's Indonesian AI page (<tool>/ai/id/), which must exist.
@@ -58,7 +59,7 @@
 // stubbed (agent-lib's openPage), so it runs offline.
 //
 // Run: node _ref/agent-check.mjs [page]     page: part of a PAGES page, e.g. rentvsownhouse
-import { TOOLS, toolOf, skillName, refName, aiUrl } from './ai-skill.mjs';
+import { TOOLS, toolOf, skillName, refName, aiUrl, specOf } from './ai-skill.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -405,6 +406,12 @@ for (const P of pages) {
   let quoted = false;
   try { quoted = descLine.startsWith('"') && typeof JSON.parse(descLine) === 'string' && md.split('\n')[3] === '---'; } catch (e) {}
   check('A8', `${P.page}: SKILL.md description is one double-quoted YAML string`, quoted, 'unquoted or multi-line description');
+  // The script is the skill's own gate: a rule in it too narrow for a page's keys refuses a good link.
+  const refused = (parseDocs(read(dir + 'skill/references/' + refName(P.page)) || '').links).map(l => {
+    const r = spawnSync('python3', [join(ROOT, dir, 'skill/scripts/build_link.py'), '-'], { input: JSON.stringify(specOf(P.page, pairsOf(l))), encoding: 'utf8' });
+    return r.status === 0 ? '' : (r.stdout || r.stderr || String(r.error)).trim().split('\n').slice(1, 3).join(' ');
+  }).filter(Boolean);
+  check('A8', `${P.page}: build_link.py builds the example link of its reference`, refused.length === 0, list(refused));
   const sec = ((read(P.page + '/index.html') || '').match(SECTION_RE) || [''])[0];
   const href = aiUrl(T);
   // An Indonesian page's header button goes to the Indonesian AI page (the links for the assistant stay English).
@@ -442,7 +449,7 @@ try {
       }
       const nOpts = D.fields.reduce((n, f) => n + (f.options ? f.options.length : 0), 0);
       check('A1', `${P.page} reference: each of the ${nOpts} choices it prints is a live option`, badOpts.length === 0, list(badOpts));
-      const impGone = D.important.filter(k => !live.byKey[k] && !live.lists.includes(k));
+      const impGone = D.important.filter(k => !live.byKey[k] && !live.lists.includes(k) && !inFamily(live, k));
       check('A1', `${P.page} reference: the most important keys are live`, impGone.length === 0, list(impGone));
       // List keys: the tool's adapter reads each one (a link naming it is not "not recognised").
       if (live.lists.length) {

@@ -302,6 +302,8 @@ export const SCENES = [
       for (const k of ['svg', 'pdf', 'dxf', 'glb']) { await S.moveTo(`#sdbExportMenu [data-export="${k}"]`, { ms: 450 }); await S.wait(600); }
       S.mark('Reports');
       for (const k of ['[data-export="csv"]', '#sdbRepSchedule', '#sdbRepLightning', '#sdbRepFacts']) { await S.moveTo('#sdbExportMenu ' + k, { ms: 450 }); await S.wait(700); }
+      S.mark('Links');
+      for (const k of ['share', 'ai']) { await S.moveTo(`#sdbExportMenu [data-link="${k}"]`, { ms: 450 }); await S.wait(1100); }
       await S.key('Escape', { after: 600 });
       await S.focus();
       await park(S);

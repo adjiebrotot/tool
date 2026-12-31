@@ -79,7 +79,7 @@ function model(P, read, qs, notes) {
     const m = LIST_KEY_RE.exec(line);
     if (m && !byKey[m[1]] && !compact.includes(m[1])) compact.push(m[1]);
   }
-  const known = k => !!byKey[k] || compact.includes(k);
+  const known = k => !!byKey[k] || compact.includes(k) || inFamily({ P }, k);
   const hide = new Set(notes.entries('hide').map(e => e.key));
   hide.forEach(k => { if (!byKey[k]) problem(P.page, `Hide names "${k}", which is not a field on the page`); });
   for (const k of Object.keys(notes.fieldNotes)) if (!known(k)) problem(P.page, `Fields notes name "${k}", which the page does not have`);
