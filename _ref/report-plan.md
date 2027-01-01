@@ -531,8 +531,8 @@ layout is solved. The facts and the pictures are worked out in `builder/js/repor
    model; the flat section where three.js or WebGL is missing), over the table of its layers · the circuits, the layout, the
    position of each cable · the surroundings, soil layers, components, crossings · the day, the overload or the fault.
 5. **Results.** Key figures · the study that was asked for · what each circuit can carry and which conductor or jacket sets it ·
-   temperatures · where the heat arises, resistances and loss factors · screens and sheaths · crossings, in 3D over the temperature
-   along the same metres of the route (`crossing3d.js`, the Crossing view's own picture from where it opens; flat, from above,
+   temperatures · where the heat arises, resistances and loss factors · screens and sheaths · crossings, in 3D and the temperature
+   under them in one figure with one scale of metres (`crossing3d.js`, the Crossing view's own from where it opens; flat, from above,
    where three.js or WebGL is missing; with crossings more than 40 m apart, around the one where a conductor is warmest) · beside IEC 60287, with
    its thermal resistances, and beside the formulas for the sea · how the ground moves the ampacity (by IEC 60287, where its
    formulas hold) · electric field · magnetic field · other metal and enclosed air.

@@ -7,17 +7,19 @@
    moves what is there and makes nothing. The walls of the block that face the eye are left off and the ones
    behind are drawn from the inside. The Cable Study Report takes its picture from here too (take). */
 
-import { WebGLRenderer, Scene, OrthographicCamera, Group, Mesh, LineSegments, CylinderGeometry, BoxGeometry, EdgesGeometry, ExtrudeGeometry, Shape, MeshLambertMaterial, MeshBasicMaterial, LineBasicMaterial, Color, DirectionalLight, HemisphereLight, Vector3, BackSide, FrontSide, DoubleSide } from 'three';
+import { WebGLRenderer, Scene, OrthographicCamera, Group, Mesh, LineSegments, CylinderGeometry, BoxGeometry, EdgesGeometry, ExtrudeGeometry, Shape, PlaneGeometry, BufferGeometry, Float32BufferAttribute, MeshLambertMaterial, MeshBasicMaterial, LineBasicMaterial, Color, DirectionalLight, HemisphereLight, Vector3, BackSide, FrontSide, DoubleSide } from 'three';
 import { run, HUE } from './crossing-scene.js';
 import { tone } from './section.js';
 
 const METAL = { steel: '#7b888e', ss: '#a3adb5', al: '#b9c2cc', cu: '#c4702f' }, UP = new Vector3(0, 1, 0);
 const LOOK = {
-  day: { wall: ['#d3c6ab', '#dfd4bd', '#c9bb9e'], water: '#5fa3d6', tint: '#8a7a58', edge: '#5d5340', fill: '#d1b468', bank: '#9aa1ac', room: '#f7faff', duct: '#7e8794', ins: '#e2b77c', cable: HUE.cable, air: 0.1 },
-  night: { wall: ['#3a342a', '#453e32', '#302b22'], water: '#3f86bd', tint: '#c9b98f', edge: '#a89c80', fill: '#7a6530', bank: '#69717f', room: '#182338', duct: '#8b95a4', ins: '#b98a50', cable: '#8894a8', air: 0.05 }
+  day: { wall: ['#d9cdb4', '#e3d9c4', '#cdbfa3'], water: '#5fa3d6', land: '#7d9455', tint: '#8a7a58', shade: '#3d3019', edge: '#5d5340', fill: '#d1b468', bank: '#9aa1ac', room: '#f7faff', duct: '#7e8794', ins: '#e2b77c', cable: HUE.cable, air: 0.1 },
+  night: { wall: ['#3a342a', '#453e32', '#302b22'], water: '#3f86bd', land: '#6f8a4c', tint: '#c9b98f', shade: '#000000', edge: '#a89c80', fill: '#7a6530', bank: '#69717f', room: '#182338', duct: '#8b95a4', ins: '#b98a50', cable: '#8894a8', air: 0.05 }
 };
 export function createScene3d() {
-  const ren = new WebGLRenderer({ antialias: true, alpha: true }), scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100), body = new Group(), v = new Vector3(), tube = new CylinderGeometry(1, 1, 1, 40), cube = new BoxGeometry(1, 1, 1), rim = new EdgesGeometry(cube), mats = new Map();
+  const ren = new WebGLRenderer({ antialias: true, alpha: true }), scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100), body = new Group(), v = new Vector3(), tube = new CylinderGeometry(1, 1, 1, 40), cube = new BoxGeometry(1, 1, 1), flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), rim = new BufferGeometry(), mats = new Map();
+  // (every edge of the block but the one at the back of its floor, which would pass for a cable)
+  rim.setAttribute('position', new Float32BufferAttribute([[-1, 1, 1, 1, 1, 1], [-1, -1, 1, 1, -1, 1], [-1, 1, -1, 1, 1, -1], [-1, -1, 1, -1, 1, 1], [1, -1, 1, 1, 1, 1], [-1, 1, 1, -1, 1, -1], [1, 1, 1, 1, 1, -1]].flat().map(n => n / 2), 3));
   ren.setClearColor(0, 0); scene.add(body, cam, new HemisphereLight(0xffffff, 0x8d95a3, 1.9)); for (const [x, y, z, i] of [[-0.5, 1, 0.9, 1.5], [1, 0.3, 0.6, 0.7]]) { const l = new DirectionalLight(0xffffff, i); l.position.set(x, y, z); cam.add(l, l.target); }   // (the light goes with the eye)
   /* A material for each look, kept: with none left, three.js would compile its shader at every change. */
   const mat = (kind, col, op = 1, side = FrontSide) => { const k = [kind, col, op, side].join(); let m = mats.get(k); if (!m) mats.set(k, m = new ({ lit: MeshLambertMaterial, flat: MeshBasicMaterial, line: LineBasicMaterial })[kind]({ color: new Color(col), transparent: op < 1, opacity: op, depthWrite: op === 1, ...(kind === 'line' ? {} : { side }) })); return m; };
@@ -28,9 +30,13 @@ export function createScene3d() {
   const P3 = (z, x, d) => [z, -d, -x];
   function build(o) {
     for (const g of own) g.dispose(); own = []; body.clear(); moves = []; const C = LOOK[o.night ? 'night' : 'day'], W = C.wall;
-    // The ground: its far walls and its floor from the inside, a breath of it in front (the water, over a seabed), and its edges
+    // The ground: its far walls and its floor from the inside, a breath of it in front, its surface (the water, over a seabed), and its edges
     const H = q.deep, wide = q.hi - q.lo, mid = (q.lo + q.hi) / 2, whole = m => moves.push(p => { m.scale.set(p.z1 - p.z0, H, wide); m.position.set(p.v.zm, -H / 2, -mid); });
-    whole(put(new Mesh(cube, [W[2], W[2], W[1], W[1], W[0], W[0]].map(c => mat('flat', c, 1, BackSide))))); whole(put(new Mesh(cube, [0, 1, 2, 3, 4, 5].map(i => q.sea && i === 2 ? mat('flat', C.water, 0.34) : mat('flat', C.tint, C.air))), 9)); whole(put(new LineSegments(rim, mat('line', C.edge, 0.55)), 10));
+    whole(put(new Mesh(cube, [W[2], W[2], W[1], W[1], W[0], W[0]].map(c => mat('flat', c, 1, BackSide))))); whole(put(new Mesh(cube, [0, 1, 2, 3, 4, 5].map(i => i === 2 ? mat('flat', q.sea ? C.water : C.land, 0.34) : mat('flat', C.tint, C.air))), 9)); whole(put(new LineSegments(rim, mat('line', C.edge, 0.55)), 10));
+    // Shadows on the floor, straight down, so that each falls on its own metre of the route and shows how high a thing lies
+    const dark = () => put(new Mesh(flat, mat('flat', C.shade, 0.13)), 1), down = (m, a, b, r) => { m.scale.set(Math.hypot(b[0] - a[0], b[1] - a[1]), 1, 2 * r); m.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]); m.position.set((a[0] + b[0]) / 2, -H + 0.002, -(a[1] + b[1]) / 2); };
+    for (const k of q.cabs) { const m = dark(); moves.push(p => down(m, [p.z0, k.x], [p.z1, k.x], Math.max(k.r, 1.5 / p.s))); }
+    for (const x of q.over) for (const l of x.lines) { const m = dark(); moves.push(p => { const r = run(q, p, x, l, 0); m.visible = !!r; if (r) down(m, r.point(r.a), r.point(r.b), Math.max(l.r + l.ins, 1.5 / p.s)); }); }
     // What holds the cables, and what lies beside them
     for (const h of q.holds) { const s = new Shape(); h.pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const g = new ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }), e = new EdgesGeometry(g, 30), c = C[h.look] || METAL[h.look], solid = !C[h.look]; own.push(g, e); for (const m of [put(new Mesh(g, mat('lit', c, solid ? 0.85 : h.hole ? 0.16 : 0.3, DoubleSide)), 3), put(new LineSegments(e, mat('line', c, 0.9)), 4)]) { m.rotation.y = Math.PI / 2; moves.push(p => { m.scale.z = p.z1 - p.z0; m.position.x = p.z0; }); } }
     for (const t of q.tubes) { const see = t.look === 'duct' || t.look === 'ins', m = put(new Mesh(tube, mat('lit', t.look === 'hot' ? HUE.hot : C[t.look] || METAL[t.look] || C.duct, see ? 0.34 : 1)), see ? 5 : 0); moves.push(p => lay(m, P3(p.z0, t.x, t.d), P3(p.z1, t.x, t.d), Math.max(t.r, 1 / p.s))); }
@@ -49,14 +55,14 @@ export function createScene3d() {
   /* The view p (project) of the scene s. o: { night, sel, cols: cable -> colour }. */
   function frame(s, p, o, ratio) {
     const k = JSON.stringify([s.cabs.map(c => [c.x, c.d, c.r, c.on, c.c.id]), s.holds, s.tubes, s.over, s.lo, s.hi, s.deep, s.sea, o.night, o.sel, [...o.cols]]); q = s; if (k !== key) { key = k; build(o); } for (const f of moves) f(p);
-    ren.setPixelRatio(ratio); ren.setSize(p.W, p.H); const t = new Vector3(p.v.zm, p.ym, -p.xm), far = 2 * (s.deep + (s.hi - s.lo) + p.z1 - p.z0) + 5; cam.position.set(p.st * p.ce, p.se, p.ct * p.ce).multiplyScalar(far).add(t); cam.up.set(-p.st * p.se, p.ce, -p.ct * p.se); cam.lookAt(t); cam.near = 0.01; cam.far = 2 * far;
-    const off = p.xm * p.st; Object.assign(cam, { left: -p.cx / p.s - off, right: (p.W - p.cx) / p.s - off, top: p.cy / p.s, bottom: -(p.H - p.cy) / p.s }); cam.updateProjectionMatrix(); ren.render(scene, cam);
+    ren.setPixelRatio(ratio); ren.setSize(p.W, p.H); const t = new Vector3(p.v.zm, p.ym, -p.xm), far = 2 * (s.deep + (s.hi - s.lo) + p.z1 - p.z0) + 5; cam.position.set(0, p.se, p.ce).multiplyScalar(far).add(t); cam.up.set(0, p.ce, -p.se); cam.lookAt(t); cam.near = 0.01; cam.far = 2 * far;
+    Object.assign(cam, { left: -p.cx / p.s, right: (p.W - p.cx) / p.s, top: p.cy / p.s, bottom: -(p.H - p.cy) / p.s }); cam.updateProjectionMatrix(); ren.render(scene, cam);
   }
   const canvas = ren.domElement; canvas.className = 'cds-cross-3d'; canvas.setAttribute('aria-hidden', 'true');
   return {
     canvas, draw: (s, p, o) => frame(s, p, o, Math.min(2, window.devicePixelRatio || 1)),
     /* The same as a picture, n pixels to each. */
     take(s, p, o, n) { frame(s, p, o, n); return canvas.toDataURL('image/png'); },
-    close() { for (const g of own) g.dispose(); for (const m of mats.values()) m.dispose(); tube.dispose(); cube.dispose(); rim.dispose(); ren.dispose(); ren.forceContextLoss(); }
+    close() { for (const g of own) g.dispose(); for (const m of mats.values()) m.dispose(); tube.dispose(); cube.dispose(); flat.dispose(); rim.dispose(); ren.dispose(); ren.forceContextLoss(); }
   };
 }

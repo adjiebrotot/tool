@@ -595,10 +595,8 @@
       d.h('Crossings');
       var X = f.cross.on, q = f.cross.cables, one = X.length === 1;
       var D = f.stretch, m = Math.round(D.to - D.from) + ' m of the route';
-      d.p('{fig:plan} shows ' + m + (D.solid ? ' in 3D, ' : ' from above, ') + (D.at ? 'around ' + names([{ name: D.at }]) + ': nowhere along the route is a conductor warmer.' : one ? 'with what crosses it.' : 'with the ' + R.count(X.length) + ' crossings.'));
-      d.fig('plan', P.plan, D.solid ? 'The route and what crosses it' : 'The route from above');
-      d.p('{fig:route} follows the temperature of the ' + (q.length > 1 ? 'conductors' : 'conductor') + ' along the same stretch.');
-      d.fig('route', P.route, 'Conductor temperature along the route' + (f.crossDrawn < q.length ? ', the ' + R.count(f.crossDrawn) + ' warmest cables' : ''));
+      d.p('{fig:route} shows ' + m + (D.solid ? ' in 3D' : ' from above') + (D.at ? ' around ' + names([{ name: D.at }]) : one ? ' with what crosses it' : ' with the ' + R.count(X.length) + ' crossings') + ', over the temperature of the ' + (q.length > 1 ? 'conductors' : 'conductor') + ' along the same metres. ' + (D.at ? 'Nowhere else along the route is a conductor warmer. ' : '') + (D.dots ? 'A dot marks where a cable passes ' + (one ? 'the crossing' : 'a crossing') + '.' : ''));
+      d.fig('route', P.route, 'The route, and the conductor temperature along it' + (f.crossDrawn < q.length ? ', for the ' + R.count(f.crossDrawn) + ' warmest cables' : ''));
       var top = q.slice().sort(function(a, b){ return b.peak - a.peak; })[0], up = top.peak - top.far, half = null, end = Math.min.apply(null, [D.from, D.to].map(function(z){ return top.T[R.argmax(top.z.map(function(q){ return -Math.abs(q - z); }))]; })), past = t(end) !== t(top.far) ? ', beyond the stretch shown,' : '';
       if(one && up > 0.5){ var at = R.argmax(top.T), i = at; while(i < top.T.length - 1 && top.T[i] > top.far + up / 2) i++; if(i < top.T.length - 1) half = Math.abs(top.z[i] - top.z[at]); }
       read([

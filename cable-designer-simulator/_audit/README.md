@@ -40,7 +40,7 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | `net` | The mesh over a field against the browser's own stroke of the same sides, and the time it adds to a frame of 30,000 triangles. Run it alone too |
 | `tabs` | The Simulation tab, by one name: its settings until the layout is solved, the results after, and the way between them |
 | `edit` `draw` | The cable editor, its 3D view turned and zoomed, the flat drawing that stands in without it, and the drawings measured against the numbers typed. The 3D view needs three.js, as `cross` and `files` do: from its CDN, or `THREE=<folder of three@0.170.0>` |
-| `cross` | The crossing in 3D over its graph: every figure of the two scales in one column, turned, zoomed and moved; how far it turns; each cable hottest where the pipe is drawn across it; its grips; the flat drawing without WebGL |
+| `cross` | The crossing in 3D standing on its graph: one line for each metre through both, every part of the block in the column of its own metre and the same dots on the cables and on their lines, rolled, zoomed and moved; how far it rolls; each cable hottest where the pipe is drawn across it; its grips; the flat drawing without WebGL |
 | `group` `lay` `keys` | Dragging, snap, grouping, overlaps, undo and shortcuts |
 | `nothing` | The same layouts in the builder, and the keyboard in the cable editor after a reset |
 | `widths` | The top row at 14 widths, 390 to 1920 px |
