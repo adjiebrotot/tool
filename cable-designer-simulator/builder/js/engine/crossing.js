@@ -57,7 +57,8 @@ export function crossings(S, rep, find) {
   });
   const f = S.doc.circuits.map(() => Infinity);
   for (const q of out) { if (find[q.ci]) { q.o.Tmax = q.o.lim; const r = along({ ...q.o, Tmax: q.o.lim, W0: q.o.W0 * (1 + q.o.al * (q.o.lim - 20)) / (1 + q.o.al * (rep.cables[q.i].con[0].T - 20)) }, len); f[q.ci] = Math.min(f[q.ci], r.f); } else f[q.ci] = 1; }
-  const cables = out.map(q => { const T0 = rep.cables[q.i].con[0].T, r = along({ ...q.o, Tmax: T0 }, len, 1601, f[q.ci]), n = [], step = 8; for (let i = 0; i < r.z.length; i += step) n.push([r.z[i], r.T[i]]); return { i: q.i, ci: q.ci, name: rep.cables[q.i].name, z: n.map(v => v[0]), T: n.map(v => v[1]), peak: r.peak, far: r.T[0], lim: q.o.lim }; });
+  const cables = out.map(q => { const T0 = rep.cables[q.i].con[0].T, r = along({ ...q.o, Tmax: T0 }, len, 1601, f[q.ci]), n = [], step = [8, 4, 2].find(v => v * len / 800 <= 0.1) || 1;   // (a point each 0.1 m, so that the graph is smooth however near it is seen)
+    for (let i = 0; i < r.z.length; i += step) n.push([r.z[i], r.T[i]]); return { i: q.i, ci: q.ci, name: rep.cables[q.i].name, z: n.map(v => v[0]), T: n.map(v => v[1]), peak: r.peak, far: r.T[0], lim: q.o.lim }; });
   // a crossing that lies closer to a cable than the two of them allow
   const clash = []; for (const c of all) for (const q of c.src) P.forEach((k, i) => { const r = c.x.kind === 'circuit' ? k.De / 2 : c.x.kind === 'pipe' ? (c.x.dia || 300) / 2000 + (c.x.ins || 0) / 1000 : 0; if (Math.abs(k.d - q.d) < k.De / 2 + r) clash.push({ x: c.x.id, i }); });
   return { f: f.map(v => v === Infinity ? 1 : v), cables, len, src: all.map(c => ({ id: c.x.id, ang: c.x.ang, z: c.x.z || 0, src: c.src })), clash };

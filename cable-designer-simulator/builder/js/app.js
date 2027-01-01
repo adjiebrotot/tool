@@ -43,7 +43,7 @@ app.fresh = () => !!app.res && !app.stale;
 app.refresh = drag => {
   const d = app.d; app.P = place(d); app.findings = check(d, app.P); app.key = M.solveKey(d); app.stale = !!app.res && app.res.key !== app.key; if (app.stale) app.failed = null;
   if (app.run && app.run.key !== app.key) stop(true); if (app.sel && !known(app.sel.id)) { app.sel = null; app.cable = null; } if (app.cable && !app.P.some(k => k.id === app.cable)) app.cable = null;
-  if (app.refit) { app.refit = false; stage.fit(); } syncTabs(); stage.render(); ask(); inspector.render(); if (app.view === 'X') cross.render(); if (drag) return;
+  if (app.refit) { app.refit = false; stage.fit(); } syncTabs(); stage.render(); ask(); inspector.render(); if (app.view === 'X') { cross.render(); canZoom(); } if (drag) return;
   palette.render(); if (tab === 'res') results.render(); $('cdsUndo').disabled = !undo.length; $('cdsRedo').disabled = !redo.length; $('cdsUndo').title = undo.length ? 'Undo: ' + undo[undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)'; $('cdsRedo').title = redo.length ? 'Redo: ' + redo[redo.length - 1].label + ' (Ctrl+Y)' : 'Redo (Ctrl+Y)';
   const n = app.findings.filter(f => f.sev === 'e').length, b = $('cdsErrCount'), any = !!app.P.length; b.hidden = !n || !any; b.textContent = n; bar(); save();
 };
@@ -138,7 +138,9 @@ function ask() {
 /* ---- Views ---- */
 /* Losses was a view of its own (J) until it joined Electric: work saved on it still opens there. */
 const viewOf = v => { if (v !== 'J') return v; app.opt.ef = 'J'; return 'E'; };
-function setView(v) { v = viewOf(v); if (!VIEWS[v]) return; app.view = v; for (const b of document.querySelectorAll('#cdsViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } $('cdsCross').hidden = v !== 'X'; for (const id of ['cdsZoomIn', 'cdsZoomOut', 'cdsFit']) $(id).disabled = v === 'X'; bar(); ask(); stage.render(); if (v === 'X') cross.render(); if (tab === 'props' && app.sel && app.sel.kind === 'part') inspector.render(); save(); }
+/* The buttons move the view that is open. With nothing that crosses, Crossing has none to move. */
+const zoomBy = f => app.view === 'X' ? cross.zoom(f) : stage.zoom(f), canZoom = () => { for (const id of ['cdsZoomIn', 'cdsZoomOut', 'cdsFit']) $(id).disabled = app.view === 'X' && !cross.on; };
+function setView(v) { v = viewOf(v); if (!VIEWS[v]) return; app.view = v; for (const b of document.querySelectorAll('#cdsViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } $('cdsCross').hidden = v !== 'X'; bar(); ask(); stage.render(); if (v === 'X') cross.render(); canZoom(); if (tab === 'props' && app.sel && app.sel.kind === 'part') inspector.render(); save(); }
 app.setView = setView;
 const kindOf = () => app.view === 'E' ? app.opt.ef : app.view, onField = () => ['T', 'B', 'E'].includes(app.view) && app.fresh();
 /* The temperature the soil dries out at, when some of it did. */
@@ -185,7 +187,7 @@ app.probe = c => {
 };
 
 /* ---- The parts of the page ---- */
-const stage = app.stage = createStage(app, $('cdsStage')), palette = createPalette(app, $('cdsPalList'), $('cdsPartList'), $('cdsPalSearch')), inspector = createInspector(app, { props: $('tab-props'), scene: $('tab-scene'), sim: $('cdsStudy') }), results = createResults(app, $('tab-res')), editor = app.editor = createCableEditor(app, $('cdsCable'), $('cdsCableDlg')), cross = createCrossing(app, $('cdsCross'));
+const stage = app.stage = createStage(app, $('cdsStage')), palette = createPalette(app, $('cdsPalList'), $('cdsPartList'), $('cdsPalSearch')), inspector = createInspector(app, { props: $('tab-props'), scene: $('tab-scene'), sim: $('cdsStudy') }), results = createResults(app, $('tab-res')), editor = app.editor = createCableEditor(app, $('cdsCable'), $('cdsCableDlg')), cross = app.cross = createCrossing(app, $('cdsCross'));
 let tab = 'props'; const tabTop = {}; app.tab = () => tab;
 /* The Simulation tab holds two panels: the study until it is solved, then the answer. The tab keeps its name throughout. setup: the study opened again over an answer that still holds. */
 let setup = false; const simTab = document.querySelector('#cdsSide .ctrl-tab[data-tab="sim"]'), simPanel = () => app.fresh() && !setup ? 'res' : 'sim';
@@ -215,7 +217,7 @@ function fitBar() { const b = $('cdsViewbar'); if (b.hidden) return; b.classList
 window.addEventListener('resize', () => { fitBar(); if (app.view === 'X') cross.render(); });
 
 /* ---- Toolbar ---- */
-$('cdsUndo').addEventListener('click', app.undo); $('cdsRedo').addEventListener('click', app.redo); for (const b of document.querySelectorAll('#cdsViews .seg-btn')) b.addEventListener('click', () => setView(b.dataset.view)); $('cdsZoomIn').addEventListener('click', () => stage.zoom(1.35)); $('cdsZoomOut').addEventListener('click', () => stage.zoom(1 / 1.35)); $('cdsFit').addEventListener('click', () => { if (app.cable) { const k = app.P.find(q => q.id === app.cable); if (k) { stage.zoomTo(k); return; } } stage.fit(); }); $('cdsSim').addEventListener('click', () => { if (app.fresh()) setTab('res'); else app.simulate(); });
+$('cdsUndo').addEventListener('click', app.undo); $('cdsRedo').addEventListener('click', app.redo); for (const b of document.querySelectorAll('#cdsViews .seg-btn')) b.addEventListener('click', () => setView(b.dataset.view)); $('cdsZoomIn').addEventListener('click', () => zoomBy(1.35)); $('cdsZoomOut').addEventListener('click', () => zoomBy(1 / 1.35)); $('cdsFit').addEventListener('click', () => { if (app.view === 'X') { cross.fit(); return; } if (app.cable) { const k = app.P.find(q => q.id === app.cable); if (k) { stage.zoomTo(k); return; } } stage.fit(); }); $('cdsSim').addEventListener('click', () => { if (app.fresh()) setTab('res'); else app.simulate(); });
 $('cdsSave').addEventListener('click', () => {
   try { F.saveJSON(app.d); toast('Saved the design to a file.'); }
   catch (e) { console.error(e); toast('The design could not be saved: ' + (e && e.message ? e.message : e), 'error'); }
@@ -253,7 +255,7 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'd') { e.preventDefault(); app.duplicate(); return; } if (mod && k === 'g') { e.preventDefault(); if (e.shiftKey) app.ungroup(); else if (app.multi.length > 1) app.group(); return; } if (mod && k === 's') { e.preventDefault(); $('cdsSave').click(); return; } if (mod && k === 'a') { e.preventDefault(); app.setMulti([...app.d.circuits, ...app.d.parts].map(q => q.id)); return; } if (mod || e.altKey) return;
   if (k === 'escape') { if (!menu.hidden) menuOpen(false); else if (app.run) stop(); else if (app.cable) app.select(app.sel); else if (app.sel || app.multi.length) app.select(null); return; } if (k === 'delete' || k === 'backspace') { if (picked().length) { e.preventDefault(); app.remove(); } return; }
   if (e.key.startsWith('Arrow') && !(t.closest && t.closest('[role="tablist"], input'))) { const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (nudge(dx, dy, e.shiftKey)) e.preventDefault(); return; }
-  if (k >= '1' && k <= '5') setView(['lay', 'T', 'B', 'E', 'X'][k - 1]); else if (k === 's') app.simulate(); else if (k === 'f') $('cdsFit').click(); else if (e.key === '+' || e.key === '=') stage.zoom(1.35); else if (e.key === '-') stage.zoom(1 / 1.35); else if (k === 'enter' && t === $('cdsStage') && app.sel && app.sel.kind === 'circuit') app.editCable(app.d.circuits.find(c => c.id === app.sel.id).cable);
+  if (k >= '1' && k <= '5') setView(['lay', 'T', 'B', 'E', 'X'][k - 1]); else if (k === 's') app.simulate(); else if (k === 'f') $('cdsFit').click(); else if (e.key === '+' || e.key === '=') zoomBy(1.35); else if (e.key === '-') zoomBy(1 / 1.35); else if (k === 'enter' && t === $('cdsStage') && app.sel && app.sel.kind === 'circuit') app.editCable(app.d.circuits.find(c => c.id === app.sel.id).cable);
 });
 new MutationObserver(() => { legKey = ''; stage.render(); palette.render(); if (tab === 'res') results.render(); if (app.view === 'X') cross.render(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 

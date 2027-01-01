@@ -415,6 +415,7 @@ body:has(> .cds-drag-card) .cds-ask { visibility: hidden; }   /* it lies over th
 .cds-chart text { font-family: var(--cds-mono); font-size: 10.5px; fill: var(--muted); }
 .cds-chart .cds-axis { stroke: var(--border); }
 .cds-chart .cds-grid { stroke: var(--border); stroke-opacity: .7; }
+.cds-chart .cds-down { stroke: var(--text); stroke-opacity: .14; }
 .cds-chart .cds-mark { stroke: var(--text); stroke-opacity: .5; stroke-dasharray: 4 3; }
 .cds-chart-save { position: absolute; top: -8px; right: 0; min-width: 26px; height: 24px; padding: 0; font-size: 13px; color: var(--muted); border-radius: var(--radius-sm); }
 .cds-chart-save:hover { color: var(--accent-strong); background: var(--input-bg); }
@@ -471,9 +472,14 @@ body:has(> .cds-drag-card) .cds-ask { visibility: hidden; }   /* it lies over th
 .cds-cross-in { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .cds-cross-in > .cds-card { padding: 12px 16px 12px; min-height: 0; }
 .cds-cross h3 { margin: 0; font-size: .9rem; }
-.cds-cross-plan { flex: 1 1 55%; display: flex; flex-direction: column; }
-.cds-cross-plan svg { flex: 1 1 auto; min-height: 0; width: 100%; user-select: none; }
-.cds-cross-chart { flex: 1 1 45%; overflow: hidden; }
+.cds-cross-plan { flex: 1 1 auto; display: flex; flex-direction: column; overflow: hidden; }
+.cds-cross-box { position: relative; flex: 1 1 auto; min-height: 120px; overflow: hidden; cursor: grab; }
+.cds-cross-box:active { cursor: grabbing; }
+.cds-cross-box > svg, .cds-cross-3d { position: absolute; top: 0; left: 0; display: block; user-select: none; }
+/* The graph hangs straight from the picture: the lines at each metre run through both */
+.cds-cross-chart { flex: none; }
+.cds-cross-chart .cds-chart { margin-top: 0; }
+.cds-cross-chart text { paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 .cds-cross [data-x] { cursor: move; }
 .cds-cross [data-turn] { cursor: grab; }
 

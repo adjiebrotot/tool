@@ -199,9 +199,13 @@ export const SCENES = [
       S.begin(); S.mark('Open the crossing'); await S.click(view('X'), { after: 1400 });
       S.mark('Simulate'); await card(S); await done(S);
       if (S.win.CDS.view !== 'X') await S.click(view('X'), { after: 300 }); await S.wait(2200);
+      S.mark('Roll and zoom the view');
+      const cross = S.win.CDS.cross, box = await S.box('.cds-cross-box'), sky = { x: box.x + box.width - 90, y: box.y + 20 };
+      await S.drag(sky, { x: sky.x, y: sky.y + 130 }, { ms2: 1500, after: 500 }); await S.drag(sky, { x: sky.x - 130, y: sky.y }, { ms2: 1300, after: 600 });
+      for (let i = 0; i < 3; i++) await S.click('#cdsZoomOut', { after: 500 }); await S.wait(900); await S.click('#cdsFit', { after: 900 });
       S.mark('Change the angle');
-      const plan = await S.box('.cds-cross-plan svg'), h = await S.box('[data-turn] circle'), a = { x: h.x + h.width / 2, y: h.y + h.height / 2 }, m = { x: plan.x + plan.width / 2, y: plan.y + plan.height / 2 }, R = Math.hypot(a.x - m.x, a.y - m.y), t = Math.atan2(a.y - m.y, a.x - m.x), up = t < 0 ? 1 : -1;
-      await S.drag(a, { x: m.x + R * Math.cos(t + up * .5), y: m.y + R * Math.sin(t + up * .5) }, { ms2: 1400, after: 700 });
+      const h = await S.box('circle[data-turn]'), x = S.win.CDS.d.crossings[0], to = cross.at(x.z - 1.3 * Math.cos(.52), -1.3 * Math.sin(.52), x.d);
+      await S.drag({ x: h.x + h.width / 2, y: h.y + h.height / 2 }, { x: to[0], y: to[1] }, { ms2: 1400, after: 700 });
       await card(S); await done(S); await S.wait(2400);
     },
   },
