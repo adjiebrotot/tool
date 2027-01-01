@@ -155,7 +155,7 @@ Other Tools · theme.
 | Magnetic | Flux density in µT, flux lines, and a profile along a line above ground | Profile height, limit line, scale (log or linear), phase animation |
 | Electric | Field in kV/mm inside the selected cable, voltage contours | Cable, voltage or field, phase animation |
 | Losses | Current density and W/m in conductors, sheaths, armour, pipes and plates | Density or loss |
-| Crossing | Plan of the crossing above, conductor temperature along the route below | Crossing, route length shown |
+| Crossing | The crossing in 3D above, conductor temperature along the same metres of the route below | Turned up to 40° to either side and zoomed, both at once |
 
 **Before a run, or after any input changes**, every view but Layout hides its field and says
 "Press Simulate to see the magnetic field" (or temperature, and so on) with the button in the message.
@@ -202,7 +202,8 @@ paper lead; 33, 66 and 220 kV three-core subsea; 320 kV and 525 kV HVDC.
 ### C7. Crossings
 
 Drop Crossing on the canvas. In the section it appears as a band at its depth, because it is seen from the
-side. In the Crossing view it is drawn from above: drag its angle, set its depth, and choose what crosses (a
+side. In the Crossing view it lies in a block of ground in 3D, cut where the chart under it begins and ends, so turning or
+zooming one changes the other (`crossing-scene.js`, `crossing3d.js`): drag its angle, set its depth, and choose what crosses (a
 circuit, a steam pipe or a heat source). The chart shows conductor temperature along the route and the
 derating at the crossing. Several crossings add up.
 
@@ -434,7 +435,7 @@ cable-designer-simulator/
   builder/
     index.html  style.css
     js/  app  model  schema  templates  stage  palette  inspector  cable-editor  section  field
-         crossing-view  charts  results  assumes  project  dom
+         crossing-view  crossing-scene  crossing3d  charts  results  assumes  project  dom
     js/engine/  build  mesh  fem  sparse  magnetic  electric  thermal  rating  studies  crossing  cable
                 materials  iec60287  run  worker  vendor/
   _audit/  run.mjs  ui.mjs  iec-replay.mjs  ref.py  ref.json  tb880.json  README.md

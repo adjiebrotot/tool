@@ -1,40 +1,82 @@
-/* The Crossing view: the route from above, what crosses it, and the conductor's temperature along it. */
+/* The Crossing view: the route and what crosses it in 3D, over the conductor's temperature along it. The two
+   are one: they show the same stretch, metre over metre, so turning, zooming or moving the picture changes the
+   graph with it (crossing-scene.js holds the geometry, crossing3d.js the solid picture). */
 
 import { h, esc } from './dom.js';
-import { lineChart } from './charts.js';
+import { lineChart, niceStep, seriesColour } from './charts.js';
 import { pictureOf } from './project.js';
-import { labelName, gridStep } from './stage.js';
-import { layers } from './engine/cable.js';
-import { formation } from './engine/build.js';
+import { labelName } from './stage.js';
+import { sceneOf, home, hold, turned, project, marks, slice, flat, flatly, padOf } from './crossing-scene.js';
 
-const S = v => +v.toFixed(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180, PICK = '#f47230';
+const night = () => !document.body.classList.contains('light');
 export function createCrossing(app, host) {
-  let g = null, act = null; const plan = h('div', { class: 'cds-card cds-cross-plan' }), chart = h('div', { class: 'cds-card cds-cross-chart' }), inner = h('div', { class: 'cds-cross-in' }, plan, chart); host.append(inner);
-  /* The lines of a crossing as offsets across its own direction and widths, m. */
-  function lines(x) { if (x.kind === 'circuit') { const cab = app.d.cables.find(c => c.id === x.cable); if (!cab) return []; const De = layers(cab).De; return formation({ form: x.form, s: x.s0, x: 0, d: x.d, np: 1, gs: 0, poles: 2, order: 'ABC' }, cab, De).map(p => [p.x, De / 1000]); } const n = Math.max(1, x.n), w = x.kind === 'pipe' ? (x.dia + 2 * x.ins) / 1000 : 0.1; return Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * x.s, w]); }
+  const box = h('div', { class: 'cds-cross-box', html: '<svg role="img" aria-label="The cables and what crosses them, in the ground"></svg>' }), svg = box.firstChild, title = h('h3', { text: 'The route in 3D' }), plan = h('div', { class: 'cds-card cds-cross-plan' }, title, box), chart = h('div', { class: 'cds-card cds-cross-chart' }), inner = h('div', { class: 'cds-cross-in' }, plan, chart); host.append(inner);
+  let V = null, q = null, p = null, W = 0, H = 0, key = '', moved = false, view = null, tallest = 0, sel = '', lost = false, coming = null, act = null, raf = 0, spot = null, shade = null; const down = new Map();
+  const bad = () => app.d.scene.type === 'air' || app.d.scene.type === 'tunnel', none = () => !app.d.crossings.length;
+  const start3d = () => (coming ||= import('./crossing3d.js').then(m => { view = m.createScene3d(); view.canvas.addEventListener('webglcontextrestored', later); box.prepend(view.canvas); if (app.view === 'X') render(); }).catch(() => { view = null; lost = true; if (app.view === 'X') render(); }));   // (no three.js or no WebGL: the flat drawing stays)
+  const later = () => { raf ||= requestAnimationFrame(() => { raf = 0; if (app.view === 'X' && V) paint(); }); };
+
+  /* Everything, from the design. The view stays where the reader put it while they edit. */
   function render() {
-    if (app.view !== 'X') return; const i = app.stage.insets(), d = app.d, bad = d.scene.type === 'air' || d.scene.type === 'tunnel', none = !d.crossings.length; inner.style.cssText = `left:${i[0]}px;right:${i[2]}px;top:${i[1] - 6}px;bottom:${Math.max(34, i[3])}px`;
-    if (bad || none) { chart.hidden = true; plan.replaceChildren(h('h3', { text: 'Crossings' }), h('div', { class: 'cds-empty', style: 'margin-top:10px', text: bad ? 'Crossings count for buried and subsea cables only.' : 'Nothing crosses this route yet.' }), bad ? null : h('div', { class: 'cds-insp-acts' }, h('button', { type: 'button', class: 'btn-primary', text: 'Add a crossing', onclick: () => app.addPart({ crossing: true }, null) }))); return; }
-    const o = app.fresh() && app.res.out.cross; chart.hidden = false; plan.replaceChildren(h('h3', { text: 'From above' })); const box = h('div', { style: 'flex:1 1 auto;min-height:120px;position:relative' }); plan.append(box); draw(box);
-    if (!o || !o.cables.length) chart.replaceChildren(h('h3', { text: 'Conductor along the route' }), o ? h('div', { class: 'cds-sec-s', text: `A crossing warms only cables fully under the ${d.scene.type === 'subsea' ? 'seabed' : 'ground'}, and none here is.` }) : ''); else { const at = app.sel && app.sel.kind === 'circuit' ? d.circuits.findIndex(c => c.id === app.sel.id) : -1, ci = o.cables.some(q => q.ci === at) ? at : -1, l = o.cables.filter(q => ci < 0 || q.ci === ci).slice(0, 8), far = o.src.map(q => q.z), lim = Math.max(...l.map(q => q.lim)), W = Math.max(300, chart.clientWidth - 34), HH = Math.max(130, chart.clientHeight - 92), f = o.f.map((v, j) => [v, j]).filter(([, j]) => app.res.out.find[j] && d.circuits[j].on && (ci < 0 || j === ci)); chart.replaceChildren(h('h3', { text: 'Conductor along the route' }), h('div', { class: 'cds-sec-s', text: f.length ? f.map(([v, j]) => `${d.circuits[j].name}: ${Math.round(app.res.out.rep.circuits[j].I * v).toLocaleString('en-US')} A, ${((1 - v) * 100).toFixed(1)}% below the ${Math.round(app.res.out.rep.circuits[j].I).toLocaleString('en-US')} A it carries away from the crossing`).join('. ') + '.' : 'At the currents given.' }), lineChart({ save: host => pictureOf(app, 'Conductor along the route', [{ title: 'Conductor along the route', host }], 'png'), w: W, h: HH, x: 'Along the route, m', y: 'Conductor, °C', span: 5, series: l.map((q, i) => ({ name: labelName(d, app.P[q.i]), i, x: q.z, y: q.T })), marks: [{ y: lim, name: 'Limit' }, ...far.map(z => ({ x: z, name: '' }))], fx: v => v.toFixed(1) + ' m', fy: v => v.toFixed(1) + ' °C' })); }
+    if (app.view !== 'X') return; const i = app.stage.insets(), d = app.d; inner.style.cssText = `left:${i[0]}px;right:${i[2]}px;top:${i[1] - 6}px;bottom:${Math.max(34, i[3])}px`;
+    if (bad() || none()) { V = null; chart.hidden = true; plan.replaceChildren(h('h3', { text: 'Crossings' }), h('div', { class: 'cds-empty', style: 'margin-top:10px', text: bad() ? 'Crossings count for buried and subsea cables only.' : 'Nothing crosses this route yet.' }), bad() ? '' : h('div', { class: 'cds-insp-acts' }, h('button', { type: 'button', class: 'btn-primary', text: 'Add a crossing', onclick: () => app.addPart({ crossing: true }, null) }))); return; }
+    start3d(); chart.hidden = false; if (box.parentNode !== plan) plan.replaceChildren(title, box); const o = app.fresh() && app.res.out.cross;
+    q = sceneOf(d, app.P, o && o.cables.length ? o.len : 0); const w = Math.max(240, box.clientWidth), hh = Math.max(120, box.clientHeight), at = d.crossings.map(x => x.id).join() + d.scene.type; if (at !== key) { key = at; moved = false; } W = w; H = hh; tallest = 0;
+    if (!V || !moved && !act) V = home(q, W, H, app.sel && app.sel.id); hold(q, V);
+    const x = app.sel && d.crossings.find(k => k.id === app.sel.id), s = x ? x.id + ' ' + x.z : ''; if (s !== sel) { sel = s; if (x && !act && Math.abs(x.z - V.zm) > V.half * 0.95) hold(q, Object.assign(V, { zm: x.z })); }   // (one that is picked comes into the picture)
+    paint();
   }
-  function draw(box) {
-    const d = app.d, W = Math.max(260, box.clientWidth), H = Math.max(120, box.clientHeight), far = Math.max(...d.crossings.map(x => Math.abs(x.z))), xs = app.P.map(k => k.x), x0 = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0, wide = xs.length ? Math.max(...xs) - Math.min(...xs) : 0, s = Math.min(W / Math.max(6, 2 * (far + 3)), H / Math.max(1.6, wide * 1.8)), X = z => W / 2 + z * s, Y = x => H / 2 + (x - x0) * s, out = [], sea = d.scene.type === 'subsea'; g = { W, H, s, x0, box };
-    const st = gridStep(s); let p = ''; for (let z = Math.ceil(-W / 2 / s / st) * st; X(z) < W; z += st) { p += `M${S(X(z))} 0V${H}`; out.push(`<text x="${S(X(z) + 4)}" y="${H - 5}" class="cds-xt">${+z.toPrecision(5)} m</text>`); }
-    const below = [], above = [], md = xs.length ? app.P.reduce((a, k) => a + k.d, 0) / app.P.length : 1;
-    for (const x of d.crossings) {
-      const a = x.ang * RAD, on = app.sel && app.sel.id === x.id, L = (W + H), cx = X(x.z), cy = Y(x0), ux = Math.cos(a), uy = -Math.sin(a), seg = (o, w, c, op) => `<path d="M${S(cx - uy * o * s * -1 - ux * L)} ${S(cy + ux * o * s * -1 - uy * L)}L${S(cx + uy * o * s + ux * L)} ${S(cy - ux * o * s + uy * L)}" stroke="${c}" stroke-width="${S(Math.max(2.5, w * s))}" stroke-opacity="${op}"/>`, col = x.kind === 'circuit' ? '#a0541e' : '#c8463b', R = Math.min(H * 0.38, 120), hx = cx + ux * R, hy = cy + uy * R, l = lines(x), w = Math.max(...l.map(q => Math.abs(q[0]) + q[1] / 2), 0.05) * 2;
-      (x.d > md ? below : above).push(`<g data-x="${x.id}"${x.on ? '' : ' opacity=".4"'}>${seg(0, Math.max(w, 14 / s), on ? '#f47230' : col, on ? 0.25 : 0.001)}${l.map(q => seg(q[0], q[1], col, 0.9)).join('')}</g>`);
-      const t = `${x.name}, ${x.d} m ${x.d > md ? 'deep, under the cables' : 'deep, over the cables'}`, tw = t.length * 6.6, side = hx + 14 + tw < W - 6 ? 1 : hx - 14 - tw > 6 ? -1 : 0; above.push(`<g data-turn="${x.id}"><path d="M${S(cx + 34)} ${S(cy)}A34 34 0 0 0 ${S(cx + 34 * ux)} ${S(cy + 34 * uy)}" fill="none" stroke="var(--text)" stroke-opacity=".6"/><circle cx="${S(hx)}" cy="${S(hy)}" r="8" fill="var(--panel)" stroke="${on ? '#f47230' : 'var(--accent)'}" stroke-width="2.5"/></g><text x="${S(cx + 40)}" y="${S(cy - 9)}" class="cds-xt is-b">${x.ang}°</text><text x="${S(side ? hx + 14 * side : clamp(hx - tw / 2, 6, W - tw - 6))}" y="${S(side ? Math.max(14, hy + 4) : hy + 26)}"${side < 0 ? ' text-anchor="end"' : ''} class="cds-xt is-n">${esc(t)}</text>`);
+  /* The picture and the graph, for the view as it stands. */
+  function paint() {
+    const d = app.d, o = app.fresh() && app.res.out.cross, v = view ? V : flatly(V), pad = padOf(W), cols = new Map(); p = project(q, v, W, H, pad); spot = null; title.textContent = lost ? 'The route from above' : 'The route in 3D';
+    const dom = [p.z0, p.z1], sx = niceStep(dom[1] - dom[0], Math.max(2, Math.floor((W - 2 * pad) / 62)));
+    if (!o || !o.cables.length) chart.replaceChildren(h('h3', { text: 'Conductor along the route' }), o ? h('div', { class: 'cds-sec-s', text: `A crossing warms only cables fully under the ${q.sea ? 'seabed' : 'ground'}, and none here is.` }) : '');
+    else {
+      const at = app.sel && app.sel.kind === 'circuit' ? d.circuits.findIndex(c => c.id === app.sel.id) : -1, ci = o.cables.some(k => k.ci === at) ? at : -1, l = o.cables.filter(k => ci < 0 || k.ci === ci).slice(0, 8), f = o.f.map((r, j) => [r, j]).filter(([, j]) => app.res.out.find[j] && d.circuits[j].on && (ci < 0 || j === ci)), amps = j => app.res.out.rep.circuits[j].I, n = a => Math.round(a).toLocaleString('en-US'); l.forEach((k, i) => cols.set(k.i, seriesColour(i)));
+      const head = h('h3', { text: 'Conductor along the route' }), sub = h('div', { class: 'cds-sec-s', text: f.length ? f.map(([r, j]) => `${d.circuits[j].name}: ${n(amps(j) * r)} A, ${((1 - r) * 100).toFixed(1)}% below the ${n(amps(j))} A it carries away from the crossing`).join('. ') + '.' : 'At the currents given.' }); const draw = high => { const g = lineChart({ smooth: true, save: c => pictureOf(app, 'Conductor along the route', [{ title: 'Conductor along the route', host: c }], 'png'), w: W, h: high, pad: [pad, pad], dom, sx, x: 'Along the route, m', y: 'Conductor, °C', span: 5, series: l.map((k, i) => ({ name: labelName(d, app.P[k.i]), i, x: k.z, y: k.T })), marks: [{ y: Math.max(...l.map(k => k.lim)), name: 'Limit' }, ...o.src.map(k => ({ x: k.z, name: '' }))], fx: z => z.toFixed(1) + ' m', fy: t => t.toFixed(1) + ' °C', onMove: z => { spot = z; read(); } }); chart.replaceChildren(head, sub, g); return g; };
+      // as tall as the card leaves it, under what is written and over its key
+      if (!tallest) { tallest = Math.max(130, chart.clientHeight - 92); const g = draw(tallest); tallest = Math.max(96, tallest - Math.round(g.getBoundingClientRect().bottom - chart.getBoundingClientRect().bottom + 13)); } draw(tallest);
     }
-    const cab = app.P.map(k => { const on = app.sel && app.sel.id === d.circuits[k.ci].id; return `<path d="M0 ${S(Y(k.x))}H${W}" stroke="${on ? '#f47230' : '#3b4452'}" stroke-width="${S(Math.max(3, k.De * s))}"/><path d="M0 ${S(Y(k.x))}H${W}" stroke="#fff" stroke-opacity=".18" stroke-width="${S(Math.max(1, k.De * s * 0.35))}"/>`; }).join('');
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="border-radius:8px;display:block"><rect width="${W}" height="${H}" fill="${sea ? '#7c94a8' : '#a89a80'}" fill-opacity=".26"/><path d="${p}" stroke="var(--border)"/>${below.join('')}${cab}${above.join('')}${out.join('')}</svg>`;
+    const look = { ink: (t, x, y, kind, anchor) => `<text x="${+x.toFixed(1)}" y="${+y.toFixed(1)}"${anchor ? ` text-anchor="${anchor}"` : ''} class="cds-xt${kind ? ' is-' + kind : ''}"${kind === 'n' ? '' : ' paint-order="stroke" stroke="var(--panel)" stroke-width="3" stroke-opacity=".8"'}>${esc(t)}</text>`, line: 'var(--text)', paper: 'var(--panel)', dot: 'var(--accent)', pick: PICK, step: sx, sel: app.sel && app.sel.id, grips: true, cols, night: night() };
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.innerHTML = (view ? '' : `<g data-flat>${flat(q, p, look)}</g>`) + `<g data-read></g>` + marks(q, p, look); if (view) view.draw(q, p, look); shade = look;
   }
-  /* Turned by its handle, moved along the route by its line. */
-  const at = e => { const r = g.box.getBoundingClientRect(); return [(e.clientX - r.left - g.W / 2) / g.s, -(e.clientY - r.top - g.H / 2) / g.s]; };
-  host.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest('[data-turn], [data-x]'); if (!t || !g) return; const id = t.dataset.turn || t.dataset.x, x = app.d.crossings.find(q => q.id === id); act = { id, turn: !!t.dataset.turn, p: at(e), z: x.z, before: JSON.stringify(app.d), on: false }; host.setPointerCapture(e.pointerId); });
-  host.addEventListener('pointermove', e => { if (!act) return; const [u, v] = at(e); if (!act.on && Math.hypot(u - act.p[0], v - act.p[1]) * g.s < 4) return; act.on = true; const d = JSON.parse(act.before), x = d.crossings.find(q => q.id === act.id); if (act.turn) { let a = Math.abs(Math.atan2(v, u - x.z)) / RAD; if (a > 90) a = 180 - a; x.ang = clamp(Math.round(a / (e.altKey ? 1 : 5)) * (e.altKey ? 1 : 5), 5, 90); } else x.z = +clamp(Math.round((act.z + u - act.p[0]) * 10) / 10, -1000, 1000).toFixed(1); app.sel = { kind: 'crossing', id: act.id }; app.live(d); });
-  const up = e => { const a = act; act = null; if (!a) return; if (a.on) app.settle(a.before, a.turn ? 'Turn the crossing' : 'Move the crossing'); else if (e.type === 'pointerup') app.select({ kind: 'crossing', id: a.id }); }; host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+  /* The place on the graph that is being read, in the picture. */
+  function read() { const g = svg.querySelector('[data-read]'); if (g) g.innerHTML = spot === null || !p ? '' : slice(q, p, spot, shade.cols, 'var(--accent)'); }
+
+  /* ---- By hand ---- */
+  const change = v => { V = hold(q, v); moved = true; later(); };
+  /* Nearer by f. What lies under px stays under it. */
+  function zoom(f, px) { if (!V) return; const z = px === undefined ? V.zm : p.zOf(px), half = clamp(V.half / f, 1, q.len); change({ ...V, half, zm: z + (V.zm - z) * half / V.half }); }
+  const fit = () => { moved = false; V = null; render(); };
+  const at = e => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, pinch = () => { const [a, b] = [...down.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, l: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])) }; };
+  plan.addEventListener('contextmenu', e => { if (box.contains(e.target)) e.preventDefault(); });
+  plan.addEventListener('pointerdown', e => {
+    if (!V || !box.contains(e.target) || e.button > 2) return; const m = at(e); down.set(e.pointerId, m); try { plan.setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ }
+    if (down.size === 2) { if (act && act.id && act.on) app.settle(act.before, 'Move the crossing'); act = { two: pinch(), V: { ...V }, p }; return; } if (down.size > 2) return;
+    const t = e.target.closest('[data-turn], [data-x]'), id = t && !e.button && (t.dataset.turn || t.dataset.x), x = id && app.d.crossings.find(k => k.id === id);
+    act = x ? { id, turn: !!t.dataset.turn, m, z: x.z, before: JSON.stringify(app.d), on: false } : { m, V: { ...V }, slide: e.button > 0 || e.shiftKey, p };
+  });
+  plan.addEventListener('pointermove', e => {
+    if (!down.has(e.pointerId) || !act) return; const m = at(e); down.set(e.pointerId, m);
+    if (act.two) { if (down.size < 2) return; const a = act.two, b = pinch(), f = act.p, half = clamp(act.V.half * a.l / b.l, 1, q.len), s = f.s * f.ct; change({ ...act.V, half, zm: act.V.zm + (a.x - f.cx) / s - (b.x - f.cx) / (s * act.V.half / half), lift: act.V.lift + (b.y - a.y) / f.s }); return; }
+    const dx = m[0] - act.m[0], dy = m[1] - act.m[1]; if (!act.on && Math.hypot(dx, dy) < 4) return; act.on = true;
+    if (!act.id) { change(act.slide || !view ? { ...act.V, zm: act.V.zm - dx / (act.p.s * act.p.ct), lift: act.V.lift - dy / act.p.s } : { ...turned(act.V, act.V.turn - dx * 0.3, act.V.tilt + dy * 0.3) }); return; }
+    const d = JSON.parse(act.before), x = d.crossings.find(k => k.id === act.id);
+    if (act.turn) { const [z, y] = p.back(m[0], m[1], x.d); let a = Math.abs(Math.atan2(y, z - x.z)) / RAD; if (a > 90) a = 180 - a; const s = e.altKey ? 1 : 5; x.ang = clamp(Math.round(a / s) * s, 5, 90); } else x.z = +clamp(Math.round((act.z + dx / (p.s * p.ct)) * 10) / 10, -1000, 1000).toFixed(1);
+    moved = true; app.sel = { kind: 'crossing', id: act.id }; app.live(d);
+  });
+  const up = e => { if (!down.delete(e.pointerId)) return; const a = act; act = null; if (!a) return; if (a.id) { if (a.on) app.settle(a.before, a.turn ? 'Turn the crossing' : 'Move the crossing'); else if (e.type === 'pointerup') app.select({ kind: 'crossing', id: a.id }); } }; plan.addEventListener('pointerup', up); plan.addEventListener('pointercancel', up);
+  // (over the graph too: it is the same stretch)
+  inner.addEventListener('wheel', e => { if (!V) return; e.preventDefault(); const m = at(e), k = e.deltaMode ? 30 : 1; if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) change({ ...V, zm: V.zm + (e.deltaX || e.deltaY) * k / (p.s * p.ct) }); else zoom(Math.exp(-e.deltaY * k * (e.ctrlKey ? 0.01 : 0.0015)), m[0]); }, { passive: false });
   new ResizeObserver(() => { if (app.view === 'X') render(); }).observe(host);
-  const file = kind => pictureOf(app, 'crossings', [{ title: 'Crossings from above', host: plan }, ...(chart.querySelector('svg') ? [{ title: 'Conductor along the route', host: chart }] : [])], kind); return { render, file };
+
+  /* Both as a file, one under the other, metre over metre. */
+  function file(kind) {
+    const all = []; if (V) { const c = svg.cloneNode(true); if (view) c.insertAdjacentHTML('afterbegin', `<image width="${W}" height="${H}" href="${view.take(q, p, shade, 3)}"/>`); all.push({ title: title.textContent, host: h('div', null, c) }); if (view) view.draw(q, p, shade); if (chart.querySelector('svg')) all.push({ title: 'Conductor along the route', host: chart }); }
+    return all.length ? pictureOf(app, 'crossings', all, kind) : Promise.reject(new Error('nothing crosses this route'));
+  }
+  return { render, file, zoom, fit, set: o => change({ ...V, ...o }), get view() { return V && { ...V }; }, get on() { return app.d && !bad() && !none(); }, get solid() { return !!view; }, get ready() { return coming; },
+    /* Where a point of the route falls on the screen: z along it, x across it from the middle, d deep. */
+    at(z, x = 0, d = 0) { const r = box.getBoundingClientRect(), a = p.at(z, x, d); return [r.left + a[0], r.top + a[1]]; } };
 }

@@ -4,11 +4,10 @@
 import { draw, PAPER } from '../stage.js';
 import { radial, layerName } from '../section.js';
 import { ticks } from '../field.js';
-import { SERIES } from '../charts.js';
+import { SERIES, niceStep, within, curve } from '../charts.js';
 import { faces, picture } from '../project.js';
-import { formation } from '../engine/build.js';
+import { sceneOf, home, project, marks, flat, flatly } from '../crossing-scene.js';
 import { withStand } from '../stand.js';
-import { layers } from '../engine/cable.js';
 import { esc } from '../dom.js';
 
 const S = v => +v.toFixed(2), INK = '#1F2A3D', SOFT = '#5B6880', GRID = '#E4E8EF', AXIS = '#A9B2C1', FONT = `font-family="'DM Sans', sans-serif"`;
@@ -91,19 +90,19 @@ export function sectionPic(R, c, L) {
 function gap(L, k, cx, cy) { const n = L.cores.length, a = Math.PI / 2 - Math.PI / n, r = L.Rf * 0.86; return [cx + r * Math.cos(a) * k, cy - r * Math.sin(a) * k]; }
 
 /* ---- Charts ---- */
-const niceStep = (span, n) => { const r = span / Math.max(1, n), p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
-/* o: { series: [{ name, x[], y[], dash }], x, y (what the axes are), h, marks: [{ y | x, name }], zero, span, sx } */
+/* o: { series: [{ name, x[], y[], dash }], x, y (what the axes are), h, marks: [{ y | x, name }], zero, span, sx,
+   dom: [from, to], the part of x to show, pad: its left and right margin, px } */
 export function chart(R, o) {
-  const H = o.h || 260, L = 52, Rt = 14, T = 24, all = o.series, key = all.length > 1, cols = key ? Math.min(4, Math.max(1, Math.floor((W - L) / (30 + 6.6 * Math.max(...all.map(s => s.name.length)))))) : 1, rows = key ? Math.ceil(all.length / cols) : 0, B = 42, out = [];
-  let x0 = Infinity, x1 = -Infinity, y0 = o.zero ? 0 : Infinity, y1 = -Infinity; for (const s of all) s.y.forEach((y, i) => { if (!Number.isFinite(y)) return; x0 = Math.min(x0, s.x[i]); x1 = Math.max(x1, s.x[i]); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
-  for (const m of o.marks || []) if (m.y !== undefined) { y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); } if (o.span && y1 - y0 < o.span) y0 = y1 - o.span; if (!(y1 > y0)) y1 = y0 + 1;
+  const H = o.h || 260, [L, Rt] = o.pad || [52, 14], T = 24, all = o.dom ? o.series.map(s => within(s, ...o.dom)) : o.series, key = all.length > 1, cols = key ? Math.min(4, Math.max(1, Math.floor((W - L) / (30 + 6.6 * Math.max(...all.map(s => s.name.length)))))) : 1, rows = key ? Math.ceil(all.length / cols) : 0, B = 42, out = [];
+  let x0 = Infinity, x1 = -Infinity, y0 = o.zero ? 0 : Infinity, y1 = -Infinity; for (const s of o.series) s.y.forEach((y, i) => { if (!Number.isFinite(y)) return; x0 = Math.min(x0, s.x[i]); x1 = Math.max(x1, s.x[i]); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  for (const m of o.marks || []) if (m.y !== undefined) { y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); } if (o.span && y1 - y0 < o.span) y0 = y1 - o.span; if (!(y1 > y0)) y1 = y0 + 1; if (o.dom) [x0, x1] = o.dom;
   const sy = niceStep(y1 - y0, Math.max(3, Math.floor((H - T - B) / 42))), sx = o.sx || niceStep(x1 - x0, 8); y0 = Math.floor(y0 / sy + 1e-6) * sy; y1 = Math.ceil(y1 / sy - 1e-6) * sy;
   const X = v => L + (v - x0) / (x1 - x0 || 1) * (W - L - Rt), Y = v => H - B - (v - y0) / (y1 - y0) * (H - T - B);
   for (let v = y0; v <= y1 + sy * 1e-6; v += sy) out.push(`<path d="M${L} ${S(Y(v))}H${W - Rt}" stroke="${GRID}" stroke-width="1" fill="none"/>`, txt(L - 7, Y(v) + 4, tidy(v), 'text-anchor="end"'));
   for (let v = Math.ceil(x0 / sx - 1e-6) * sx; v <= x1 + sx * 1e-6; v += sx) out.push(`<path d="M${S(X(v))} ${H - B}v4" stroke="${AXIS}" stroke-width="1" fill="none"/>`, txt(X(v), H - B + 17, tidy(v), 'text-anchor="middle"'));
   out.push(`<path d="M${L} ${H - B}H${W - Rt}" stroke="${AXIS}" stroke-width="1" fill="none"/>`, txt(4, 11, o.y), txt(W - Rt, H - 6, o.x, 'text-anchor="end"'));
   const marks = []; for (const m of o.marks || []) { if (m.y !== undefined) { const near = all.some(s => s.x.some((x, i) => X(x) > W - Rt - m.name.length * 6.6 - 6 && Y(s.y[i]) - Y(m.y) < 3 && Y(s.y[i]) - Y(m.y) > -17)); marks.push(`<path d="M${L} ${S(Y(m.y))}H${W - Rt}" stroke="#C8463B" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>`, `<text x="${near ? L + 6 : W - Rt}" y="${S(Y(m.y) - 5)}" font-size="11.5" fill="#B03A30" ${near ? '' : 'text-anchor="end"'}>${esc(m.name)}</text>`); } else if (m.x >= x0 && m.x <= x1) marks.push(`<path d="M${S(X(m.x))} ${T}V${H - B}" stroke="${SOFT}" stroke-width="1" stroke-dasharray="3 3" fill="none"/>`, m.name ? txt(X(m.x) + 5, T + 9, m.name) : ''); }
-  const line = all.map((s, j) => { let d = '', pen = false; s.x.forEach((x, i) => { if (!Number.isFinite(s.y[i])) { pen = false; return; } d += (pen ? 'L' : 'M') + S(X(x)) + ' ' + S(Y(s.y[i])); pen = true; }); return `<path d="${d}" fill="none" stroke="${SERIES.day[j % 8]}" stroke-width="2" stroke-linejoin="round"${s.dash ? ' stroke-dasharray="6 4"' : ''}/>`; });
+  const line = all.map((s, j) => { let d = '', pen = false; if (o.dom) d = curve(s.x.map(X), s.y.map(Y)); else s.x.forEach((x, i) => { if (!Number.isFinite(s.y[i])) { pen = false; return; } d += (pen ? 'L' : 'M') + S(X(x)) + ' ' + S(Y(s.y[i])); pen = true; }); return `<path d="${d}" fill="none" stroke="${SERIES.day[j % 8]}" stroke-width="2" stroke-linejoin="round"${s.dash ? ' stroke-dasharray="6 4"' : ''}/>`; });
   const wide = (W - L) / cols, foot = key ? all.map((s, j) => { const x = L + (j % cols) * wide, y = H + 12 + 18 * Math.floor(j / cols); return `<path d="M${S(x)} ${y}h18" stroke="${SERIES.day[j % 8]}" stroke-width="3" fill="none"/><text x="${S(x + 25)}" y="${y + 4}" font-size="11.5" fill="${INK}">${esc(s.name)}</text>`; }) : [], h = H + (key ? 18 * rows + 6 : 0);
   return R.vector(sheet(W, h, `<rect width="${W}" height="${h}" fill="#fff"/>` + out.join('') + marks.join('') + line.join('') + foot.join('')));
 }
@@ -118,15 +117,15 @@ export function lossPic(R, rows) {
   return R.vector(sheet(W, H, `<rect width="${W}" height="${H}" fill="#fff"/>` + out.join('')));
 }
 
-/* ---- The route from above, and what crosses it ---- */
-export function planPic(R, d, P) {
-  const X0 = d.crossings.filter(x => x.on), H = 260, far = Math.max(...X0.map(x => Math.abs(x.z))), xs = P.map(k => k.x), x0 = (Math.min(...xs) + Math.max(...xs)) / 2, wide = Math.max(...xs) - Math.min(...xs), s = Math.min(W / Math.max(6, 2 * (far + 3)), H / Math.max(1.6, wide * 1.8)), X = z => W / 2 + z * s, Y = x => H / 2 + (x - x0) * s, below = [], above = [], tags = [], deep = P.reduce((a, k) => a + k.d, 0) / P.length, sea = d.scene.type === 'subsea';
-  const lines = x => { if (x.kind === 'circuit') { const cab = d.cables.find(c => c.id === x.cable); if (!cab) return []; const De = layers(cab).De; return formation({ form: x.form, s: x.s0, x: 0, d: x.d, np: 1, gs: 0, poles: 2, order: 'ABC' }, cab, De).map(p => [p.x, De / 1000]); } const n = Math.max(1, x.n), w = x.kind === 'pipe' ? (x.dia + 2 * x.ins) / 1000 : 0.1; return Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * x.s, w]); };
-  X0.forEach((x, i) => {
-    const a = x.ang * Math.PI / 180, ux = Math.cos(a), uy = -Math.sin(a), cx = X(x.z), cy = Y(x0), M = W + H, col = x.kind === 'circuit' ? '#a0541e' : '#c8463b', g = lines(x).map(([o, w]) => `<path d="M${S(cx + uy * o * s - ux * M)} ${S(cy - ux * o * s - uy * M)}L${S(cx + uy * o * s + ux * M)} ${S(cy - ux * o * s + uy * M)}" stroke="${col}" stroke-width="${S(Math.max(2.5, w * s))}" fill="none"/>`).join('');
-    (x.d > deep ? below : above).push(g); const t = `${x.name}, ${tidy(x.d)} m deep, ${x.ang}°`, tw = t.length * 6.3 + 14, side = cx + tw + 30 < W, ty = 16 + 22 * (i % 4), px = cx + (cy - ty) / Math.tan(a) * 1, tx = Math.max(6, Math.min(W - tw - 6, side ? px + 14 : px - tw - 14)); tags.push(`<rect x="${S(tx)}" y="${S(ty - 9)}" width="${S(tw)}" height="19" rx="5" fill="#fff" fill-opacity=".92"/><text x="${S(tx + 7)}" y="${S(ty + 5)}" font-size="11.5" fill="${INK}">${esc(t)}</text>`);
-  });
-  const cab = P.map(k => `<path d="M0 ${S(Y(k.x))}H${W}" stroke="#3b4452" stroke-width="${S(Math.max(2.5, k.De * s))}" fill="none"/>`).join(''), st = niceStep(W / s, 8), grid = []; for (let z = Math.ceil((22 - W / 2) / s / st) * st; X(z) < W - 24; z += st) grid.push(`<path d="M${S(X(z))} ${H}v5" stroke="${AXIS}" stroke-width="1" fill="none"/>`, txt(X(z), H + 18, tidy(z), 'text-anchor="middle"'));
-  // (the picture is cut to its frame by the page's own white, since the lines run past it)
-  return R.vector(sheet(W, H + 36, `<defs><clipPath id="cut"><rect width="${W}" height="${H}"/></clipPath></defs><rect width="${W}" height="${H + 36}" fill="#fff"/><g clip-path="url(#cut)"><rect width="${W}" height="${H}" fill="${sea ? '#cdd9e2' : '#e6dfd2'}"/>${below.join('')}${cab}${above.join('')}${tags.join('')}</g>${grid.join('')}${txt(W - 2, H + 33, 'Along the route, m', 'text-anchor="end"')}`));
+/* ---- The route and what crosses it, in 3D ---- */
+/* The Crossing view's own picture (crossing-scene.js, crossing3d.js), from where it opens, and the stretch of the
+   route in it, which the graph of the temperatures is drawn over: dom and pad are that chart's. cols: the colour of
+   each cable on that graph. far: how far along the route the temperatures are known. pick: the crossing to show
+   when they lie too far apart for one picture. */
+export async function routePic(R, d, P, cols, far, pick) {
+  const H = 290, pad = 56, q = sceneOf(kept(d, P), P, far), v = home(q, W, H, pick, { pad }); let solid = null;
+  try { const m = await Promise.race([import('../crossing3d.js'), new Promise((_, no) => setTimeout(() => no(new Error('late')), 8000))]); solid = m.createScene3d(); } catch { /* no three.js or no WebGL: drawn flat, from above */ }
+  const p = project(q, solid ? v : flatly(v), W, H, pad), dom = [p.z0, p.z1], sx = niceStep(dom[1] - dom[0], 8), o = { cols, night: false, sel: null, step: sx, line: INK, pick: INK, dot: INK, paper: '#fff', grips: false, letter: 5.5, ink: (t, x, y, kind, anchor) => { const w = t.length * 5.5 + 10, x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w + 4 : x - 4; return (kind === 'n' ? `<rect x="${S(x0)}" y="${S(y - 13)}" width="${S(w)}" height="18" rx="4" fill="#fff" fill-opacity=".9"/>` : '') + txt(x, y, t, `${anchor ? `text-anchor="${anchor}"` : ''}`).replace(SOFT, kind ? INK : SOFT); } };
+  let under; if (solid) { try { under = `<image width="${W}" height="${H}" xlink:href="${solid.take(q, p, o, 2.4)}"/>`; } finally { solid.close(); } } else under = flat(q, p, o);
+  return { pic: R.vector(sheet(W, H, `<rect width="${W}" height="${H}" fill="#fff"/>` + under + marks(q, p, o))), solid: !!solid, dom, sx, pad: [pad, pad] };
 }

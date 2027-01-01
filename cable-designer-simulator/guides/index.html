@@ -408,16 +408,18 @@
 
     <section class="gd-sec card" id="crossing" aria-labelledby="crossing-h">
       <h2 id="crossing-h">Crossings</h2>
-      <p class="gd-sub">A cable that crosses another heat source is hot over a few metres only, and its conductor carries part of that heat away along the route. The Crossing view works in plan for that reason.</p>
+      <p class="gd-sub">A cable that crosses another heat source is hot over a few metres only, and its conductor carries part of that heat away along the route. The Crossing view sets the two over each other: the ground in 3D, and the conductor temperature along the same metres of the route.</p>
       <div class="gd-demo" data-demo="crossing" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">132 kV over a steam pipe</span></figure>
         <ol class="gd-steps">
-          <li><h3>Open the crossing</h3><p>The plan shows the route and what crosses it, at its angle. Under it, the conductor temperature along the route.</p></li>
+          <li><h3>Open the crossing</h3><p>The cables and the pipe lie in the ground to scale, each at its own depth. A cable has the colour of its line on the graph below.</p></li>
           <li><h3>Simulate</h3><p>The rating falls until the hottest point is back at the limit.</p></li>
+          <li><h3>Turn and zoom the view</h3><p>Drag the ground to turn it. The graph always shows the stretch of route in the picture, so zoom out to see how far the heat spreads.</p></li>
           <li><h3>Change the angle</h3><p>Turn the pipe by its handle. The closer it runs to parallel, the longer the hot stretch and the lower the rating.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
+        <li>The view turns 40° to either side and up to straight above, so the route runs from left to right as it does on the graph.</li>
         <li>Add as many as the route has: they are taken together, each at its own distance.</li>
         <li>A crossing warms cables that are fully under the ground or the seabed. The sea holds the seabed's surface at its own temperature, so a cable lying there keeps its rating.</li>
       </ul>

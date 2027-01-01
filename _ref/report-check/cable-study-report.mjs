@@ -54,6 +54,7 @@ export default {
     'a fault two designs': { preset: 'trefoil132', code: edit(d => { Object.assign(d.study, { kind: 'sc', tsc: 0.5 }); const c = JSON.parse(JSON.stringify(d.cables[0])); c.id = 'k9'; c.name = 'The older cable'; c.con.area = 500; c.con.d = 26.5; c.con.mat = 'al'; c.tpl = null; d.cables.push(c); d.circuits[1].cable = 'k9'; }) },
     'limits on the jacket and the field and one circuit off': { preset: 'trefoil132', code: edit(d => { d.cables[0].lim.s = 50; d.cables[0].lim.E = 5; d.circuits[1].on = false; d.name = ''; }) },
     'layers and wind over the ground and two crossings': { preset: 'crossing', code: edit(d => { d.scene.layers = [{ d: 0.6, rho: 1.5 }]; d.scene.surf = 'conv'; d.crossings.push({ ...d.crossings[0], id: 'x9', name: 'Heating mains', kind: 'heat', W: 40, z: 9, d: 0.5, n: 2, s: 0.4, ang: 90 }); d.circuits[0].load = { mode: 'cur', I: 900, S: 0 }; }) },
+    'two crossings far apart': { preset: 'crossing', code: edit(d => { d.crossings.push({ ...d.crossings[0], id: 'x9', name: 'Return main', T: 95, z: 300, ang: 90 }); }) },
     'one pole alone': { preset: 'hvdc320', code: edit(d => { d.circuits[0].poles = 1; d.scene.water = 0; d.study.kind = 'cur'; d.circuits[0].load = { mode: 'cur', I: 1500, S: 0 }; }) },
     'wind and sun and an earth conductor': { preset: 'ladder33', code: edit(d => { d.scene.wind = 1.5; d.scene.solar = 700; d.circuits[1].bond = 'both'; d.parts.push({ id: 'p9', type: 'ecc', name: 'Earth wire', x: 0.6, d: 0, mat: 'cu', area: 120, bond: 'bonded' }); }) },
     'an overload already over the limit': { preset: 'flat132', code: edit(d => { d.circuits[0].load = { mode: 'cur', I: 1400, S: 0 }; Object.assign(d.study, { kind: 'emer', find: 'cur', hours: 2, lf0: 1 }); }) },
@@ -87,7 +88,7 @@ export default {
     const seen = {}, own = n => (seen[n] = (seen[n] || 0) + 1) > 1 ? n + ' (' + seen[n] + ')' : n;
     return { kind: o.kind, designs: new Set(o.rep.cables.map(k => d.circuits[k.ci].cable)).size, on: on.map(q => { const cab = d.cables.find(k => k.id === q.c.cable), I0 = q.r.stuck ? 0 : q.r.I, I = (o.day ? o.day.I[q.i] : q.r.I), f = o.cross ? o.cross.f[q.i] : 1; return { name: own(q.c.name.trim().replace(/[^\s/-]{29,}/g, w => w.slice(0, 27) + '…') || 'Circuit ' + (q.i + 1)), find: q.find, stuck: !!q.r.stuck, I0, I, Ix: I * (f < 0.9995 ? f : 1), f, Tc: T(q.i), lim: o.rep.cables.find(k => k.ci === q.i).lim.c, std: o.std && o.std.ok ? o.std.circuits[q.i].I : null, dc: cab.sys === 'dc', U: cab.U, cores: cab.cores, poles: q.c.poles, day: o.day ? Math.max(...o.day.T.filter(z => z.ci === q.i).flatMap(z => [...z.T])) : null, M: o.day ? o.day.M[q.i] : null }; }),
       heat: o.rep.cables.filter(k => k.on).reduce((a, k) => a + k.W, 0), emer: o.emer && { find: o.emer.find, over: o.emer.over, hours: o.emer.hours }, study: d.study,
-      sc: o.sc && [...new Map(o.rep.cables.map((k, i) => [d.circuits[k.ci].cable, [o.sc[i], d.cables.find(c => c.id === d.circuits[k.ci].cable)]])).values()].map(([q, c]) => ({ I: q.con.I, mat: c.con.mat, area: c.con.area, ins: c.ins.mat, T0: q.con.T0, T1: q.con.T1 })), model: ToolReport.last.model };
+      sc: o.sc && [...new Map(o.rep.cables.map((k, i) => [d.circuits[k.ci].cable, [o.sc[i], d.cables.find(c => c.id === d.circuits[k.ci].cable)]])).values()].map(([q, c]) => ({ I: q.con.I, mat: c.con.mat, area: c.con.area, ins: c.ins.mat, T0: q.con.T0, T1: q.con.T1 })), hot: o.cross && (q => q.z[q.T.indexOf(Math.max(...q.T))])(o.cross.cables.reduce((a, b) => b.peak > a.peak ? b : a)), model: ToolReport.last.model };
   },
   facts: t => {
     const F = t.on.filter(c => c.find && !c.stuck), G = t.on.filter(c => !c.find), out = [], table = k => t.model.sections.flatMap(s => s.blocks).filter(b => b.t === 'table' && b.text.startsWith(k)).flatMap(b => b.rows).map(r => r.map(v => String(v).replace(/\s/g, ' '))), same = (a, b) => a === b ? /./ : 'the table to say ' + b + ', not ' + a;
@@ -104,6 +105,12 @@ export default {
     if (t.emer) out.push([1, 'the overload', Math.round(100 * t.emer.over) + '%'], t.emer.hours === null ? [1, 'that it has no end', 'without end'] : t.emer.find === 'time' && t.emer.hours > 1.05 && t.emer.hours < 48 ? [1, 'how long it lasts', t.emer.hours.toFixed(1).replace(/\.0$/, '') + ' hours'] : [1, 'its limit', 'emergency limit']);
     if (t.sc) for (const q of t.sc) if (q.ins === 'xlpe') { const kA = fault(q.mat, q.area, q.T0, q.T1, t.study.tsc).toFixed(1), what = 'the short circuit of ' + q.area + ' mm²'; out.push([5, what, t.sc.length < 5 ? kA + ' kA' : table('Short-circuit').some(r => r[r.length - 1] === kA) ? /./ : 'a row with ' + kA]); }
     if (t.kind === 'day') for (const c of F) out.push([5, 'the rating factor of ' + c.name, same(rows[t.on.indexOf(c)][3], c.M.toFixed(3))]);
+    // The crossing drawn over its graph: each metre in the same column of both, and the hottest place among them
+    if (t.hot !== null && t.hot !== undefined) {
+      const fig = k => (t.model.sections.flatMap(s => s.blocks).find(b => b.t === 'fig' && k.test(b.text)) || { pic: {} }).pic.svg || '', at = (svg, re) => [...svg.matchAll(re)].map(m => [parseFloat(m[2].replace('−', '-').replace(/,/g, '')), +m[1]]);
+      const a = at(fig(/^The route/), /<text x="([\d.]+)"[^>]*text-anchor="middle"[^>]*>(−?[\d.,]+) m<\/text>/g), b = new Map(at(fig(/^Conductor temperature along/), /<text x="([\d.]+)"[^>]*text-anchor="middle"[^>]*>(−?[\d.,]+)<\/text>/g)), k = a.length > 1 ? (a[1][1] - a[0][1]) / (a[1][0] - a[0][0]) : 0, x = k ? a[0][1] + (t.hot - a[0][0]) * k : -1;
+      out.push([5, 'the route and its graph, metre under metre', a.length > 2 && a.every(([z, c]) => Math.abs(b.get(z) - c) < 1) ? /./ : 'the same columns, not ' + JSON.stringify([a, [...b]])], [5, 'the crossing where it is hottest', x > 50 && x < 650 && k > 12 ? /./ : 'it drawn, at ' + t.hot.toFixed(1) + ' m, large enough to see']);
+    }
     return out;
   },
 };

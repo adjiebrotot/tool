@@ -594,14 +594,15 @@
     function crossR(){
       d.h('Crossings');
       var X = f.cross.on, q = f.cross.cables, one = X.length === 1;
-      d.p('{fig:plan} shows the route from above, with ' + (one ? 'what crosses it.' : 'the ' + R.count(X.length) + ' crossings.'));
-      d.fig('plan', P.plan, 'The route from above');
-      d.p('{fig:route} follows the temperature of the ' + (q.length > 1 ? 'conductors' : 'conductor') + ' along it.');
+      var D = f.stretch, m = Math.round(D.to - D.from) + ' m of the route';
+      d.p('{fig:plan} shows ' + m + (D.solid ? ' in 3D, ' : ' from above, ') + (D.at ? 'around ' + names([{ name: D.at }]) + ': nowhere along the route is a conductor warmer.' : one ? 'with what crosses it.' : 'with the ' + R.count(X.length) + ' crossings.'));
+      d.fig('plan', P.plan, D.solid ? 'The route and what crosses it' : 'The route from above');
+      d.p('{fig:route} follows the temperature of the ' + (q.length > 1 ? 'conductors' : 'conductor') + ' along the same stretch.');
       d.fig('route', P.route, 'Conductor temperature along the route' + (f.crossDrawn < q.length ? ', the ' + R.count(f.crossDrawn) + ' warmest cables' : ''));
-      var top = q.slice().sort(function(a, b){ return b.peak - a.peak; })[0], up = top.peak - top.far, half = null;
+      var top = q.slice().sort(function(a, b){ return b.peak - a.peak; })[0], up = top.peak - top.far, half = null, end = Math.min.apply(null, [D.from, D.to].map(function(z){ return top.T[R.argmax(top.z.map(function(q){ return -Math.abs(q - z); }))]; })), past = t(end) !== t(top.far) ? ', beyond the stretch shown,' : '';
       if(one && up > 0.5){ var at = R.argmax(top.T), i = at; while(i < top.T.length - 1 && top.T[i] > top.far + up / 2) i++; if(i < top.T.length - 1) half = Math.abs(top.z[i] - top.z[at]); }
       read([
-        up <= 0.15 ? (one ? Of(X, 'crossing') + ' warms' : 'The crossings warm') + ' no conductor by as much as 0.2 °C.' : T(conOf(K[top.i])) + ' is at ' + t(top.far) + ' far from the crossing' + (one ? '' : 's') + ' and at ' + t(top.peak) + ' at its warmest.' + (half ? ' Half of that rise is gone ' + fx(half, 1) + ' m away.' : ''),
+        up <= 0.15 ? (one ? Of(X, 'crossing') + ' warms' : 'The crossings warm') + ' no conductor by as much as 0.2 °C.' : T(conOf(K[top.i])) + ' is at ' + t(top.far) + ' far from the crossing' + (one ? '' : 's') + past + ' and at ' + t(top.peak) + ' at its warmest.' + (half ? ' Half of that rise is gone ' + fx(half, 1) + ' m away.' : ''),
       ].concat(hurt.map(function(c){ return c.cross < 0.0005 ? 'At ' + (one ? 'the' : 'a') + ' crossing ' + it(c) + ' is over its limit before it carries any current.' : 'To keep its conductors at their limit there, ' + it(c) + ' has to come down from ' + A(c.I) + ' to ' + A(c.Ix) + ', ' + pc(1 - c.cross) + ' less.'; }),
         find.filter(function(c){ return c.cross === 1; }).length && hurt.length ? Of(find.filter(function(c){ return c.cross === 1; })) + ' ' + (find.filter(function(c){ return c.cross === 1; }).length > 1 ? 'keep their' : 'keeps its') + ' ampacity.' : '',
         given.map(function(c){ var z = q.filter(function(k){ return k.ci === c.ci; }).sort(function(a, b){ return b.peak - a.peak; })[0]; return z ? 'At the ' + A(c.I) + ' given for ' + it(c) + ', its hottest conductor reaches ' + t(z.peak) + ' there, ' + (z.peak > z.lim + 0.05 ? dT(z.peak - z.lim) + ' over its limit.' : dT(z.lim - z.peak) + ' below its limit.') : ''; }),

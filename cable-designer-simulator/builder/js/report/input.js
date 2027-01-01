@@ -1,7 +1,7 @@
 /* What the Cable Study Report is written from: the facts of the run on screen in plain numbers, and its
    pictures. Loaded on the click (app.js); the words are in ../../report.js. */
 
-import { layoutPic, fieldPic, camera, isoPic, sectionPic, chart, lossPic, planPic, boundsOf, viewOf, layerList, W } from './drawn.js';
+import { layoutPic, fieldPic, camera, isoPic, sectionPic, chart, lossPic, routePic, boundsOf, viewOf, layerList, W } from './drawn.js';
 import { ducts, laid, phaseName, cableName, eccD } from '../engine/build.js';
 import { layerR20, u0 } from '../engine/cable.js';
 import { CONDUCTOR, INSULATION, JACKET, r20, ksKp } from '../engine/materials.js';
@@ -10,6 +10,7 @@ import { iec } from '../engine/iec60287.js';
 import { PART_F, PART_NAME, CROSS_F, SCENE_F, MOUNT_NAME, SUP_MAT, partStd, supStd, get, flat } from '../schema.js';
 import { groundLine } from '../field.js';
 import { HOLES } from '../engine/support.js';
+import { SERIES } from '../charts.js';
 
 const tick = () => new Promise(r => setTimeout(r, 0));   // (between pictures, so the dialog's bar moves)
 const top = (a, f) => a.reduce((m, q, i) => f(q) > f(a[m]) ? i : m, 0), uniq = a => [...new Set(a)];
@@ -126,6 +127,10 @@ export async function cableStudy(app, input, at = () => {}) {
   const few = l => l.slice().sort((a, b) => Math.max(...b.T) - Math.max(...a.T)).slice(0, 8), last = (T, x) => x.map((_, j) => T[j]);
   if (f.day) { const x = Array.from({ length: f.day.NT + 1 }, (_, i) => i * 24 / f.day.NT), one = few(f.day.T.filter((z, i) => f.day.T.findIndex(y => y.i === z.i) === i && f.cables[z.i].on)), lims = uniq(one.map(z => z.lim)); f.dayDrawn = one.length; pics.day = chart(R, { x: 'Hour of the day', y: 'Conductor temperature, °C', sx: 3, span: 10, series: one.map(z => ({ name: long(z.i), x, y: x.map((_, j) => z.T[j % f.day.NT]) })), marks: lims.map(v => ({ y: v, name: 'Limit' })) }); const L = f.on.filter(c => !c.stuck).slice(0, 8); if (L.length) pics.load = chart(R, { x: 'Hour of the day', y: 'Load, A', sx: 3, h: 210, zero: true, series: L.map(c => ({ name: c.name.slice(0, 40), x, y: x.map((_, j) => c.peak[j % f.day.NT] * c.I) })) }); }
   if (f.emer && f.emer.one.length) { const q = f.emer, end = q.hours ? q.hours * (q.find === 'time' ? 1.6 : 1) : q.t[q.t.length - 1] / 3600, days = end > 72, u = days ? 24 : 1, x = q.t.map(t => t / 3600 / u), cut = Math.max(2, x.findIndex(v => v * u >= end * 0.9999) + 1 || x.length), one = few(q.one.filter(z => f.cables[z.i].on)); f.emerDrawn = one.length; pics.emer = chart(R, { x: days ? 'Days of overload' : 'Hours of overload', y: 'Conductor temperature, °C', span: 10, series: one.map(z => ({ name: long(z.i), x: x.slice(0, cut), y: last(z.T, x.slice(0, cut)) })), marks: [...uniq(one.map(z => z.lim)).map(v => ({ y: v, name: 'Emergency limit' })), ...(q.find === 'time' && q.hours ? [{ x: q.hours / u, name: '' }] : [])] }); }
-  if (f.cross) { pics.plan = planPic(R, d, P); const one = f.cross.cables.slice().sort((a, b) => b.peak - a.peak).slice(0, 8); f.crossDrawn = one.length; if (one.length) pics.route = chart(R, { x: 'Along the route, m', y: 'Conductor temperature, °C', span: 5, series: one.map(q => ({ name: long(q.i), x: q.z, y: q.T })), marks: [...uniq(one.map(q => q.lim)).map(v => ({ y: v, name: 'Limit' })), ...f.cross.on.map(x => ({ x: x.z, name: '' }))] }); }
+  if (f.cross) {
+    // the picture and the graph under it show the same stretch of the route, metre over metre
+    const one = f.cross.cables.slice().sort((a, b) => b.peak - a.peak).slice(0, 8), hot = one.length ? one[0].z[one[0].T.indexOf(Math.max(...one[0].T))] : 0, at = d.crossings.filter(x => x.on).sort((a, b) => Math.abs(a.z - hot) - Math.abs(b.z - hot))[0], z = await routePic(R, d, P, new Map(one.map((q, j) => [q.i, SERIES.day[j]])), one.length ? o.cross.len : 0, at && at.id); pics.plan = z.pic; f.crossDrawn = one.length; f.stretch = { solid: z.solid, from: z.dom[0], to: z.dom[1], at: at && f.cross.on.some(x => x.z < z.dom[0] || x.z > z.dom[1]) ? at.name : '' };
+    if (one.length) pics.route = chart(R, { dom: z.dom, sx: z.sx, pad: z.pad, x: 'Along the route, m', y: 'Conductor temperature, °C', span: 5, series: one.map(q => ({ name: long(q.i), x: q.z, y: q.T })), marks: [...uniq(one.map(q => q.lim)).map(v => ({ y: v, name: 'Limit' })), ...f.cross.on.map(x => ({ x: x.z, name: '' }))] });
+  }
   await next(); input.f = f; input.pics = pics;
 }
