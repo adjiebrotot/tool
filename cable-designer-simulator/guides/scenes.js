@@ -94,6 +94,31 @@ export const SCENES = [
     },
   },
   {
+    // An Optimised cable: its load, where it comes from, a limit, and the proof.
+    name: 'optimised',
+    async run(S) {
+      const c = S.win.CDS, close = S.doc.getElementById('cdsStart'), D = '#cdsCableDlg'; if (!close.hidden) S.doc.getElementById('cdsStartClose').click();
+      c.load({ mesh: c.d.mesh }, 'Blank'); await S.wait(300);
+      const picked = (t) => S.until((w) => (w.CDS.pickOf(w.CDS.d.cables[0].id) || {}).state === t && !w.CDS.run, 40000, 'the pick');
+      S.begin(); S.mark('Lay it and give it a load');
+      await S.drag('#cdsPalList [data-pal-key="optimised"]', at(S, 0, 1), { after: 900 });
+      await S.focus('#tab-props', { pad: 10 });
+      await S.reveal(field('load.I'), .5, 500); await S.fill(field('load.I'), '900', { after: 500 }); await S.focus(); await picked('est');
+      await S.moveTo('#cdsOpt', { ms: 700 }); await S.wait(1900);
+      S.mark('Say where it comes from');
+      await S.reveal('#tab-props [data-opt-act="open"]', .4, 500); await S.click('#tab-props [data-opt-act="open"]', { after: 1000 });
+      await S.focus(D, { pad: 6 }); await S.moveTo(`${D} [data-opt-layer="ms"]`, { ms: 800 }); await S.wait(2200);
+      S.mark('Set what it must meet');
+      await S.click(`${D} [data-opt-tab="must"]`, { after: 900 });
+      await S.click(() => S.doc.querySelector(`${D} [data-opt-limit="conductor"]`).closest('.toggle-switch'), { after: 900 });
+      await S.click(() => S.doc.querySelector(`${D} [data-opt-limit="screen"]`).closest('.toggle-switch'), { after: 2200 });
+      await S.click(`${D} .cds-dlg-close`, { after: 300 }); await S.focus(); await picked('est'); await S.wait(500);
+      S.mark('Prove it');
+      await run(S); await picked('proved'); await S.wait(500);
+      await S.focus('#cdsSide', { pad: 8 }); await S.moveTo('#tab-res .cds-opt-card', { ms: 700 }); await S.wait(3200); await S.focus();
+    },
+  },
+  {
     // Backfill round the circuit, a steam pipe under it, a probe between them.
     name: 'parts',
     async run(S) {

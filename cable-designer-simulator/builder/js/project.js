@@ -2,6 +2,7 @@
 
 import { ticks } from './field.js';
 import { MOUNT_NAME, SUP_MAT } from './schema.js';
+import * as W from './picks.js';
 
 export const slug = t => (t || 'cable-layout').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'cable-layout';
 export function download(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
@@ -10,6 +11,11 @@ export const designIn = o => o && typeof o === 'object' ? o.design && typeof o.d
 export const saveJSON = d => download(new Blob([JSON.stringify(fileOf(d), null, 1)], { type: 'application/json' }), slug(d.name) + '.json');
 
 const cell = v => v === null || v === undefined ? '' : typeof v === 'number' ? (Number.isFinite(v) ? String(+v.toPrecision(7)) : '') : /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v, csv = rows => new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+/* The cables an Optimised cable was chosen from, in the order of its goal */
+function ranked(d, p, s) {
+  const real = T => T > 250 ? 'Over 250' : T, /* no insulation lasts there, and far past it the sum means nothing */ of = n => p.loads.length > 1 ? ', ' + n : ''; return [['Rank', 'Cable', 'Maker', 'Diameter (mm)', 'Weight (kg/m)', `Cost per metre (${p.currency})`, ...p.loads.flatMap(l => [`Carries${of(l.name)} (A)`, `Conductor${of(l.name)} (°C)`]), 'Solved in full', 'State', 'Reason'],
+    ...p.rows.map((r, i) => [i + 1, r.name, W.makerOf(s, r), r.De, r.kg, r.cost, ...p.loads.flatMap((_, j) => [r.I?.[j], real(W.tempOf(d, p, r, j))]), r.solved ? 'Yes' : 'No', r.state === 'bad' ? 'Left out' : W.stateOf(p, r), W.reasonOf(d, p, r, s)])];
+}
 export function resultsCSV(d, o) {
   const R = [['Circuit', 'Current (A)', 'Power (MVA or MW)', 'Hottest conductor (°C)', 'Loss (W/m)', 'IEC 60287 current (A)', 'Factor at crossings']]; o.rep.circuits.forEach((c, i) => { if (c) R.push([c.name, c.on ? (o.day ? o.day.I[i] : c.I) : 0, c.S, c.Tc, c.W, o.std?.ok ? o.std.circuits[i].I : null, o.cross ? o.cross.f[i] : null]); });
   R.push([], ['Cable', 'x (m)', 'Depth (m)', 'Current (A)', 'Conductor (°C)', 'Sheath (°C)', 'Jacket (°C)', 'Conductor loss (W/m)', 'Dielectric loss (W/m)', 'Sheath loss (W/m)', 'Armour loss (W/m)', 'AC resistance (ohm/m)', 'Sheath voltage (V/km)', 'Peak electric field (kV/mm)', 'IEC 60287 conductor (°C)']);
@@ -17,7 +23,8 @@ export function resultsCSV(d, o) {
   if (o.support?.parts.length) { R.push([], ['Support', 'Loss (W/m)', 'Hottest place (°C)']); for (const p of o.support.parts) R.push([MOUNT_NAME[o.support.mount] + ': ' + p.name, p.Wm, p.T]); }
   if (o.sup) { R.push([], ['Support', 'Material', ...o.rep.circuits.flatMap(c => c ? [c.name + ' (A)', c.name + ' (°C)'] : []), 'Loss in the support (W/m)']); for (const q of o.sup) R.push([MOUNT_NAME[q.mount], q.mat ? SUP_MAT[q.mat] : null, ...o.rep.circuits.flatMap((c, i) => c ? [q.I?.[i], q.Tc?.[i]] : []), q.W]); }
   if (o.day) { R.push([], ['Hour', ...o.day.T.map(t => o.rep.cables[t.i].name + ' (°C)')]); for (let t = 0; t < o.day.NT; t += o.day.NT / 24) R.push([t * 24 / o.day.NT, ...o.day.T.map(q => q.T[t])]); } if (o.emer) { R.push([], ['Hours of overload', ...o.emer.T.map(t => o.rep.cables[t.i].name + ' (°C)')]); o.emer.t.forEach((t, j) => R.push([t / 3600, ...o.emer.T.map(q => q.T[j])])); }
-  if (o.cross) { R.push([], ['Along the route (m)', ...o.cross.cables.map(q => q.name + ' (°C)')]); (o.cross.cables[0]?.z || []).forEach((z, j) => R.push([z, ...o.cross.cables.map(q => q.T[j])])); } download(csv(R), slug(d.name) + '-results.csv');
+  if (o.cross) { R.push([], ['Along the route (m)', ...o.cross.cables.map(q => q.name + ' (°C)')]); (o.cross.cables[0]?.z || []).forEach((z, j) => R.push([z, ...o.cross.cables.map(q => q.T[j])])); }
+  for (const p of o.opt || []) { const s = d.cables.find(c => c.id === p.id)?.opt; if (s) R.push([], [p.name], ...ranked(d, p, s)); } download(csv(R), slug(d.name) + '-results.csv');
 }
 export function fieldCSV(d, o) { const { X, n } = o.mesh, f = o.f, R = [['x (m)', 'Depth (m)', 'Temperature (°C)', 'Voltage (kV)', 'Vector potential, rms (Wb/m)']]; for (let i = 0; i < n; i++) R.push([X[2 * i], -X[2 * i + 1], Number.isNaN(f.T[i]) ? null : f.T[i], f.V ? f.V[i] : null, f.ar ? Math.hypot(f.ar[i], f.aj[i]) : f.ad ? f.ad[i] : null]); download(csv(R), slug(d.name) + '-field.csv'); }
 

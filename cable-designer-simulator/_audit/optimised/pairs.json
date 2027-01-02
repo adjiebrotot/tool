@@ -1,0 +1,9 @@
+{
+  "about": "Two Optimised cables in the 150 kV duct bank. Every pair of these thirteen cables was solved in full with the engine: the cheapest pair that keeps both within 90 °C. The prototype's own figures.",
+  "columns": ["metal", "size, mm²", "insulation, mm", "cost, US$/m"],
+  "cables": [["al", 630, 18.5, 53.4837], ["al", 800, 18, 58.929], ["al", 1000, 17, 64.1795], ["al", 1200, 17, 71.0128], ["al", 1400, 17, 77.6139], ["al", 1600, 17, 84.157], ["al", 2000, 17, 96.8368], ["cu", 400, 20.5, 164.8006], ["cu", 500, 19.5, 196.5206], ["cu", 630, 18.5, 237.9145], ["cu", 800, 18, 293.1269], ["cu", 1000, 17, 356.9269], ["cu", 1200, 17, 422.832]],
+  "cases": [
+    {"loads":[1000,500],"pick":["1600 Al","630 Al"],"cost":137.6407,"pairs":169,"pass":61,"next":141.7934,"T":[86.9,79.2]},
+    {"loads":[850,600],"pick":["1200 Al","800 Al"],"cost":129.9418,"pairs":169,"pass":97,"next":135.1923,"T":[85.2,81]}
+  ]
+}

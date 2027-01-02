@@ -28,6 +28,8 @@ export const COMPONENTS = [
     ['line', 'Probe line', 'A field along a line', P('<path d="M6 21 28 7" stroke-dasharray="4 3"/><circle cx="6" cy="21" r="2" fill="currentColor"/><circle cx="28" cy="7" r="2" fill="currentColor"/>'), { type: 'line', w: 2 }]]]
 ];
 
+/* The cable that the tool picks */
+const OPTIMISED = { name: 'Optimised cable', sub: 'From a list, or built to fit' }, RING = '<svg class="cds-opt-ring" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13" stroke-dasharray="3.4 3.4"/><path d="m10.5 16.5 4 4 7.5-8.5"/></svg>';
 /* What can hold the cables up in open air: [key, line under its name, picture] */
 const two = '<circle cx="13" cy="9" r="3"/><circle cx="21" cy="9" r="3"/>', HOLD = [
   ['free', 'Rails and rungs', P(two + '<path d="M5 6v9M29 6v9M5 13h24M8 15v11M26 15v11"/>')],
@@ -42,13 +44,14 @@ export function createPalette(app, list, parts, search) {
   let form = 'flat', ready = null; const designs = () => ready ||= clean({ cables: TEMPLATES.map(({ group, sub, ...c }) => c) }).cables;
   const FORMS = [['flat', 'Flat'], ['touch', 'Flat, touching'], ['vert', 'Vertical'], ['tre', 'Trefoil'], ['one', 'One cable']];
   function item(o) {
-    const b = h('button', { type: 'button', class: 'cds-pal-item', title: o.title || null, 'data-pal-key': o.key }, h('span', { html: o.pic, style: 'display:contents' }), h('span', { class: 'cds-pal-w' }, h('span', { class: 'cds-pal-n', text: o.name }), o.sub ? h('span', { class: 'cds-pal-s', text: o.sub }) : null)); dragOut(app, b, o); return b;
+    const b = h('button', { type: 'button', class: 'cds-pal-item', title: o.title || null, 'data-pal-key': o.key }, h('span', { html: o.pic, style: 'display:contents' }), h('span', { class: 'cds-pal-w' }, h('span', { class: 'cds-pal-n', text: o.name }), o.sub ? h('span', { class: 'cds-pal-s', text: o.sub }) : null, o.line ? h('span', { class: 'cds-pal-s cds-opt-line', text: o.line }) : null)); dragOut(app, b, o); return b;
   }
   const lay = c => ({ drop: at => app.addCircuit(c, form, at), put: () => app.circuitPut(c, form) });
   function render() {
     const q = search.value.trim().toLowerCase(), hit = (...t) => !q || q.split(/\s+/).every(w => t.join(' ').toLowerCase().includes(w)), out = [];
     out.push(h('button', { type: 'button', class: 'cds-pal-new', text: '+ New cable', onclick: () => app.newCable() }), h('div', { class: 'cds-pal-form' }, select({ label: 'Lay as', value: form, opts: FORMS, onChange: v => { form = v; }, tip: 'Three-core cables are always laid one at a time.' })));
-    const mine = app.d.cables.filter(c => hit(c.name, 'my')); if (mine.length) out.push(h('div', { class: 'cds-cat-t', text: 'In this design' }), ...mine.map(c => { const n = app.d.circuits.filter(z => z.cable === c.id).length + app.d.crossings.filter(z => z.cable === c.id && z.kind === 'circuit').length; return h('div', { class: 'cds-pal-row' }, item({ key: c.id, name: c.name, sub: (n ? n + (n > 1 ? ' circuits' : ' circuit') : 'Not laid') + ', ' + c.U + ' kV', pic: thumb(c, 32), ...lay(c.id) }), h('span', { class: 'cds-pal-acts' }, iconBtn('edit', 'Edit ' + c.name, () => app.editCable(c.id)), iconBtn('duplicate', 'Duplicate ' + c.name, () => app.copyCable(c.id)), n ? null : iconBtn('trash', 'Delete ' + c.name, () => app.dropCable(c.id)))); }));
+    const mine = app.d.cables.filter(c => hit(c.name, 'my')); if (mine.length) out.push(h('div', { class: 'cds-cat-t', text: 'In this design' }), ...mine.map(c => { const n = app.d.circuits.filter(z => z.cable === c.id).length + app.d.crossings.filter(z => z.cable === c.id && z.kind === 'circuit').length; return h('div', { class: 'cds-pal-row' }, item({ key: c.id, name: c.name, sub: (n ? n + (n > 1 ? ' circuits' : ' circuit') : 'Not laid') + ', ' + c.U + ' kV', line: app.pickLine(c.id), pic: thumb(c, 32), ...lay(c.id) }), h('span', { class: 'cds-pal-acts' }, iconBtn('edit', 'Edit ' + c.name, () => app.editCable(c.id)), iconBtn('duplicate', 'Duplicate ' + c.name, () => app.copyCable(c.id)), n ? null : iconBtn('trash', 'Delete ' + c.name, () => app.dropCable(c.id)))); }));
+    if (hit(...Object.values(OPTIMISED), 'optimized cheapest catalogue catalog custom')) out.push(h('div', { class: 'cds-cat-t', text: 'Optimised' }), item({ key: 'optimised', ...OPTIMISED, pic: RING, ...lay({ opt: true }) }));
     let group = ''; const D = designs(); TEMPLATES.forEach((t, i) => { if (!hit(t.name, t.sub, t.group)) return; if (t.group !== group) { group = t.group; out.push(h('div', { class: 'cds-cat-t', text: group })); } out.push(item({ key: t.tpl, name: t.name, sub: t.sub, pic: thumb(D[i], 32), ...lay({ tpl: t.tpl }) })); });
     if (q && out.length < 3) out.push(h('div', { class: 'cds-empty', text: 'No cable matches. Start one with New cable.' })); list.replaceChildren(...out); supports();
   }

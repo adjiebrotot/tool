@@ -1234,8 +1234,8 @@ export async function cdsReference() {
   const K = A.keys(), ready = A.cables(), num = v => String(v).replace(/e-0?(\d+)/, 'e-$1');
   const line = r => r.key + ': ' + (r.group ? r.group + ', ' + r.label.charAt(0).toLowerCase() + r.label.slice(1) : r.label) + '. ' + (r.t === 'num' ? (r.int ? 'Whole number, ' : 'Number, ') + num(r.lo) + ' to ' + num(r.hi) + (r.unit ? ' ' + r.unit : '') : r.t === 'bool' ? 'true or false' : r.t === 'text' ? 'Text' : r.list ? 'One of ' + r.list.map(o => (String(o[0]) === String(o[1]) ? o[0] : o[0] + ' (' + o[1] + ')')).join(', ') : 'cable1, cable2 and so on') + '.'
     + (r.std ? ' Leave it out for the standard\'s own value.' : r.was == null || r.was === '' || /\.(name|cable)$/.test(r.key) ? '' : r.t === 'bool' ? ' ' + (r.was ? 'true' : 'false') + ' by default.' : ' Default ' + r.was + '.');
-  const L = ['[Ready cables: cable1=<id>]', ...ready.map(c => c.id + ': ' + c.name + '. ' + c.sub + '.')];
-  L.push('', '[The surroundings: scene]', ...K.scene.map(line), '', '[A cable: cable1, cable2 and so on, starting from its ready cable\'s figures]', ...K.cable.map(line), '', '[A circuit: circuit1, circuit2 and so on]', ...K.circuit.map(line));
+  const L = ['[Ready cables: cable1=<id>]', ...ready.map(c => c.id + ': ' + c.name + '. ' + c.sub + '.'), 'optimised: a cable the tool picks by itself. Its circuit needs circuit1.load.I or circuit1.load.S, and the keys under [An Optimised cable] set it.'];
+  L.push('', '[The surroundings: scene]', ...K.scene.map(line), '', '[A cable: cable1, cable2 and so on, starting from its ready cable\'s figures]', ...K.cable.map(line), '', '[An Optimised cable: cable1=optimised, with cable1.name and cable1.U from the list above]', ...K.opt.map(([k, label, takes]) => k + ': ' + label + '. ' + takes + '.'), '', '[A circuit: circuit1, circuit2 and so on]', ...K.circuit.map(line));
   const same = new Map();
   for (const p of K.part) { const id = p.type + (p.type === 'duct' || p.type === 'heat' || p.type === 'plate' ? '' : p.key); if (same.has(id)) same.get(id).keys.push(p); else same.set(id, { keys: [p], rows: p.rows }); }
   for (const { keys, rows } of same.values()) L.push('', '[' + keys.map(p => p.name + ': part1=' + p.key).join('; ') + ']', ...rows.filter(r => !/\.(name|x|d)$/.test(r.key)).map(r => (keys.length > 1 ? line({ ...r, was: null }) : line(r))));
@@ -1245,7 +1245,7 @@ export async function cdsReference() {
 export function cdsProbe() {
   const A = window.CDS; if (!A || !A.d) return {};
   const d = A.d;
-  return { view: A.view, name: d.name, scene: d.scene, study: d.study, mesh: d.mesh, cables: d.cables.map(c => ({ tpl: c.tpl, name: c.name, cores: c.cores, U: c.U, area: c.con.area, ins: c.ins.t, sh: c.sh.type })),
+  return { view: A.view, name: d.name, scene: d.scene, study: d.study, mesh: d.mesh, cables: d.cables.map(c => ({ tpl: c.tpl, name: c.name, cores: c.cores, U: c.U, area: c.con.area, ins: c.ins.t, sh: c.sh.type, ...(c.opt ? { opt: { method: c.opt.method, goal: c.opt.goal, limits: c.opt.limits, try: c.opt.try, life: c.opt.life, rows: c.opt.list.rows.length } } : {}) })),
     circuits: d.circuits.map(c => ({ cable: d.cables.findIndex(q => q.id === c.cable) + 1, form: c.form, x: c.x, d: c.d, s: c.s, np: c.np, bond: c.bond, load: c.load, cables: c.pos ? c.pos.length : null })), parts: d.parts.map(p => ({ type: p.type, x: p.x, d: p.d })), crossings: d.crossings.map(x => ({ kind: x.kind, ang: x.ang, d: x.d })) };
 }
 export function cdsSolved() { const A = window.CDS; return !!(A && A.ready && A.d.circuits.length && A.fresh() && !A.run); }

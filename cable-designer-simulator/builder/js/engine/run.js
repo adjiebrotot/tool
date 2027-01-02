@@ -8,14 +8,18 @@ import { iec } from './iec60287.js';
 import { METHODS } from './seabed.js';
 import { fillDoc } from './build.js';
 import { supportOf, sheet, MOUNTS, MATS } from './support.js';
+import { optimiseAll } from './optimise.js';
 
+/* Optimised cables are picked first, and the study is then run on the picks. Where one has no cable that passes there is no study: { kind, opt, none }. */
 export function run(doc0, say = () => {}) {
-  const t0 = performance.now(), doc = fillDoc(doc0), kind = doc.study.kind, S = new Section(doc, say), find = doc.circuits.map(c => c.load.mode === 'amp' && kind !== 'cur');
+  const t0 = performance.now(), O = (doc0.cables || []).some(c => c.opt) ? optimiseAll(doc0, { say }) : null;
+  if (O && O.picks.some(p => !p.pick)) return { kind: doc0.study?.kind || 'amp', opt: O.picks, none: true, ms: performance.now() - t0 }; if (O) doc0 = O.doc;
+  const doc = fillDoc(doc0), kind = doc.study.kind, S = new Section(doc, say), find = doc.circuits.map(c => c.load.mode === 'amp' && kind !== 'cur');
   // a first guess at the current from the standard makes the first pass a good one
   let std = null, sea = null; try { std = iec(doc, { find }); } catch { std = null; }
   if (doc.scene.type === 'subsea') sea = METHODS.map(([by, name]) => { let q = null; try { q = by === 'iec' ? std : iec(doc, { find, by }); } catch { q = null; } return { by, name, ...(q || { ok: false }) }; });
   const near = std?.ok ? std : sea && sea.find(q => q.ok), I0 = doc.circuits.map((c, i) => find[i] ? (near && near.circuits[i].I > 1 ? near.circuits[i].I : 500) : circuitI(doc, c));
-  S.steady(find, I0, { say }); say('fields'); const rep = S.report(), out = { kind, rep, std, sea, note: S.note, passes: S.passes, nodes: S.F.n, tris: S.F.nt, minAngle: S.F.minAngle, find };
+  S.steady(find, I0, { say }); say('fields'); const rep = S.report(), out = { kind, rep, std, sea, note: S.note, passes: S.passes, nodes: S.F.n, tris: S.F.nt, minAngle: S.F.minAngle, find, ...(O?.picks.length ? { opt: O.picks } : {}) };
   if (doc.scene.type === 'air') out.support = supportOf(S);
   const el = electric(S); out.el = el.cables; out.cross = crossings(S, rep, find);
   if (kind === 'day') { say('day'); out.day = daily(S, find); out.dayStd = null; }

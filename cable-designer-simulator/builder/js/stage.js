@@ -114,7 +114,7 @@ export function createStage(app, host) {
   /* The part of the screen the panels leave free: [left, top, right, bottom] */
   function insets() {
     const r = host.getBoundingClientRect(), out = [16, 12, 16, 40], phone = r.width <= 767; for (const id of ['cdsPalette', 'cdsSide']) { const e = document.getElementById(id); if (!e || phone) continue; const q = e.getBoundingClientRect(); if (e.classList.contains('is-folded')) continue; if (q.left < r.width / 3 && q.right < r.width / 2) out[0] = Math.max(out[0], q.right - r.left + 12); else if (q.left > r.width / 2) out[2] = Math.max(out[2], r.right - q.left + 12); }
-    const t = document.querySelector('.cds-toolbar'); if (t) out[1] = t.getBoundingClientRect().bottom - r.top + 56; if (phone) { out[1] += app.field && app.drawOpts().field ? 62 : 30; out[3] = 124; } if (out[0] + out[2] > r.width - 180) { out[0] = out[2] = 16; } return out;
+    const t = document.querySelector('.cds-toolbar'); if (t) out[1] = t.getBoundingClientRect().bottom - r.top + 56; if (phone) { out[1] += app.field && app.drawOpts().field ? 62 : 30; out[3] = 124; } if (app.view !== 'X' && app.picking()) out[3] = phone ? 210 : 214; if (out[0] + out[2] > r.width - 180) { out[0] = out[2] = 16; } return out;
   }
   function bounds() {
     const P = app.P, d = app.d, b = [Infinity, Infinity, -Infinity, -Infinity], add = (x, z, rx, ry = rx) => { b[0] = Math.min(b[0], x - rx); b[1] = Math.min(b[1], z - ry); b[2] = Math.max(b[2], x + rx); b[3] = Math.max(b[3], z + ry); };

@@ -10,6 +10,11 @@ import { iec } from '../engine/iec60287.js';
 import { PART_F, PART_NAME, CROSS_F, SCENE_F, MOUNT_NAME, SUP_MAT, partStd, supStd, get, flat } from '../schema.js';
 import { groundLine } from '../field.js';
 import { HOLES } from '../engine/support.js';
+import { HV, FOIL } from '../engine/bespoke.js';
+import { MAKE, PRICE } from '../engine/cost.js';
+import { LIMITS } from '../engine/optimise.js';
+import * as WORDS from '../picks.js';
+import { template } from '../templates.js';
 
 const tick = () => new Promise(r => setTimeout(r, 0));   // (between pictures, so the dialog's bar moves)
 const top = (a, f) => a.reduce((m, q, i) => f(q) > f(a[m]) ? i : m, 0), uniq = a => [...new Set(a)];
@@ -76,7 +81,27 @@ export function facts(app) {
   // The field where people stand, on the line the page draws it on
   const g = groundLine(app); if (g) f.mag = { ...g, at: g.X[g.B.indexOf(g.top)], lim: app.opt.lim, ac: !!o.f.ar, dc: !!o.f.ad };
 
-  f.vary = vary(d, o, f); return { f, d, P, o };
+  f.picks = picked(d, o.opt || []); f.vary = vary(d, o, f); return { f, d, P, o };
+}
+/* How each Optimised cable was chosen: what it was held to, why the next cheaper one fails, and 40 of the cables compared, the pick among them */
+function picked(d, L) {
+  return L.flatMap(p0 => {
+    const c = d.cables.find(q => q.id === p0.id), s = c?.opt, r = p0.pick; if (!s || !r) return []; const p = { ...p0, loads: p0.loads.map(l => ({ ...l, name: d.circuits.find(q => q.id === l.id).name })) };
+    const list = p.method === 'list', row = list ? s.list.rows[r.i - 1] : null, on = WORDS.limitsOn(s), many = p.loads.length > 1, at = p.rows.findIndex(q => q.i === r.i), from = at < 40 ? 0 : Math.min(at - 29, p.rows.length - 40), hot = WORDS.hotOf(d, p), need = l => WORDS.amps(l.I) + ' A', T = r.lim.find(q => q.key === 'current');
+    return [{ id: c.id, name: c.name, list, file: s.list.name.trim(), goal: p.goal, best: WORDS.GOAL[p.goal].best, n: p.n, solves: p.solves, by: p.by, priced: p.priced, unit: WORDS.perMetre(p.currency), cur: p.currency, life: p.goal === 'life' ? s.life : null, U: c.U,
+      full: WORDS.withMaker(WORDS.makerOf(s, r), r.name), size: WORDS.size(r.mat, r.area), cost: WORDS.money(r.cost, p.currency), first: !p.cheaper, why: WORDS.whyNot(d, p, s), loads: p.loads.map(l => ({ name: l.name, I: l.I })), hot: many ? p.loads[hot].name : '',
+      // [limit, what it asks, what the pick has]
+      limits: on.flatMap(k => { const q = r.lim.find(z => z.key === k), v = s.limits[k], n = WORDS.LIM[k]; return k === 'current' ? p.loads.map((l, j) => [n.name + (many ? ', ' + l.name : ''), need(l), r.I ? WORDS.amps(r.I[j]) + ' A' : '–']) : k === 'daily' ? T ? [[n.name, `${fmt1(T.max)} °C at the warmest hour`, T.val.toFixed(1) + ' °C']] : [] : q ? [[n.name, n.asked(v), n.has(q)]] : [[n.name, n.asked(v), 'Bonded at both ends, so none']]; }),
+      leaves: on.filter(k => p.counts[k] && k !== 'emergency').map(k => [WORDS.LIM[k].name, p.counts[k].ok]), rows: p.rows.slice(from, from + 40).map((q, i) => ({ no: from + i + 1, name: WORDS.withMaker(WORDS.makerOf(s, q), q.name), De: q.De, kg: q.kg, cost: q.cost === undefined || q.cost === null ? null : WORDS.cost(q.cost), I: q.I ? q.I[hot] : null, pick: q.i === r.i, say: outcome(d, p, q, s) })), from, left: Math.max(0, p.rows.length - 40),
+      make: list ? null : (m => ({ ...m, key: JSON.stringify([m, p.n, c.U]) }))({ from: template(s.try.from).name, keeps: s.try.screen.includes('keep'), metals: s.try.metal.map(k => ({ cu: 'copper', al: 'aluminium' })[k]), sizes: s.try.size, screens: c.cores > 1 || s.try.screen.join() === 'keep' ? [] : s.try.screen.map(k => ({ wire: 'copper wires', alw: 'aluminium wires', al: 'aluminium sheath', pb: 'lead sheath', keep: 'as it is' })[k]), ins: s.try.insulation === 'work' && ['xlpe', 'epr', 'pe'].includes(c.ins.mat) ? c.U > HV ? s.limits.stress || LIMITS.stress.map(q => q[3]) : 'std' : null, fault: s.limits.screen, jacket: s.try.jacket === 'work' }),
+      daily: !!s.limits.daily, foil: (list ? c.U > HV && row && row.foil === undefined && !row.cable : c.U > HV && ['wire', 'alw'].includes(r.screen)) && c.ms.type !== 'none' && c.sh.type === 'al' && Math.abs(c.sh.t - FOIL) < 1e-9 ? FOIL : 0, times: MAKE, rates: PRICE }];
+  });
+}
+const fmt1 = v => String(+(+v).toFixed(1));
+/* What became of a cable, in a line of the table: the limit it breaks with the figure it has */
+function outcome(d, p, q, s) {
+  if (q.state === 'pick') return 'The pick'; if (q.state === 'more') return WORDS.GOAL[p.goal].more; if (q.state === 'bad') return WORDS.reasonOf(d, p, q, s); const no = q.state === 'limit' ? q.why : q.lim.find(z => z.key === 'emergency' && !z.ok)?.key, z = no && q.lim.find(l => l.key === no); if (z) return `${WORDS.LIM[no].name}, ${no === 'emergency' ? z.val.toFixed(2) + ' ×' : no === 'stress' ? z.val.toFixed(1) + ' kV/mm' : WORDS.LIM[no].has(z)}`;
+  const t = WORDS.reasonOf(d, p, q, s), T = /is at ([\d.]+ °C)/i.exec(t); return T ? T[1] + ', solved in full' : 'Carries too little';
 }
 const pick = (o, l) => Object.fromEntries(l.map(k => [k, o[k]])), range = l => ({ lo: Math.min(...l.flatMap(q => q.T)), hi: Math.max(...l.flatMap(q => q.T)) });
 /* The fields of a component, a crossing or the scene that apply to it, in the words of its panel. of: what their

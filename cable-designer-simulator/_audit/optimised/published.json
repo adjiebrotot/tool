@@ -1,0 +1,43 @@
+{
+  "about": "An answer from outside the tool: the lowest-cost example of AS/NZS 3008.1.1 (example 4), as P. and C. Seebacher work it in Principles of economic and energy efficient cable sizing, 2015. A load of 45 A at 80%, 40 m, 15 c/kWh, 20 years, 7%. The installed costs are theirs, for the whole 40 m. Resistances and losses are the tool’s.",
+  "template": "lv4-95cu",
+  "sizes": [
+    16,
+    25,
+    35,
+    50,
+    70,
+    95,
+    120,
+    150,
+    185
+  ],
+  "installed": [
+    355,
+    537,
+    708,
+    964,
+    1346,
+    1832,
+    2301,
+    2856,
+    3564
+  ],
+  "length": 40,
+  "current": 36,
+  "scene": {
+    "type": "air",
+    "tAir": 40,
+    "mount": "free"
+  },
+  "life": {
+    "price": 0.15,
+    "years": 20,
+    "rate": 0.07,
+    "llf": 1
+  },
+  "expect": {
+    "size": 50
+  },
+  "tolerance": "the same size"
+}

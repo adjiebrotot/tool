@@ -49,6 +49,7 @@
     d.source('i33', 'IEC, *IEC 60287-3-3:2007, Electric cables - Calculation of the current rating - Part 3-3: Sections on operating conditions - Cables crossing external heat sources*.', 'https://webstore.iec.ch/en/publication/1280');
     d.source('i853', 'IEC, *IEC 60853-2:1989, Calculation of the cyclic and emergency current rating of cables - Part 2*.', 'https://webstore.iec.ch/en/publication/3711');
     d.source('i949', 'IEC, *IEC 60949:1988, Calculation of thermally permissible short-circuit currents, taking into account non-adiabatic heating effects*.', 'https://webstore.iec.ch/en/publication/4016');
+    d.source('i502', 'IEC, *IEC 60502-2:2014, Power cables with extruded insulation and their accessories for rated voltages from 1 kV up to 30 kV - Part 2: Cables for rated voltages from 6 kV up to 30 kV*.', 'https://webstore.iec.ch/en/publication/2272');
     d.source('i228', 'IEC, *IEC 60228:2004, Conductors of insulated cables*.', 'https://webstore.iec.ch/en/publication/1065');
     d.source('i364', 'IEC, *IEC 60364-5-52:2009, Low-voltage electrical installations - Part 5-52: Selection and erection of electrical equipment - Wiring systems*.', 'https://webstore.iec.ch/en/publication/1878');
     d.source('ms', 'Morud, J.C. and Simonsen, A., *Heat transfer from partially buried pipes*, 16th Australasian Fluid Mechanics Conference, 2007.', 'https://people.eng.unimelb.edu.au/imarusic/proceedings/16/Morud.pdf');
@@ -63,7 +64,7 @@
     var read = function(items){ items = items.filter(Boolean); if(!items.length) return; if(items.length === 1) d.p(items[0]); else d.bullets(items); };
 
     /* ---- What stops a circuit, in a sentence of its own ---- */
-    var hotOf = function(c){ return K[c.hot]; }, best = find.slice().sort(function(a, b){ return a.Ix - b.Ix; }), least = best[0], most = best[best.length - 1];
+    var picks = f.picks || [], hotOf = function(c){ return K[c.hot]; }, best = find.slice().sort(function(a, b){ return a.Ix - b.Ix; }), least = best[0], most = best[best.length - 1];
     var stops = function(c){
       var part = c.limit.kind === 's' ? 'jacket' : 'conductor', val = function(q){ return part === 'jacket' ? q.Tj : q.Tc; }, tie = c.cables.filter(function(q){ return val(q) > val(K[c.limit.i]) - 0.05; }), all = tie.length === c.n, noun = (c.multi && part === 'conductor' ? 'hottest ' : '') + part;
       if(c.n === 1) return 'its ' + part + (c.multi && part === 'conductor' ? 's, the warmest of which reaches' : ', which reaches') + ' the limit of ' + v(c.limit.T) + ' °C';
@@ -74,6 +75,7 @@
     /* 1 */
     d.section('Executive Summary');
     d.p(opening(), design1(), 'A cable warms as it carries current, and its insulation sets how warm its conductor may get.', question());
+    if(picks.length) d.p.apply(d, chosen1());
     d.p.apply(d, answer());
     d.p.apply(d, study1());
     if(crossed) d.p(crossing1());
@@ -100,6 +102,13 @@
       var also = f.sup ? ', and what another support would change' : '';
       if(!asked) return 'This study asks how warm ' + (many ? 'they get' : 'it gets') + ' at the load ' + (many ? 'they have' : 'it has') + ' to carry' + also + '.';
       return 'This study asks how much current ' + each + ' can carry' + (given.length ? ', next to ' + (given.length === 1 ? 'one' : R.count(given.length)) + ' whose load is given' : many ? ' when all of them are loaded at once' : '') + also + '.';
+    }
+    // The cables that were chosen and not given
+    function chosen1(){
+      var vary = !day && picks.some(function(p){ return p.daily; }) && 'The choice counts the load as it varies over the day, while the temperatures below are for its peak held without end.';
+      var none = { cost: 'None that costs less', life: 'None that costs less over its life', diameter: 'None that is smaller', losses: 'None that loses less' };
+      if(picks.length > 1) return ['The design leaves the choice of ' + R.count(picks.length) + ' cables open, each to be ' + (uniq(picks.map(function(p){ return p.goal; })).length > 1 ? 'the best for its goal' : 'the ' + picks[0].best) + ' that holds the limits set for it.'].concat(picks.slice(0, 4).map(function(p){ return 'For ' + R.list(p.loads.map(function(l){ return l.name; })) + ' it is ' + p.full + '.'; }), vary || []);
+      var p = picks[0]; if(p.n === 1) return ['There was only one cable to choose, ' + p.full + '. It holds every limit set, at ' + (p.priced ? '' : 'about ') + p.cost + ' a metre.', vary]; return ['The cable itself was chosen, ' + (p.list ? 'from a list of ' + R.group(p.n) + '.' : 'out of ' + R.group(p.n) + ' that could be built.'), 'The ' + p.best + ' that holds every limit set is ' + p.full + (p.life ? '. It costs ' : ', at ') + (p.priced ? '' : 'about ') + p.cost + ' a metre' + (p.life ? ' to buy.' : '.'), !p.first && none[p.goal] + ' does.', vary];
     }
     function answer(){
       var out = [];
@@ -307,12 +316,30 @@
       if(ways.length > 1) d.p((bare ? 'For the way from the jacket to the sea, four more formulas are set beside that of the standard: ' : 'IEC 60287 has no formula for a cable that is not fully buried. For the way from the jacket to the sea there are four others: ') + 'Carslaw and Jaeger, Morud and Simonsen {ref:ms}, Ovuworie, and the one of the conference paper OTC 23033 {ref:ohtc}. The layers inside the cable follow IEC 60287 in all of them' + (bare ? '.' : ' {ref:i11,i21}.'));
     }
 
+    if(picks.length) choiceM();
+    function choiceM(){
+      var lists = picks.filter(function(p){ return p.list; }), made = picks.filter(function(p){ return !p.list; }), one = picks.length === 1, by = uniq(picks.map(function(p){ return p.by; }));
+      d.h('Choice of the ' + (one ? 'cable' : 'cables'));
+      if(lists.length) d.p('Each row of ' + (lists.length > 1 ? 'a' : 'the') + ' list was turned into a cable, layer by layer, from the figures it gives. Where it leaves a layer out, a usual thickness took its place, and where it gives the overall diameter, the layers around the insulation were fitted to it.');
+      uniq(made.map(function(p){ return p.make.key; })).forEach(function(key, i, all){
+        var own = made.filter(function(p){ return p.make.key === key; }), p = own[0], k = p.make, how = [k.ins === 'std' ? 'the insulation has the thickness that IEC 60502-2 {ref:i502} gives for the voltage' : k.ins && 'the insulation holds the electric stress at ' + v(k.ins[0]) + ' kV/mm at the conductor screen and at ' + v(k.ins[1]) + ' kV/mm at the insulation screen', k.screens.length && (k.fault ? (k.keeps ? 'every screen or sheath but the one kept' : 'the screen or sheath') + ' is large enough for ' + v(k.fault[0]) + ' kA during ' + v(k.fault[1]) + ' s' : (k.keeps ? 'every screen or sheath but the one kept' : 'the screen or sheath') + ' is the thinnest of its kind'), k.jacket && 'the jacket is 0.035 times the diameter under it and 1 mm more, and at the least ' + (p.U > 36 ? '2.5' : '1.8') + ' mm'].filter(Boolean);
+        var or = function(l){ return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1]; }, one1 = k.sizes[0] === k.sizes[1], over = [k.metals.length > 1 && 'metal (' + or(k.metals) + ')', !one1 && 'size (' + R.group(k.sizes[0]) + ' to ' + R.group(k.sizes[1]) + ' mm²)', k.screens.length > 1 && 'screen (' + or(k.screens) + ')'].filter(Boolean), fixed = [(k.metals.length < 2 || one1) && R.an((k.metals.length < 2 ? k.metals[0] + ' ' : '') + 'conductor') + (one1 ? ' of ' + R.group(k.sizes[0]) + ' mm²' : ''), k.screens.length === 1 && (/wires$/.test(k.screens[0]) ? k.screens[0] : R.an(k.screens[0]))].filter(Boolean);
+        d.p((all.length > 1 || lists.length ? 'For ' + R.list(own.map(function(q){ return q.name; })) + ', the' : 'The') + ' cable ' + k.from + ' gave the layers to start from. ' + (over.length ? 'Every ' + (over.length > 1 ? 'combination of ' + over.slice(0, -1).join(', ') + ' and ' : '') + over[over.length - 1] + (fixed.length ? ', with ' + R.list(fixed) + ',' : '') + ' was made into a cable, ' + R.group(p.n) + ' in all.' : 'One cable was made of it, with ' + R.list(fixed) + '.'), how.length && (p.n > 1 ? 'In each of them ' : 'In it ') + R.list(how) + '.');
+      });
+      var F = by.map(function(b){ return b === 'ms' ? 'the formula for a cylinder partly buried in the seabed' : b === 'air' ? 'the formulas of IEC 60287 for open air' : 'the formulas of IEC 60287'; });
+      var cite = ' {ref:' + uniq([].concat.apply([], by.map(function(b){ return b === 'ms' ? ['ms'] : ['i11', 'i21']; }))).join() + '}';
+      if(picks.every(function(p){ return p.n === 1; })) d.p('It was rated at the loads given by ' + R.list(F) + cite + ', and then solved in full with the method above.'); else d.p('Every cable was then rated at the loads given by ' + R.list(F) + cite + ', and those that break a limit were set aside. The rest were put in the order of the goal, and the first that should pass was solved in full with the method above. One that failed there gave way to the next, until a cable had passed and nothing ahead of it still could.');
+      var life = picks.filter(function(p){ return p.life; })[0]; if(life) d.p('The lifetime cost adds the losses to the cost of the cable. They are priced at ' + (life.cur === 'USD' ? 'US$' : life.cur + ' ') + v(life.life.price) + ' per kWh over ' + R.group(life.life.years) + (life.life.years === 1 ? ' year' : ' years') + ' and brought to today at ' + v(+(100 * life.life.rate).toFixed(3)) + '% a year. The losses that follow the current count at ' + v(life.life.llf) + ' of those at the load given, and those of the insulation in full.');
+    }
+
     /* 3 */
     d.section('Assumptions');
     var tpl = f.designs.filter(function(q){ return q.tpl; }), hotSoil = f.type === 'buried' && !s.dry && f.buried ? max(live.filter(function(q){ return q.d > 0; }).map(function(q){ return q.Tj; }).concat(-99)) : -99;
     d.bullets([
       tpl.length && (tpl.length === f.designs.length && tpl.length === 1 ? 'The cable is a typical design of its size and voltage, not the product of one maker.' : tpl.length === f.designs.length ? 'The cables are typical designs of their size and voltage, not the products of one maker.' : (tpl.length === 1 ? 'The cable ' : 'The cables ') + R.list(tpl.map(function(q){ return q.name; })) + (tpl.length === 1 ? ' is a typical design, not the product of one maker.' : ' are typical designs, not the products of one maker.')),
-      !day && !emer && 'The load is constant and has lasted until the temperatures no longer change.',
+      picks.length && (function(){ var own = picks.filter(function(p){ return p.priced; }).length, r = picks[0].rates, each = function(x){ return 'US$' + (Math.round(x * 100 + 1e-6) / 100).toFixed(2); }, alone = ' the cable alone, without its laying, joints or terminations.'; return own === picks.length ? 'The costs are the prices in the list. They cover' + alone : (own ? 'Where no price was given, a cable' : 'A cable') + ' is taken to cost ' + R.count(picks[0].times) + ' times its materials, with copper at ' + each(r.cu) + ', aluminium at ' + each(r.al) + ' and lead at ' + each(r.pb) + ' a kilogram, prices of 18 December 2026. That covers' + alone; })(),
+      picks.some(function(p){ return p.foil; }) && 'An aluminium foil of ' + v(picks.filter(function(p){ return p.foil; })[0].foil) + ' mm lies over the screen wires' + (picks.length > 1 ? ' of ' + R.list(picks.filter(function(p){ return p.foil; }).map(function(p){ return p.name; })) : '') + (picks.some(function(p){ return p.foil && p.list; }) ? ', as is usual above 36 kV. The list names none.' : ', as is usual above 36 kV.') + ' It counts in the losses and not in the fault.',
+      !day && !emer && (picks.some(function(p){ return p.daily; }) ? 'The choice of the cable takes the load as it varies over the day. All else takes its peak as constant, and lasting until the temperatures no longer change.' : 'The load is constant and has lasted until the temperatures no longer change.'),
       find.length + stuck.length > 1 && 'Every circuit whose ampacity is asked runs at its limit at the same time. With one of them lightly loaded, the others could carry more.',
       f.off.length && (f.off.length === 1 ? Of(f.off) + ' is out of service. It carries no current, and its cables only stand in the way of the heat.' : Of(f.off) + ' are out of service. They carry no current, and their cables only stand in the way of the heat.'),
       'The route is straight and the section is the same along it' + (crossed ? ', apart from what crosses it' : '') + '. Joints, terminations and bends are not modelled.',
@@ -397,6 +424,7 @@
     /* 5 */
     d.section('Results');
     d.metrics(keys());
+    picks.forEach(choiceR);
     if(f.unsettled) d.p('The temperatures had not come fully to rest when this run ended, so the figures below can still move a little.');
     if(day) dayR(); else if(emer) emerR(); else if(sc) scR();
     if(f.sup) supR();
@@ -406,6 +434,7 @@
 
     function keys(){
       var out = [], hc = K[hot.i];
+      if(picks.length === 1) out.push({ label: 'Cable chosen', value: picks[0].size, sub: picks[0].cost + ' a metre, of ' + R.group(picks[0].n) + ' compared' });
       if(emer) { var q = f.emer; out.push(late(first()) ? { label: 'Room for an overload', value: 'None', sub: 'over the limit before it' } : q.find === 'time' ? { label: 'Time at ' + v(100 * q.over) + '%', value: q.hours === null ? 'Unlimited' : span(q.hours).replace('less than a minute', 'Under 1 min').replace(' minutes', ' min').replace(/ hours?$/, ' h'), sub: 'after ' + v(100 * st.lf0) + '% before' } : { label: 'Overload for ' + span(q.hours), value: Math.round(100 * q.over) + '%', sub: 'after ' + v(100 * st.lf0) + '% before' }); }
       if(sc) { var a = f.sc.slice().sort(function(x, y){ return x.con.I - y.con.I; })[0], b = f.sc.filter(function(z){ return z.sh; }).sort(function(x, y){ return x.sh.I - y.sh.I; })[0]; out.push({ label: 'Conductor, ' + v(st.tsc) + ' s', value: kA(a.con.I), sub: 'from ' + v(a.con.T0) + ' to ' + v(a.con.T1) + ' °C' }); if(b) out.push({ label: 'Screen and sheath, ' + v(st.tsc) + ' s', value: kA(b.sh.I), sub: 'for an earth fault' }); }
       if(find.length === 1 || (find.length && Math.round(least.Ix) === Math.round(most.Ix))) out.push({ label: day ? 'Ampacity at the peak' : 'Ampacity', value: A(least.Ix), sub: find.length > 1 ? 'each circuit' : MVA(least, least.Sx) + ' at ' + v(least.U) + ' kV' });
@@ -426,6 +455,20 @@
     }
     // Fixed columns, with what they leave given to the first
     function fit(cols){ cols[0].w = 479 - 10 * (cols.length - 1) - cols.slice(1).reduce(function(a, c){ return a + c.w; }, 0); return cols; }
+    // How one cable was chosen: its limits, the next cheaper one, and the cables it was chosen from in order
+    function choiceR(p, i){
+      var many1 = p.loads.length > 1, L = p.leaves, all = L.filter(function(q){ return q[1] === p.n; }), rest = L.filter(function(q){ return q[1] < p.n; }), n = R.group(p.n), aim = { cost: 'lowest cost', life: 'lowest cost over its life', diameter: 'smallest diameter', losses: 'lowest losses' }[p.goal];
+      d.h(picks.length > 1 ? 'How ' + p.name + ' was chosen' : 'How the cable was chosen');
+      d.p((p.list ? 'The list' + (p.file ? ', ' + cut(p.file) + ',' : '') + ' has ' + (p.n === 1 ? 'one cable.' : n + ' cables.') : p.n === 1 ? 'One cable could be built.' : 'In all, ' + n + ' cables could be built.') + ' The goal is the ' + aim + ', and {tab:lim' + i + '} gives the limits that had to hold, with what ' + p.full + ' has of each.');
+      d.table('lim' + i, { caption: 'Limits' + (picks.length > 1 ? ' of ' + p.name : '') + ', and what the pick has', cols: fit([{ head: 'Limit', left: true, wrap: true }, { head: 'Asked', left: true, wrap: true, w: 170 }, { head: 'The pick has', left: true, wrap: true, w: 130 }]), rows: p.limits });
+      read([p.n === 1 ? 'It was solved in full, and it passed.' : p.why ? 'The next ' + ({ diameter: 'smaller one', losses: 'one that loses less' }[p.goal] || 'cheaper one') + ' fails: ' + p.why : 'Nothing that could be used comes before it in the order of the goal.',
+        p.n > 1 && rest.length && 'Taken alone, ' + R.list(rest.map(function(q){ return low(q[0]) + ' leaves ' + (q[1] ? R.group(q[1]) : 'none'); })) + ' of the ' + n + '.' + (all.length ? ' ' + R.cap(R.list(all.map(function(q){ return low(q[0]); }))) + (all.length > 1 ? ' rule' : ' rules') + ' none out.' : ''),
+        p.n > 1 && (p.solves === 1 ? 'One of the ' + n + ' was solved in full, and it passed.' : R.cap(R.count(p.solves)) + ' of the ' + n + ' were solved in full before the choice stood.')]);
+      d.p('{tab:rank' + i + '} ' + (p.n === 1 ? 'gives its figures.' : (p.left ? 'lists ' + (p.from ? 'the 40 nearest to the pick' : 'the first 40') : 'lists them all') + ' in the order of the goal, with the reason each was left out.'));
+      d.table('rank' + i, { caption: 'Cables compared' + (picks.length > 1 ? ' for ' + p.name : ''), cols: fit([{ head: 'No.', w: 20 }, { head: 'Cable', left: true, wrap: true, w: 126 }, { head: 'Diameter\n(mm)', w: 40 }, { head: 'Weight\n(kg/m)', w: 34 }, { head: 'Cost\n(' + p.unit + ')', w: 46 }, { head: 'Carries\n(A)', w: 36 }, { head: 'Outcome', left: true, wrap: true, w: 117 }]),
+        rows: p.rows.map(function(r){ return [String(r.no), r.name, r.De === undefined || r.De === null ? '–' : fx(r.De, 1), r.kg === undefined || r.kg === null ? '–' : fx(r.kg, 1), r.cost === null ? '–' : r.cost, r.I === null ? '–' : R.group(Math.round(r.I)), r.say]; }),
+        note: (many1 ? 'The current is that of ' + p.hot + ', whose conductor is the warmest. ' : '') + (p.n > 1 ? 'The current of the pick is the one solved in full, and those of the others are by formula.' : '') + (p.left ? ' The results CSV has the other ' + R.group(p.left) + '.' : '') });
+    }
     // Several designs side by side: what tells them apart, and then the data that a single one has in a list of its own
     function designsI(){
       var line = {}, AC = f.designs.filter(function(q){ return !q.dc; }), DC = f.designs.filter(function(q){ return q.dc; });
