@@ -53,7 +53,7 @@ window.__TOUR = {
       target: ['.ctrl-tabs', '#tab-costs'],
       onEnter: function () { tlrTab('costs'); },
       title: '⑤ The line’s costs',
-      body: 'Construction a kilometre on flat open land, the easement width and what an angle point adds.'
+      body: 'Construction a kilometre on flat open land, the easement width and what an angle point adds. The Towers tab beside it also places the towers.'
     },
     {
       target: '#runBtn',

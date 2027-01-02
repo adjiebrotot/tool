@@ -12,7 +12,7 @@
    "lang": "en",
    "title": "Transmission Line Optimal Router",
    "reference": "references/transmission-line-router.md",
-   "decides": "The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use and the slope of the ground: each land type costs its building cost times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price times the easement width, some land and ground that is too steep are avoided (crossed only where nothing goes round it, drawn red on the map and priced as built), and every angle point costs extra. It gives the route's length, cost, angle points and a cost breakdown by land type (construction, slope, easement and angle points) against the straight line.",
+   "decides": "The least-cost route for a new overhead power line between two points (usually two substations), over OpenStreetMap land use and the slope of the ground: each land type costs its building cost times a factor (and times a terrain factor on rolling, hilly and mountainous ground) plus its price times the easement width, some land and ground that is too steep are avoided (crossed only where nothing goes round it, drawn red on the map and priced as built), and every angle point costs extra. It gives the route's length, cost, angle points and a cost breakdown by land type (construction, slope, easement and angle points) against the straight line. With towersOn it also places the towers: the cheapest sites and heights that keep the conductor's clearance over the ground and each tower's wind and weight spans, with the tower count by type, the spans, the lowest clearance, a profile, a tower schedule and any limit no line could keep.",
    "important": [
     "start",
     "finish",
@@ -24,7 +24,8 @@
     "approach",
     "slope",
     "maxSlope",
-    "currency"
+    "currency",
+    "towersOn"
    ],
    "fields": [
     {
@@ -1061,6 +1062,265 @@
      "max": 1000000000000,
      "default": "100,000",
      "important": true
+    },
+    {
+     "key": "towersOn",
+     "label": "Also optimise tower placement",
+     "group": "Towers",
+     "kind": "checkbox",
+     "default": false,
+     "important": true
+    },
+    {
+     "key": "twClear",
+     "label": "Over the ground",
+     "group": "Towers: Clearance",
+     "kind": "number",
+     "unit": "m",
+     "min": 3,
+     "max": 30,
+     "default": "7.5"
+    },
+    {
+     "key": "twMargin",
+     "label": "Margin",
+     "group": "Towers: Clearance",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 20,
+     "default": "4"
+    },
+    {
+     "key": "twWeight",
+     "label": "Weight",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "N/m",
+     "min": 1,
+     "max": 100,
+     "default": "15.97"
+    },
+    {
+     "key": "twArea",
+     "label": "Area",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "mm²",
+     "min": 20,
+     "max": 2500,
+     "default": "468.6"
+    },
+    {
+     "key": "twModulus",
+     "label": "Modulus",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "GPa",
+     "min": 30,
+     "max": 220,
+     "default": "69.6"
+    },
+    {
+     "key": "twExpansion",
+     "label": "Expansion",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "10⁻⁶/°C",
+     "min": 5,
+     "max": 30,
+     "default": "18.8"
+    },
+    {
+     "key": "twStrength",
+     "label": "Strength",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "kN",
+     "min": 5,
+     "max": 1000,
+     "default": "140.1"
+    },
+    {
+     "key": "twEveryday",
+     "label": "Everyday tension",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "%",
+     "min": 5,
+     "max": 40,
+     "step": 1,
+     "default": "20"
+    },
+    {
+     "key": "twHot",
+     "label": "Hottest",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "°C",
+     "min": 20,
+     "max": 250,
+     "step": 1,
+     "default": "75"
+    },
+    {
+     "key": "twCold",
+     "label": "Coldest",
+     "group": "Towers: Conductor",
+     "kind": "number",
+     "unit": "°C",
+     "min": -60,
+     "max": 15,
+     "step": 1,
+     "default": "0"
+    },
+    {
+     "key": "twSpanMin",
+     "label": "Shortest",
+     "group": "Towers: Spans",
+     "kind": "number",
+     "unit": "m",
+     "min": 20,
+     "max": 1000,
+     "step": 10,
+     "default": "100"
+    },
+    {
+     "key": "twSpanMax",
+     "label": "Longest",
+     "group": "Towers: Spans",
+     "kind": "number",
+     "unit": "m",
+     "min": 60,
+     "max": 1500,
+     "step": 10,
+     "default": "500"
+    },
+    {
+     "key": "twWindS",
+     "label": "Longest wind span",
+     "group": "Towers: Straight tower",
+     "kind": "number",
+     "unit": "m",
+     "min": 50,
+     "max": 1500,
+     "step": 1,
+     "default": "352"
+    },
+    {
+     "key": "twWtMinS",
+     "label": "Weight span, least",
+     "group": "Towers: Straight tower",
+     "kind": "number",
+     "unit": "m",
+     "min": -1000,
+     "max": 2000,
+     "step": 10,
+     "default": "100"
+    },
+    {
+     "key": "twWtMaxS",
+     "label": "Weight span, most",
+     "group": "Towers: Straight tower",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 3000,
+     "step": 10,
+     "default": "500"
+    },
+    {
+     "key": "twWindT",
+     "label": "Longest wind span",
+     "group": "Towers: Angle or tension tower",
+     "kind": "number",
+     "unit": "m",
+     "min": 50,
+     "max": 1500,
+     "step": 1,
+     "default": "352"
+    },
+    {
+     "key": "twWtMinT",
+     "label": "Weight span, least",
+     "group": "Towers: Angle or tension tower",
+     "kind": "number",
+     "unit": "m",
+     "min": -3000,
+     "max": 2000,
+     "step": 10,
+     "default": "-200"
+    },
+    {
+     "key": "twWtMaxT",
+     "label": "Weight span, most",
+     "group": "Towers: Angle or tension tower",
+     "kind": "number",
+     "unit": "m",
+     "min": 0,
+     "max": 5000,
+     "step": 10,
+     "default": "600"
+    },
+    {
+     "key": "twHMin",
+     "label": "Shortest",
+     "group": "Towers: Lowest conductor at the tower",
+     "kind": "number",
+     "unit": "m",
+     "min": 5,
+     "max": 80,
+     "default": "12"
+    },
+    {
+     "key": "twHMax",
+     "label": "Tallest",
+     "group": "Towers: Lowest conductor at the tower",
+     "kind": "number",
+     "unit": "m",
+     "min": 5,
+     "max": 120,
+     "default": "39"
+    },
+    {
+     "key": "twHStep",
+     "label": "Step",
+     "group": "Towers: Lowest conductor at the tower",
+     "kind": "number",
+     "unit": "m",
+     "min": 0.5,
+     "max": 20,
+     "default": "3"
+    },
+    {
+     "key": "twCost",
+     "label": "Straight tower, 24 m",
+     "group": "Towers: Tower cost",
+     "kind": "number",
+     "unit": "$",
+     "min": 0,
+     "max": 1000000000000,
+     "default": "66,500"
+    },
+    {
+     "key": "twCostPct",
+     "label": "Each metre of height",
+     "group": "Towers: Tower cost",
+     "kind": "number",
+     "unit": "%",
+     "min": 0,
+     "max": 20,
+     "default": "1.76"
+    },
+    {
+     "key": "twAvoidWire",
+     "label": "Wires over avoided land",
+     "group": "Towers: Tower cost",
+     "kind": "number",
+     "unit": "$ /m",
+     "min": 0,
+     "max": 1000000000000,
+     "default": "20,000"
     }
    ],
    "lists": [],

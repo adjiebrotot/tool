@@ -18,6 +18,11 @@
 //              buildings, at their own cost; avoided ones are gone round; none changes nothing
 //   clearance  each avoided land type's clearance against a brute-force distance: the zone reaches as
 //              far as it should, over cheaper land only, and is gone round; land not avoided keeps none
+//   towers     the towers (tlr-towers.js): the conductor's tension, the programme against every
+//              possible placement on small random profiles, and what is broken when nothing fits
+//   lines      the three Quick Starts with towers: every limit worked out again from the towers alone,
+//              on a true catenary with the ground every 5 m, and where each tower stands
+//              (lines-bunbury, lines-hunter and lines-java run one each)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const T = require(path.join(here, '..', 'tlr-core.js'));
+const W = require(path.join(here, '..', 'tlr-towers.js'));
 let pass = 0, fail = 0;
 const check = (name, ok, info) => { if (ok) pass++; else fail++; console.log(`${ok ? '  PASS' : '✗ FAIL'}  ${name}${info ? '  — ' + info : ''}`); };
 const close = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
@@ -640,6 +646,166 @@ if (run('clearance')) {
   const tt = T.landTable({ forest: { clear: 100, avoid: true } }, 1000, 40), gg = { W: 5, H: 5, cell: 250 }, ty = new Uint8Array(25);
   ty[12] = T.BY_KEY.forest.id; T.clearZones(gg, ty, tt);
   check('clearance: under half a cell, nothing grows', ty.filter((v) => v === T.BY_KEY.forest.id).length === 1);
+}
+
+/* ── towers ── */
+// The horizontal tension over the weight, by halving the interval on the change of state
+// equation written out in newtons (the engine uses Newton on another form of it).
+const tension = (o, S, T2) => {
+  const w = o.weight, EA = o.modulus * o.area * 1e3, H1 = o.everyday / 100 * o.strength * 1e3;
+  const strain = (H, t) => H / EA + o.expansion * 1e-6 * t - w * w * S * S / (24 * H * H);
+  let lo = 1, hi = 1e8;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (strain(m, T2) < strain(H1, 15)) lo = m; else hi = m; }
+  return lo / w;
+};
+if (run('towers')) {
+  const o = W.options({});
+  check('towers: at 15 °C the tension is the everyday tension', close(W.tensionAt(o, 300, 15), 0.2 * 140100 / 15.97, 1e-9));
+  let worst = 0;
+  for (const S of [60, 120, 250, 352, 500, 900]) for (const t of [-30, 0, 40, 75, 120]) worst = Math.max(worst, Math.abs(W.tensionAt(o, S, t) / tension(o, S, t) - 1));
+  check('towers: hot and cold tensions solve the change of state equation', worst < 1e-8, worst.toExponential(1));
+  // The towers' share of the construction cost: every height and span on flat ground, metre by metre.
+  let flat = Infinity;
+  for (const h of o.heights) for (let L = o.spanMin; L <= Math.min(o.windS, o.spanMax); L += 0.5) if (h - L * L / (8 * tension(o, L, o.hot)) >= 11.5) flat = Math.min(flat, 66500 * (1 + 0.0176 * (h - 24)) / L);
+  check('towers: the cheapest towers on flat ground', close(W.flatTower(o).perM, flat, 2e-3), `${W.flatTower(o).perM.toFixed(2)} a metre, ${flat.toFixed(2)} by trial`);
+
+  // The programme against every possible placement. A profile: places 60 to 110 m apart, some that
+  // may not carry a tower, some with an angle point, on hills steep enough to break every limit.
+  const profile = () => {
+    const n = 8 + Math.floor(rnd() * 5), step = 60 + 10 * Math.floor(rnd() * 6), amp = 5 + 45 * rnd(), wl = 250 + 900 * rnd(), ph = 6.28 * rnd(), tilt = (rnd() - 0.5) * 0.15;
+    const ground = (x) => 200 + tilt * x + amp * Math.sin(x / wl * 6.28 + ph) + 6 * Math.sin(x / 37 + ph);
+    const N = { n, x: new Float64Array(n), z: new Float64Array(n), ok: new Uint8Array(n), fix: new Uint8Array(n), f: new Float64Array(n), kh: new Float64Array(n), kc: new Float64Array(n) }, G = { x: [], z: [] };
+    const bendAt = rnd() < 0.5 ? 3 + Math.floor(rnd() * (n - 6)) : -1, S1 = 150 + 300 * rnd(), S2 = 150 + 300 * rnd();
+    const opt = W.options({ hMin: 12, hMax: rnd() < 0.5 ? 27 : 36, hStep: rnd() < 0.5 ? 6 : 12, windS: 220 + 180 * rnd(), wtMinS: 200 * rnd() - 50, wtMaxS: 300 + 300 * rnd(), windT: 250 + 150 * rnd(), wtMinT: -300 * rnd(), wtMaxT: 400 + 300 * rnd(), clear: 4 + 3 * rnd(), margin: 1 });
+    for (let i = 0; i < n; i++) {
+      const S = bendAt > 0 && i >= bendAt ? S2 : S1;
+      N.x[i] = i * step; N.z[i] = ground(N.x[i]); N.ok[i] = rnd() < 0.85 ? 1 : 0; N.fix[i] = i === 0 || i === n - 1 ? 2 : i === bendAt ? 1 : 0;
+      N.f[i] = [1, 1, 1.1, 1.5, 0.9][Math.floor(rnd() * 5)]; N.kh[i] = tension(opt, S, 75); N.kc[i] = tension(opt, S, 0);
+    }
+    for (let x = 0; x <= N.x[n - 1] + 1e-9; x += 5) { G.x.push(x); G.z.push(ground(x)); }
+    return { N, G, o: opt, bend: rnd() < 0.2 ? 0 : 1e5 * rnd(), ground };
+  };
+  // Every placement, one tower after another; a branch ends only where a limit is broken.
+  const every = ({ N, G, o, bend }) => {
+    const cost = (h) => o.cost * (1 + o.costPct / 100 * (h - 24)), hs = o.heights, need = o.clear + o.margin;
+    let best = Infinity, tried = 0;
+    const spanOk = (i, zi, j, zj) => {
+      const L = N.x[j] - N.x[i];
+      for (let q = 0; q < G.x.length; q++) {
+        if (G.x[q] < N.x[i] || G.x[q] > N.x[j]) continue;
+        const d = G.x[q] - N.x[i];
+        if (zi + (zj - zi) * d / L - d * (L - d) / (2 * N.kh[i]) - G.z[q] < need - 1e-7) return false;
+      }
+      return true;
+    };
+    // before, here: [place, conductor height above sea, height]
+    const go = (before, here, spent) => {
+      const [i, zi, h] = here;
+      if (i === N.n - 1) { tried++; const c = spent + tower(before, here, null); if (c < best) best = c; return; }
+      for (let j = i + 1; j < N.n; j++) {
+        const L = N.x[j] - N.x[i];
+        if (L > o.spanMax + 1e-6) break;
+        if (L >= o.spanMin - 1e-6 && (N.ok[j] || N.fix[j])) for (const h2 of hs) {
+          const zj = N.z[j] + h2;
+          if (!spanOk(i, zi, j, zj)) continue;
+          const c = tower(before, here, [j, zj, h2]);
+          if (c < Infinity) go(here, [j, zj, h2], spent + c);
+        }
+        if (N.fix[j]) break;
+      }
+    };
+    // What a tower costs between its neighbours, or Infinity where neither kind may stand there.
+    const tower = (a, b, c) => {
+      let wind = 0, cold = 0, hot = 0;
+      if (a) { const L = N.x[b[0]] - N.x[a[0]]; wind += L / 2; cold += L / 2 + N.kc[a[0]] * (b[1] - a[1]) / L; hot += L / 2 + N.kh[a[0]] * (b[1] - a[1]) / L; }
+      if (c) { const L = N.x[c[0]] - N.x[b[0]]; wind += L / 2; cold += L / 2 + N.kc[b[0]] * (b[1] - c[1]) / L; hot += L / 2 + N.kh[b[0]] * (b[1] - c[1]) / L; }
+      const keeps = (w, lo, hi) => wind <= w + 1e-6 && Math.min(cold, hot) >= lo - 1e-7 && Math.max(cold, hot) <= hi + 1e-7;
+      if (!N.fix[b[0]] && keeps(o.windS, o.wtMinS, o.wtMaxS)) return cost(b[2]) * N.f[b[0]];
+      return keeps(o.windT, o.wtMinT, o.wtMaxT) ? (cost(b[2]) + bend) * N.f[b[0]] : Infinity;
+    };
+    for (const h of hs) if (h >= need) go(null, [0, N.z[0] + h, h], 0);
+    return { best, tried };
+  };
+  let same = 0, none = 0, tried = 0, wrong = [], soft = 0, mixed = 0;
+  const runs = 240;
+  for (let k = 0; k < runs; k++) {
+    const q = profile(), a = W.programme(q.N, q.G, q.o, q.bend, null), b = every(q);
+    tried += b.tried;
+    if (!a.towers && b.best === Infinity) none++;
+    else if (a.towers && close(a.cost, b.best, 1e-9)) { same++; if (a.towers.some((t) => t.t && !q.N.fix[t.i])) mixed++; } else wrong.push(`${k}: ${a.cost} against ${b.best}`);
+    // With the limits priced, a line that can keep them all is the same line (an angle point on
+    // ground that may not carry a tower is one broken limit either way).
+    const bad = [...q.N.fix].filter((v, i) => v === 1 && !q.N.ok[i]).length;
+    const s = W.programme(q.N, q.G, q.o, q.bend, 1e12);
+if (s.towers && (a.towers ? close(s.cost, a.cost + 1e12 * bad, 1e-6) : s.cost >= 1e12)) soft++;
+  }
+  check(`towers: ${runs} random profiles, the programme's cost is the least of every placement`, !wrong.length && same >= 100, `${same} solved, ${none} with no way, the same by both; ${tried.toLocaleString('en')} placements tried${wrong.length ? '; ' + wrong.slice(0, 3).join('; ') : ''}`);
+  check('towers: some of them stand a tension tower on a straight stretch', mixed > 5, String(mixed));
+  check('towers: with limits priced, the same line where one keeps them all, a broken limit where none does', soft === runs, `${soft} of ${runs}`);
+}
+
+/* ── lines ── */
+// Each Quick Start with its towers, then every limit worked out again from the towers' places and
+// heights alone: true catenaries (not the engine's parabolas), the ground read afresh every 5 m.
+// Named on its own (lines-java) a Quick Start runs by itself.
+const STARTS = { bunbury: [[-33.35077, 115.70126], [-33.15301, 115.76628], 3000, 15], hunter: [[-32.39912, 150.94525], [-32.53131, 151.07635], 4000, 30], java: [[-6.86437, 107.35376], [-6.83953, 107.48860], 3000, 15] };
+for (const k of Object.keys(STARTS)) {
+  if (!(run('lines') || only.includes('lines-' + k))) continue;
+  const [start, finish, buffer, clearance] = STARTS[k];
+  const p = { start, finish, buffer, clearance, approach: 300, cell: 0, k: 2, buildCost: 1000, row: 40, bendCost: 100000, land: {}, slope: 'on', maxSlope: 40, towers: { on: true } };
+  const feats = T.decode(JSON.parse(fs.readFileSync(path.join(here, '..', 'qs', k + '.json'), 'utf8'))), dem = T.decodeDem(new Uint8Array(fs.readFileSync(path.join(here, '..', 'qs', k + '-dem.bin'))));
+  const r = T.route(p, feats, { dem, demKey: k }, null), was = JSON.parse(JSON.stringify(r.out)), ctx = W.context(p, r.out.table, [W.piece(r, feats)], W.heights(dem)), o = W.options({});
+  const out = W.result(ctx, W.optimise(ctx, r.out.line), r.out, p, feats), tw = out.towers, L = tw.list, z = (q) => T.elevation(dem, q[0], q[1]);
+  const kinds = {}; L.forEach((t) => { kinds[t.kind] = (kinds[t.kind] || 0) + 1; });
+  check(`lines ${k}: every limit holds`, !tw.breaks.length, `${L.length} towers (${Object.entries(kinds).map(([a, b]) => b + ' ' + a).join(', ')}), ${(out.cost / 1e6).toFixed(2)}M against ${(was.cost / 1e6).toFixed(2)}M by the metre, ${tw.breaks.length} broken, stages ${tw.stages}`);
+  // The towers and the spans between them, on their own.
+  const dist = (a, b) => { const P = T.makeProj((a.lat + b.lat) / 2, (a.lon + b.lon) / 2), u = P.fwd(a.lat, a.lon), v = P.fwd(b.lat, b.lon); return Math.hypot(u[0] - v[0], u[1] - v[1]); };
+  const span = L.slice(1).map((b, i) => dist(L[i], b)), dead = L.map((t) => t.kind !== 'straight');
+  let from = 0; const S = new Array(span.length);
+  for (let i = 1; i < L.length; i++) if (dead[i]) { const q = span.slice(from, i), s = Math.sqrt(q.reduce((a, x) => a + x ** 3, 0) / q.reduce((a, x) => a + x, 0)); for (let j = from; j < i; j++) S[j] = s; from = i; }
+  const hot = S.map((s) => tension(o, s, 75)), cold = S.map((s) => tension(o, s, 0));
+  // A catenary of constant c between two points L apart and dz higher at the far end: how far
+  // along its lowest point is, and its height above the near end at x.
+  const cat = (c, l, dz) => { const x0 = l / 2 - c * Math.asinh(dz / (2 * c * Math.sinh(l / (2 * c)))); return { x0, y: (x) => c * (Math.cosh((x - x0) / c) - Math.cosh(x0 / c)) }; };
+  let low = Infinity, sagErr = 0; const broken = [], wt = L.map(() => ({ hot: 0, cold: 0 }));
+  span.forEach((l, i) => {
+    const a = L[i], b = L[i + 1], za = z([a.lat, a.lon]) + a.h, zb = z([b.lat, b.lon]) + b.h, H = cat(hot[i], l, zb - za), C = cat(cold[i], l, zb - za);
+    let clear = Math.min(a.h, b.h);
+    for (let x = 0; x <= l; x += 5) clear = Math.min(clear, za + H.y(x) - z([a.lat + x / l * (b.lat - a.lat), a.lon + x / l * (b.lon - a.lon)]));
+    low = Math.min(low, clear); sagErr = Math.max(sagErr, tw.spans[i].clear - clear);
+    wt[i].hot += H.x0; wt[i + 1].hot += l - H.x0; wt[i].cold += C.x0; wt[i + 1].cold += l - C.x0;
+    if (l < 100 - 0.5 || l > 500 + 0.5) broken.push(`span ${i + 1} is ${l.toFixed(0)} m`);
+    if (clear < 11.5 - 0.25) broken.push(`span ${i + 1} clears by ${clear.toFixed(2)} m`);
+  });
+  L.forEach((t, i) => {
+    const wind = ((span[i - 1] || 0) + (span[i] || 0)) / 2, [lo, hi] = dead[i] ? [-200, 600] : [100, 500], q = [wt[i].hot, wt[i].cold];
+    if (wind > 352.5) broken.push(`tower ${i + 1}: wind span ${wind.toFixed(0)} m`);
+    // A sloping span's catenary runs a little longer than the parabola: 3% of the range allowed.
+    if (Math.min(...q) < lo - 15 || Math.max(...q) > hi + 15) broken.push(`tower ${i + 1}: weight span ${q.map((v) => v.toFixed(0)).join(' and ')} m`);
+  });
+  const told = new Set(tw.breaks.map((b) => (b.span != null ? 'span ' + (b.span + 1) : 'tower ' + (b.tower + 1)))), hidden = broken.filter((b) => ![...told].some((t) => b.startsWith(t + ' ') || b.startsWith(t + ':')));
+  check(`lines ${k}: on true catenaries with the ground every 5 m, no limit breaks that the tool does not list`, !hidden.length, hidden.slice(0, 4).join('; ') || `least clearance ${low.toFixed(2)} m of 11.5 m, at most ${(sagErr * 100).toFixed(0)} cm under the tool's own`);
+  // Where they stand, from the map's shapes and not the grid. A cell is judged at its centre, so a
+  // tower may be up to a cell's half diagonal over an edge.
+  const slack = 0.75 * r.g.cell, P = r.g.cor.P, xy = L.map((t) => P.fwd(t.lat, t.lon)), bad = [];
+  const edge = (ring, q) => { let d = Infinity, inside = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [ax, ay] = ring[j], [bx, by] = ring[i], l2 = (bx - ax) ** 2 + (by - ay) ** 2, u = l2 ? Math.max(0, Math.min(1, ((q[0] - ax) * (bx - ax) + (q[1] - ay) * (by - ay)) / l2)) : 0; d = Math.min(d, Math.hypot(ax + u * (bx - ax) - q[0], ay + u * (by - ay) - q[1])); if ((ay > q[1]) !== (by > q[1]) && q[0] < (bx - ax) * (q[1] - ay) / (by - ay) + ax) inside = !inside; } return [d, inside]; };
+  const ends = [P.fwd(...start), P.fwd(...finish)], free = xy.map((q) => Math.min(...ends.map((e) => Math.hypot(e[0] - q[0], e[1] - q[1]))) <= 300 + slack);
+  for (const f of feats.f) {
+    const area = ['residential', 'special', 'protected', 'water'].includes(f[0]); if (!area && !['river', 'minorroad', 'majorroad', 'railway'].includes(f[0])) continue;
+    const rings = f[2].map((r) => { const o = []; for (let i = 0; i < r.length; i += 2) o.push(P.fwd(r[i + 1], r[i])); return o; }), xs = rings.flat().map((q) => q[0]), ys = rings.flat().map((q) => q[1]);
+    if (!xs.length) continue;
+    const x0 = xs.reduce((a, b) => Math.min(a, b)), x1 = xs.reduce((a, b) => Math.max(a, b)), y0 = ys.reduce((a, b) => Math.min(a, b)), y1 = ys.reduce((a, b) => Math.max(a, b));
+    xy.forEach((q, i) => {
+      if (L[i].kind === 'end' || (area && f[0] !== 'water' && free[i]) || q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) return;
+      if (area) { const e = rings.map((g) => edge(g, q)); if (e.filter((v) => v[1]).length % 2 && Math.min(...e.map((v) => v[0])) > slack) bad.push(`tower ${i + 1} in ${f[0]}`); }
+      else rings.forEach((g) => { for (let j = 1; j < g.length; j++) { const l2 = (g[j][0] - g[j - 1][0]) ** 2 + (g[j][1] - g[j - 1][1]) ** 2, u = l2 ? Math.max(0, Math.min(1, ((q[0] - g[j - 1][0]) * (g[j][0] - g[j - 1][0]) + (q[1] - g[j - 1][1]) * (g[j][1] - g[j - 1][1])) / l2)) : 0; if (Math.hypot(g[j - 1][0] + u * (g[j][0] - g[j - 1][0]) - q[0], g[j - 1][1] + u * (g[j][1] - g[j - 1][1]) - q[1]) < 0.1 * r.g.cell) { bad.push(`tower ${i + 1} on a ${f[0]}`); break; } } });
+    });
+  }
+  for (let i = 0; i + 2 < feats.b.length; i += 3) { const q = P.fwd(feats.b[i + 1], feats.b[i]); xy.forEach((t, j) => { if (L[j].kind !== 'end' && Math.hypot(t[0] - q[0], t[1] - q[1]) < feats.b[i + 2] + (free[j] ? 0 : clearance) - slack) bad.push(`tower ${j + 1} ${Math.hypot(t[0] - q[0], t[1] - q[1]).toFixed(0)} m from a building`); }); }
+  check(`lines ${k}: no tower on water, a river, a road, a railway, a building or avoided land`, !bad.length || tw.breaks.some((b) => b.kind === 'site'), bad.slice(0, 5).join('; '));
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  check(`lines ${k}: the parts add up to the cost, the land to the length`, close(sum(out.byCost) + tw.cost.over, out.cost, 1e-9) && close(sum(out.byType), out.length, 1e-6) && close(tw.cost.towers + tw.cost.wires + tw.cost.easement + tw.cost.over, out.cost, 1e-9), `towers ${(tw.cost.towers / 1e6).toFixed(2)}M, wires ${(tw.cost.wires / 1e6).toFixed(2)}M, easement ${(tw.cost.easement / 1e6).toFixed(2)}M, wires over avoided land ${(tw.cost.over / 1e6).toFixed(2)}M`);
+  check(`lines ${k}: the ends stay where they were`, JSON.stringify([out.line[0], out.line[out.line.length - 1]]) === JSON.stringify([was.line[0], was.line[was.line.length - 1]]) && L[0].kind === 'end' && L[L.length - 1].kind === 'end');
 }
 
 console.log(`\naudit: ${pass} passed, ${fail} failed`);
