@@ -21,7 +21,7 @@ export function createCrossing(app, host) {
   function render() {
     if (app.view !== 'X') return; const i = app.stage.insets(), d = app.d; inner.style.cssText = `left:${i[0]}px;right:${i[2]}px;top:${i[1] - 6}px;bottom:${Math.max(34, i[3])}px`;
     if (bad() || none()) { V = null; plan.replaceChildren(h('h3', { text: 'Crossings' }), h('div', { class: 'cds-empty', style: 'margin-top:10px', text: bad() ? 'Crossings count for buried and subsea cables only.' : 'Nothing crosses this route yet.' }), bad() ? '' : h('div', { class: 'cds-insp-acts' }, h('button', { type: 'button', class: 'btn-primary', text: 'Add a crossing', onclick: () => app.addPart({ crossing: true }, null) }))); return; }
-    start3d(); if (box.parentNode !== plan) plan.replaceChildren(title, says, box, chart); const o = app.fresh() && app.res.out.cross;
+    start3d(); if (box.parentNode !== plan) plan.replaceChildren(title, says, box, chart); const o = app.solved() && app.res.out.cross;
     q = sceneOf(d, app.P, o && o.cables.length ? o.len : 0); const at = d.crossings.map(x => x.id).join() + d.scene.type; if (at !== key) { key = at; moved = false; }
     const size = () => { const w = Math.max(240, box.clientWidth), t = Math.max(120, box.clientHeight), was = w === W && t === H; W = w; H = t; return !was; }, start = () => { if (!V || !moved && !act) V = home(q, W, H, app.sel && app.sel.id); hold(q, V); }; size(); start();
     const x = app.sel && d.crossings.find(k => k.id === app.sel.id), s = x ? x.id + ' ' + x.z : ''; if (s !== sel) { sel = s; if (x && !act && Math.abs(x.z - V.zm) > V.half * 0.95) hold(q, Object.assign(V, { zm: x.z })); }   // (one that is picked comes into the picture)
@@ -29,7 +29,7 @@ export function createCrossing(app, host) {
   }
   /* The picture and the graph, for the view as it stands. */
   function paint() {
-    const d = app.d, o = app.fresh() && app.res.out.cross, v = view ? V : flatly(V), pad = padOf(W), cols = new Map(), graph = !!o && o.cables.length > 0; p = project(q, v, W, H, pad); spot = null;
+    const d = app.d, o = app.solved() && app.res.out.cross, v = view ? V : flatly(V), pad = padOf(W), cols = new Map(), graph = !!o && o.cables.length > 0; p = project(q, v, W, H, pad); spot = null;
     const dom = [p.z0, p.z1], sx = niceStep(dom[1] - dom[0], Math.max(2, Math.floor((W - 2 * pad) / 62)));
     title.textContent = `The route ${lost ? 'from above' : 'in 3D'}, over the conductor temperature along it`;
     // (the graph keeps its room and its scale while there is nothing to show on it, so the picture stays where it is in the hand)

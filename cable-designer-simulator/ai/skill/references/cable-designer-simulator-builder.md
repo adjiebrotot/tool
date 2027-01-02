@@ -8,12 +8,13 @@ ask your question. It replies with a link that opens this tool on your scenario 
 assumed, and the tool works out the answer. The rest of this file is written for the assistant.
 
 WHAT THIS TOOL DECIDES
-How much current a power cable can carry where it is laid, or how hot it gets at the current it has.
-The cable is built layer by layer, the circuits are laid in soil, ducts, a duct bank, backfill, open
-air, a tunnel or the seabed, and the tool solves the magnetic field, the losses and the heat of the
-cross-section by finite elements, with the IEC 60287 answer beside its own. It also finds the rating
-over a daily load cycle, how long an overload can last, the current a short circuit may reach, the
-loss in a cable support, the extra heat at a crossing, and the magnetic and electric fields.
+How much current a power cable can carry where it is laid, or how hot it gets at the current it has,
+or which cable is the cheapest that carries it. The cable is built layer by layer, the circuits are
+laid in soil, ducts, a duct bank, backfill, open air, a tunnel or the seabed, and the tool solves
+the magnetic field, the losses and the heat of the cross-section by finite elements, with the IEC
+60287 answer beside its own. It also finds the rating over a daily load cycle, how long an overload
+can last, the current a short circuit may reach, the loss in a cable support, the extra heat at a
+crossing, and the magnetic and electric fields.
 
 HOW TO HELP YOUR USER WITH THIS TOOL
 This is reference material for an AI assistant whose user has asked it to use this tool. It
@@ -104,6 +105,10 @@ Every other key names one input of one thing: `scene.rho`, `cable1.con.area`, `p
 
 `cable1=<ready cable>` puts one of the listed cables in the design, and cable1.<key> changes it. Take the one with the voltage, the insulation and the sheath nearest to the user's, then set what their data sheet gives. The conductor's diameter follows cable1.con.area and cable1.con.shape unless cable1.con.d is given. A key with no value of its own in the list takes the standard's figure for the material.
 
+`cable1=optimised` is an Optimised cable: the tool picks the cable itself. Use it when the user knows the load and asks which cable to take. Give its circuit that load, with circuit1.load.I in A or circuit1.load.S in MVA, since an Optimised cable cannot look for an ampacity. The pick is the best for cable1.opt.goal among those that hold every limit that is on. Continuous current is on from the start, and each other limit goes on with its key: `cable1.opt.limit.screen=31.5,0.5` is an earth fault of 31.5 kA for 0.5 s, `on` takes the defaults and `off` takes the limit off.
+
+An Optimised cable builds its candidates from cable1.opt.metal, .size and .screen in the layers of cable1.opt.from, which should have the user's voltage, and cable1.U sets that voltage. The other choice, cable1.opt.method=list, picks out of the user's own list of cables. A link cannot carry that list: the user uploads it in the tool (Upload CSV or Paste from Excel, in the cable's Choose from tab). No layer key (cable1.con.area, cable1.ins.t and so on) works on an Optimised cable, because its layers are picked. The cost counts the cable alone, without trench, joints or terminations. When the link opens, the pick is made with the IEC 60287 formulas and then proved by finite elements.
+
 `circuit1=cable1` lays a circuit of that cable. circuit1.x and circuit1.d are the middle of the circuit in metres: across the route, and below the ground (above it in open air). circuit1.s is the distance between neighbouring cables' centres in mm, for the flat, vert and tres formations. circuit1.np is how many cables each phase has. A three-core cable is laid as one cable, so its circuit has no formation. Without x and d a new circuit goes to the next free place, and inside a duct bank it takes the nearest free ducts.
 
 `circuit1.at=<x>,<depth>,<phase>;<x>,<depth>,<phase>;...` places every cable of the circuit by hand, in metres, with the phases a, b and c (+ and - for DC).
@@ -162,6 +167,7 @@ sub66-3x500al: 66 kV array 3 × 500 mm² Al. Copper tape, steel wire armour.
 sub220-3x1000cu: 220 kV export 3 × 1000 mm² Cu. Lead sheaths, stainless armour.
 dc320-2000cu: ±320 kV HVDC 2000 mm² Cu. XLPE, lead, two layers of armour.
 dc525-2500cu: ±525 kV HVDC 2500 mm² Cu. XLPE, Al sheath, PE.
+optimised: a cable the tool picks by itself. Its circuit needs circuit1.load.I or circuit1.load.S, and the keys under [An Optimised cable] set it.
 
 [The surroundings: scene]
 scene.type: Installation. One of buried (Buried), air (Air), tunnel (Tunnel), subsea (Subsea). Default buried.
@@ -273,6 +279,27 @@ cable1.lim.e: Limit, emergency. Number, 30 to 250 °C. Leave it out for the stan
 cable1.lim.sc: Limit, short circuit. Number, 50 to 400 °C. Leave it out for the standard's own value.
 cable1.lim.s: Limit, jacket surface. Number, 20 to 150 °C. Leave it out for the standard's own value.
 cable1.lim.E: Limit, peak electric field. Number, 0.5 to 100 kV/mm. Leave it out for the standard's own value.
+
+[An Optimised cable: cable1=optimised, with cable1.name and cable1.U from the list above]
+cable1.opt.method: Choose from. custom (built layer by layer, the default) or list (a maker's list, which the reader adds on the page).
+cable1.opt.goal: Goal. One of cost (Lowest cable cost), life (Lowest lifetime cost), diameter (Smallest diameter), losses (Lowest losses). Default cost.
+cable1.opt.limit.current: Continuous current. 30 to 250 °C. on takes the insulation's own, off leaves it out. On by default.
+cable1.opt.limit.conductor: Conductor fault. 0.1 to 200 kA, 0.05 to 5 s, with commas between. on takes 40,0.5, off leaves it out. Off by default.
+cable1.opt.limit.screen: Screen fault. 0.1 to 200 kA, 0.05 to 5 s, with commas between. on takes 31.5,0.5, off leaves it out. Off by default.
+cable1.opt.limit.stress: Electric stress. 0.5 to 50 kV/mm, 0.5 to 50 kV/mm, with commas between. on takes 8,4, off leaves it out. Off by default.
+cable1.opt.limit.daily: Daily load. on or off. Off by default.
+cable1.opt.limit.emergency: Emergency overload. 1 to 5 × the load, 0.02 to 2000 h, with commas between. on takes 1.2,2, off leaves it out. Off by default.
+cable1.opt.limit.drop: Voltage drop. 0.1 to 50 %, 0.01 to 500 km, 0.1 to 1 as the power factor, with commas between. on takes 3,1,0.9, off leaves it out. Off by default.
+cable1.opt.limit.sheath: Sheath voltage. 1 to 2000 V, 0.01 to 50 km, with commas between. on takes 65,0.5, off leaves it out. Off by default.
+cable1.opt.limit.field: Magnetic field. 0.1 to 10000 µT. on takes 100, off leaves it out. Off by default.
+cable1.opt.limit.diameter: Largest diameter. 5 to 500 mm. on takes 100, off leaves it out. Off by default.
+cable1.opt.from: Start from. A ready AC cable. Default hv132-630cu.
+cable1.opt.metal: Conductor. cu, al or cu,al. Default cu,al.
+cable1.opt.size: Conductor sizes. The smallest and the largest in mm², each one of 50, 70, 95, 120, 150, 185, 240, 300, 400, 500, 630, 800, 1000, 1200, 1400, 1600, 2000, 2500. Default 300,2500.
+cable1.opt.screen: Screen or sheath. One or more of wire (Copper wires), alw (Aluminium wires), al (Aluminium sheath), pb (Lead sheath), keep (Keep), with commas between. Default wire,alw,al,pb.
+cable1.opt.insulation: Insulation. work (worked out, the default) or keep (as in the ready cable).
+cable1.opt.jacket: Jacket. work (worked out, the default) or keep (as in the ready cable).
+cable1.opt.life: Lifetime cost. Energy price per kWh (0.06), years (30), discount rate (0.05) and loss load factor (0.5), with commas between. For goal=life.
 
 [A circuit: circuit1, circuit2 and so on]
 circuit1.name: Name. Text.

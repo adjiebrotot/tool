@@ -138,7 +138,7 @@ export function fillCable(c) {
     lay: { sep: true, gap: 0, fill: null, belt: 0 }, bed: { t: 0, rho: null }, arm: { type: 'none', two: false, flat: false, n: 60, d: 5, w: 7.5, lay: 1500, mu: null, ang: null, loss: 'iec' },
     jk: { mat: 'pe', t: 3.5, rho: null, cv: null }, lim: { c: null, e: null, sc: null, s: null, E: null } };
   const o = {}; for (const k in d) o[k] = d[k] && typeof d[k] === 'object' ? { ...d[k], ...(c && c[k] || {}) } : c && c[k] !== undefined ? c[k] : d[k];
-  if (c?.id) o.id = c.id; if (c?.tpl) o.tpl = c.tpl; return o;
+  if (c?.id) o.id = c.id; if (c?.tpl) o.tpl = c.tpl; if (c?.opt) o.opt = c.opt; return o;
 }
 /* The diameter a conductor of this area and shape usually has, mm. */
 export function usualD(c) { const f = { solid: 1, stranded: 0.872, compact: 0.92, milliken: 0.88, sector: 0.9, hollow: 0.8 }[c.con.shape] || 0.88; return Math.round(Math.sqrt(4 * c.con.area / (Math.PI * f) + (c.con.shape === 'hollow' ? c.con.di ** 2 : 0)) * 10) / 10; }

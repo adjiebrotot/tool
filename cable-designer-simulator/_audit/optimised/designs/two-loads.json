@@ -1,0 +1,600 @@
+{
+ "tool": "cable-designer-simulator",
+ "kind": "design",
+ "version": 1,
+ "design": {
+  "v": 1,
+  "name": "Two circuits, 800 and 300 A",
+  "cables": [
+   {
+    "name": "Optimised cable 1",
+    "cores": 1,
+    "sys": "ac",
+    "U": 132,
+    "con": {
+     "mat": "cu",
+     "area": 630,
+     "shape": "stranded",
+     "d": 30.3,
+     "di": 0,
+     "r20": null,
+     "a": null,
+     "ks": null,
+     "kp": null
+    },
+    "tape": {
+     "t": 0,
+     "rho": null
+    },
+    "cs": {
+     "t": 1.5,
+     "rho": null
+    },
+    "ins": {
+     "mat": "xlpe",
+     "t": 15.5,
+     "eps": null,
+     "tan": null,
+     "rho": null,
+     "cv": null,
+     "sig": null,
+     "sa": null,
+     "sb": null
+    },
+    "is": {
+     "t": 1.3,
+     "rho": null
+    },
+    "wb": {
+     "t": 0,
+     "rho": null
+    },
+    "ms": {
+     "type": "none",
+     "mat": "cu",
+     "n": 60,
+     "d": 1,
+     "lay": 600,
+     "t": 0.1
+    },
+    "sh": {
+     "type": "al",
+     "t": 0.8,
+     "cor": 5,
+     "pitch": 25,
+     "rho": null,
+     "a": null
+    },
+    "ij": {
+     "mat": "pe",
+     "t": 0,
+     "rho": null
+    },
+    "lay": {
+     "sep": true,
+     "gap": 0,
+     "fill": null,
+     "belt": 0
+    },
+    "bed": {
+     "t": 0,
+     "rho": null
+    },
+    "arm": {
+     "type": "none",
+     "two": false,
+     "flat": false,
+     "n": 60,
+     "d": 5,
+     "w": 7.5,
+     "lay": 1500,
+     "mu": null,
+     "ang": null,
+     "loss": "iec"
+    },
+    "jk": {
+     "mat": "pe",
+     "t": 3.5,
+     "rho": null,
+     "cv": null
+    },
+    "lim": {
+     "c": null,
+     "e": null,
+     "sc": null,
+     "s": null,
+     "E": null
+    },
+    "id": "k1",
+    "opt": {
+     "method": "list",
+     "goal": "cost",
+     "limits": {
+      "current": true,
+      "conductor": null,
+      "screen": null,
+      "stress": null,
+      "daily": null,
+      "emergency": null,
+      "drop": null,
+      "sheath": null,
+      "field": null,
+      "diameter": null
+     },
+     "list": {
+      "name": "abb-132kv.csv",
+      "currency": "USD",
+      "rows": [
+       {
+        "name": "185 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 185,
+        "kv": 132,
+        "dcon": 15.8,
+        "ins": 18,
+        "screen": 95,
+        "od": 67.5,
+        "kg": 4.1
+       },
+       {
+        "name": "240 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 240,
+        "kv": 132,
+        "dcon": 18.1,
+        "ins": 17,
+        "screen": 95,
+        "od": 68,
+        "kg": 4.3
+       },
+       {
+        "name": "300 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 300,
+        "kv": 132,
+        "dcon": 20.4,
+        "ins": 16,
+        "screen": 95,
+        "od": 68.3,
+        "kg": 4.4
+       },
+       {
+        "name": "400 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 400,
+        "kv": 132,
+        "dcon": 23.2,
+        "ins": 15,
+        "screen": 95,
+        "od": 69.1,
+        "kg": 4.6
+       },
+       {
+        "name": "500 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 500,
+        "kv": 132,
+        "dcon": 26.2,
+        "ins": 15,
+        "screen": 95,
+        "od": 72.7,
+        "kg": 5.2
+       },
+       {
+        "name": "630 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 630,
+        "kv": 132,
+        "dcon": 29.8,
+        "ins": 15,
+        "screen": 95,
+        "od": 76.5,
+        "kg": 5.8
+       },
+       {
+        "name": "800 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 800,
+        "kv": 132,
+        "dcon": 33.7,
+        "ins": 15,
+        "screen": 95,
+        "od": 81.2,
+        "kg": 6.6
+       },
+       {
+        "name": "1,000 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 1000,
+        "kv": 132,
+        "dcon": 37.9,
+        "ins": 15,
+        "screen": 95,
+        "od": 86.4,
+        "kg": 7.5
+       },
+       {
+        "name": "1,200 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 1200,
+        "kv": 132,
+        "dcon": 42.8,
+        "ins": 15,
+        "screen": 95,
+        "od": 93.7,
+        "kg": 8.7
+       },
+       {
+        "name": "1,400 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 1400,
+        "kv": 132,
+        "dcon": 46.4,
+        "ins": 15,
+        "screen": 95,
+        "od": 97.5,
+        "kg": 9.5
+       },
+       {
+        "name": "1,600 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 1600,
+        "kv": 132,
+        "dcon": 49.8,
+        "ins": 15,
+        "screen": 95,
+        "od": 101.1,
+        "kg": 10.3
+       },
+       {
+        "name": "2,000 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 2000,
+        "kv": 132,
+        "dcon": 54.4,
+        "ins": 15,
+        "screen": 95,
+        "od": 106.1,
+        "kg": 11.8
+       },
+       {
+        "name": "2,500 mm² Al",
+        "maker": "ABB",
+        "metal": "al",
+        "size": 2500,
+        "kv": 132,
+        "dcon": 62,
+        "ins": 15,
+        "screen": 95,
+        "od": 114.3,
+        "kg": 13.8
+       },
+       {
+        "name": "185 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 185,
+        "kv": 132,
+        "dcon": 15.8,
+        "ins": 18,
+        "screen": 95,
+        "od": 67.5,
+        "kg": 5.3
+       },
+       {
+        "name": "240 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 240,
+        "kv": 132,
+        "dcon": 18.1,
+        "ins": 17,
+        "screen": 95,
+        "od": 68,
+        "kg": 5.8
+       },
+       {
+        "name": "300 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 300,
+        "kv": 132,
+        "dcon": 20.4,
+        "ins": 16,
+        "screen": 95,
+        "od": 68.3,
+        "kg": 6.3
+       },
+       {
+        "name": "400 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 400,
+        "kv": 132,
+        "dcon": 23.2,
+        "ins": 15,
+        "screen": 95,
+        "od": 69.1,
+        "kg": 7.1
+       },
+       {
+        "name": "500 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 500,
+        "kv": 132,
+        "dcon": 26.2,
+        "ins": 15,
+        "screen": 95,
+        "od": 72.7,
+        "kg": 8.3
+       },
+       {
+        "name": "630 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 630,
+        "kv": 132,
+        "dcon": 29.8,
+        "ins": 15,
+        "screen": 95,
+        "od": 76.5,
+        "kg": 9.7
+       },
+       {
+        "name": "800 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 800,
+        "kv": 132,
+        "dcon": 33.7,
+        "ins": 15,
+        "screen": 95,
+        "od": 81.2,
+        "kg": 11.5
+       },
+       {
+        "name": "1,000 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 1000,
+        "kv": 132,
+        "dcon": 37.9,
+        "ins": 15,
+        "screen": 95,
+        "od": 86.4,
+        "kg": 13.7
+       },
+       {
+        "name": "1,200 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 1200,
+        "kv": 132,
+        "dcon": 42.8,
+        "ins": 15,
+        "screen": 95,
+        "od": 93.7,
+        "kg": 16.2
+       },
+       {
+        "name": "1,400 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 1400,
+        "kv": 132,
+        "dcon": 46.4,
+        "ins": 15,
+        "screen": 95,
+        "od": 97.5,
+        "kg": 18.2
+       },
+       {
+        "name": "1,600 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 1600,
+        "kv": 132,
+        "dcon": 49.8,
+        "ins": 15,
+        "screen": 95,
+        "od": 101.1,
+        "kg": 20.3
+       },
+       {
+        "name": "2,000 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 2000,
+        "kv": 132,
+        "dcon": 54.4,
+        "ins": 15,
+        "screen": 95,
+        "od": 106.1,
+        "kg": 24.2
+       },
+       {
+        "name": "2,500 mm² Cu",
+        "maker": "ABB",
+        "metal": "cu",
+        "size": 2500,
+        "kv": 132,
+        "dcon": 62,
+        "ins": 15,
+        "screen": 95,
+        "od": 114.3,
+        "kg": 29.3
+       }
+      ]
+     },
+     "try": {
+      "from": "hv132-630cu",
+      "metal": [
+       "cu",
+       "al"
+      ],
+      "size": [
+       300,
+       2500
+      ],
+      "screen": [
+       "wire",
+       "alw",
+       "al",
+       "pb"
+      ],
+      "insulation": "work",
+      "jacket": "work"
+     },
+     "life": {
+      "price": 0.06,
+      "years": 30,
+      "rate": 0.05,
+      "llf": 0.5
+     },
+     "pick": null
+    }
+   }
+  ],
+  "circuits": [
+   {
+    "form": "tre",
+    "s": 250,
+    "x": -0.4,
+    "d": 1,
+    "np": 1,
+    "gs": 500,
+    "poles": 2,
+    "order": "ABC",
+    "load": {
+     "mode": "cur",
+     "I": 800,
+     "S": 100
+    },
+    "lf": 0.8,
+    "curve": null,
+    "bond": "both",
+    "minor": [
+     1,
+     1,
+     1
+    ],
+    "share": "equal",
+    "on": true,
+    "pos": null,
+    "name": "Circuit 1",
+    "cable": "k1",
+    "id": "c1"
+   },
+   {
+    "form": "tre",
+    "s": 250,
+    "x": 0.4,
+    "d": 1,
+    "np": 1,
+    "gs": 500,
+    "poles": 2,
+    "order": "ABC",
+    "load": {
+     "mode": "cur",
+     "I": 300,
+     "S": 100
+    },
+    "lf": 0.8,
+    "curve": null,
+    "bond": "both",
+    "minor": [
+     1,
+     1,
+     1
+    ],
+    "share": "equal",
+    "on": true,
+    "pos": null,
+    "name": "Circuit 2",
+    "cable": "k1",
+    "id": "c2"
+   }
+  ],
+  "parts": [],
+  "scene": {
+   "type": "buried",
+   "f": 50,
+   "tAir": 25,
+   "tSoil": 20,
+   "rho": 1,
+   "cv": 2,
+   "layers": [],
+   "dry": false,
+   "tCrit": 50,
+   "rhoDry": 2.5,
+   "surf": "iso",
+   "hSurf": 15,
+   "solar": 0,
+   "wind": 0,
+   "absorb": 0.4,
+   "emis": 0.9,
+   "mount": "free",
+   "tun": {
+    "shape": "circ",
+    "w": 3,
+    "h": 3,
+    "wall": 0.2,
+    "rho": 1,
+    "d": 10,
+    "x": 0,
+    "tin": 20,
+    "v": 0,
+    "L": 500
+   },
+   "tSea": 10,
+   "rhoSea": 0.7,
+   "cvSea": 3,
+   "water": 0.1,
+   "sup": {
+    "mat": "grp",
+    "t": 2,
+    "h": 100,
+    "p": 300,
+    "arm": 75,
+    "span": null,
+    "mu": 200
+   }
+  },
+  "crossings": [],
+  "study": {
+   "kind": "amp",
+   "days": 5,
+   "step": 30,
+   "lf0": 0.8,
+   "over": 1.3,
+   "hours": 6,
+   "find": "time",
+   "tsc": 1,
+   "ti": null,
+   "tf": null,
+   "ts": null
+  },
+  "mesh": {
+   "q": "medium",
+   "N": 48,
+   "g": 0.22,
+   "refine": 0,
+   "size": 1,
+   "tol": 0.01,
+   "max": 30
+  }
+ }
+}

@@ -1,0 +1,220 @@
+{
+  "about": "The example of the PRD. Steps 1 to 9 and 11 were also worked by a separate script without the engine; the rest are the prototype’s own figures. Each step: the figure and its tolerance.",
+  "steps": {
+    "1 resistance at 90 °C, Ω/km": [
+      0.04705,
+      0.00005
+    ],
+    "2 skin effect": [
+      0.0361,
+      0.0002
+    ],
+    "3 proximity effect": [
+      0.0025,
+      0.0001
+    ],
+    "4 AC resistance, Ω/km": [
+      0.04887,
+      0.00005
+    ],
+    "5 loss in the insulation, W/m": [
+      0.43,
+      0.006
+    ],
+    "6 T1": [
+      0.389,
+      0.001
+    ],
+    "6 T3": [
+      0.05,
+      0.001
+    ],
+    "7 T4, its own heat": [
+      0.62,
+      0.001
+    ],
+    "9 ampacity by formula, A": [
+      909,
+      1
+    ],
+    "10 ampacity in full, A": [
+      909,
+      1
+    ],
+    "10 at 900 A, °C": [
+      88.3,
+      0.1
+    ],
+    "11 cost, US$/m": [
+      72.87,
+      0.1
+    ],
+    "11 weight, kg/m": [
+      6.82,
+      0.05
+    ],
+    "full solves": [
+      1,
+      0
+    ]
+  },
+  "results": [
+    {
+      "name": "132 kV flat, ABB’s list",
+      "quick": "flat132",
+      "loads": [
+        900
+      ],
+      "list": [
+        "abb"
+      ],
+      "of": 26,
+      "pick": "800 mm² Al",
+      "carries": 909,
+      "solves": 1
+    },
+    {
+      "name": "132 kV flat, built to fit",
+      "quick": "flat132",
+      "loads": [
+        900
+      ],
+      "opt": {
+        "limits": {
+          "conductor": [
+            40,
+            0.5
+          ],
+          "screen": [
+            31.5,
+            0.5
+          ]
+        }
+      },
+      "of": 88,
+      "pick": "800 mm² Al, aluminium sheath",
+      "carries": 910,
+      "solves": 1
+    },
+    {
+      "name": "two 132 kV trefoils, ABB’s list",
+      "quick": "trefoil132",
+      "loads": [
+        700,
+        700
+      ],
+      "list": [
+        "abb"
+      ],
+      "of": 26,
+      "pick": "1,000 mm² Al",
+      "carries": 726,
+      "solves": 1
+    },
+    {
+      "name": "two 132 kV trefoils, built to fit",
+      "quick": "trefoil132",
+      "loads": [
+        700,
+        700
+      ],
+      "opt": {
+        "limits": {
+          "conductor": [
+            40,
+            0.5
+          ],
+          "screen": [
+            31.5,
+            0.5
+          ]
+        }
+      },
+      "of": 88,
+      "pick": "1,000 mm² Al, aluminium sheath",
+      "carries": 718,
+      "solves": 2
+    },
+    {
+      "name": "33 kV in soil, four makers",
+      "U": 33,
+      "circuits": [
+        {
+          "d": 0.8,
+          "load": {
+            "mode": "cur",
+            "I": 400
+          }
+        }
+      ],
+      "scene": {
+        "rho": 1.5,
+        "tSoil": 25
+      },
+      "list": [
+        "eland",
+        "topcable",
+        "kmi",
+        "hes"
+      ],
+      "of": 38,
+      "pick": "400 mm² Al",
+      "carries": 448,
+      "solves": 2
+    },
+    {
+      "name": "33 kV on a ladder, four makers",
+      "quick": "ladder33",
+      "loads": [
+        600,
+        600
+      ],
+      "list": [
+        "eland",
+        "topcable",
+        "kmi",
+        "hes"
+      ],
+      "of": 38,
+      "pick": "400 mm² Al",
+      "carries": 659,
+      "solves": 1
+    }
+  ],
+  "screens": [
+    {
+      "screen": "al",
+      "t": 1,
+      "De": 77.8,
+      "kg": 6.1,
+      "cost": 43.15
+    },
+    {
+      "screen": "alw",
+      "wires": [
+        146,
+        1.35
+      ],
+      "De": 78.9,
+      "kg": 6.3,
+      "cost": 44.35
+    },
+    {
+      "screen": "wire",
+      "wires": [
+        175,
+        1
+      ],
+      "De": 78.2,
+      "kg": 6.9,
+      "cost": 85.34
+    },
+    {
+      "screen": "pb",
+      "t": 3.8,
+      "De": 83.8,
+      "kg": 15.5,
+      "cost": 92.9
+    }
+  ]
+}

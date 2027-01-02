@@ -64,9 +64,9 @@ export function select(o) {
   s.addEventListener('change', () => o.onChange(o.opts[s.selectedIndex][0]));
   return h('div', { class: 'field-row' }, labelRow(id, o), s, o.sub ? h('div', { class: 'field-sub', text: o.sub }) : null);
 }
-/* A short choice as the site's segmented control. */
+/* A short choice as the site's segmented control. off: the values that cannot be picked now. */
 export function seg(o) {
-  const id = nid(), g = h('div', { class: 'seg-group seg-fill', role: 'group', id, 'aria-label': o.label, 'data-k': o.k }, o.opts.map(([v, l, t]) => h('button', { type: 'button', class: 'seg-btn' + (String(v) === String(o.value) ? ' active' : ''), 'data-val': String(v), title: t || null, 'aria-pressed': String(v) === String(o.value) ? 'true' : 'false', text: l, onclick: () => { if (String(v) !== String(o.value)) o.onChange(v); } })));
+  const id = nid(), g = h('div', { class: 'seg-group seg-fill', role: 'group', id, 'aria-label': o.label, 'data-k': o.k }, o.opts.map(([v, l, t]) => h('button', { type: 'button', class: 'seg-btn' + (String(v) === String(o.value) ? ' active' : ''), 'data-val': String(v), title: t || null, 'aria-pressed': String(v) === String(o.value) ? 'true' : 'false', disabled: !!o.off?.includes(v), text: l, onclick: () => { if (String(v) !== String(o.value)) o.onChange(v); } })));
   return h('div', { class: 'field-row' }, h('div', { class: 'cds-lab' }, h('span', { class: 'cds-tw' }, h('span', { class: 'field-label', text: o.label }), tip(o.tip))), g, o.sub ? h('div', { class: 'field-sub', text: o.sub }) : null);
 }
 export function toggle(o) {
@@ -97,7 +97,7 @@ export function rows(fields, o) {
     if (f.t === 'num') el = num({ ...common, unit: typeof f.u === 'function' ? f.u(o.ctx) : f.u, min: f.min, max: f.max, step: f.step, int: f.int, none: f.none, std: f.std ? o.std(f.k) : undefined, live: o.live ? v => o.live(f.k, neg && v !== null ? 0 - v : v) : null });
     else if (f.t === 'text') el = text(common);
     else if (f.t === 'bool') el = toggle(common);
-    else if (f.t === 'seg') el = seg({ ...common, opts });
+    else if (f.t === 'seg') el = seg({ ...common, opts, off: f.off?.(o.ctx) });
     else el = select({ ...common, opts });
     if (f.w === 1 || f.t === 'bool' || f.t === 'seg' && !f.half) { flush(); out.push(el); } else { pair.push(el); if (pair.length === 2) flush(); }
   }

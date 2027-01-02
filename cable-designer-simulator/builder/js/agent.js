@@ -4,6 +4,7 @@
      scene.<k> study.<k> mesh.<k>            the surroundings, the study, the mesh
      cable1=<a ready cable>   cable1.<k>     the cables, by their place in the design's list
      part1=<what it is>       part1.<k>      what lies round them
+     cable1=optimised   cable1.opt.<k>       a cable the tool picks: how, for what goal and within which limits
      circuit1=<cable1, or a ready cable>     circuit1.<k>
      crossing1=<circuit, pipe or heat>       crossing1.<k>
    The keys are read in the order the design is built up in, whatever order the link has them in.
@@ -14,6 +15,10 @@ import { TEMPLATES, QUICKSTARTS, template } from './templates.js';
 import { COMPONENTS } from './palette.js';
 import { layers as sizes } from './engine/cable.js';
 import { place } from './engine/build.js';
+import { cleanOpt, GOALS, LIMITS, METHODS, SCREENS } from './engine/optimise.js';
+import { SIZES } from './engine/bespoke.js';
+import { addOptimised, startFrom } from './optimised.js';
+import { GOAL, LIM } from './picks.js';
 import * as M from './model.js';
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), rowsOf = G => G.flatMap(([title, F]) => F.map(f => ({ f, title })));
@@ -30,6 +35,26 @@ const MORE = { at: 'Cables placed', lf: 'Load factor', curve: 'Load of each hour
 const low = s => String(s).trim().toLowerCase(), find = (o, s, name = v => v) => Object.keys(o).find(k => low(k) === low(s)) || Object.keys(o).find(k => low(name(o[k])) === low(s)) || null;
 const num = s => { const t = String(s).replace(/[\s_,$]/g, '').replace(/\u2212/g, '-').replace(/%$/, ''); return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? parseFloat(t) : NaN; };
 const word = (l, ctx) => { if (typeof l !== 'function') return l || ''; try { return l(ctx) || ''; } catch { return ''; } }, titled = (q, name) => (q.title && (!name || name.startsWith('Cable ')) || q.title === 'Ducts' ? q.title + ', ' : '');
+/* ---- An Optimised cable's settings as keys ---- k: { l: its name on the page, says(opt): its text in a link, read(text, no, held): what it sets, or no(why), shown(opt), takes: for the reference } */
+const SCREEN_IS = { wire: 'Copper wires', alw: 'Aluminium wires', al: 'Aluminium sheath', pb: 'Lead sheath', keep: 'Keep' }, METHOD = { custom: 'Custom construction', list: 'From a catalogue' }, LAYER_IS = { work: 'Work out', keep: 'Keep' }, LIFE = [['per kWh', 0, 1e6, 0.06], ['years', 1, 100, 30], ['a year', 0, 0.5, 0.05], ['', 0, 1, 0.5]];
+const pickOne = (L, s) => L.find(v => low(v) === low(s)), nums = (s, F, no, held) => {
+  const t = s.split(',').map(q => q.trim()), v = t.map(q => num(q) / (/%$/.test(q) && F.some(f => f[0] === 'a year') ? 100 : 1)); if (t.length > F.length || v.some(n => !Number.isFinite(n))) return no(F.length > 1 ? `write up to ${F.length} numbers with commas between` : `"${s.slice(0, 40)}" is not a number`);
+  return F.map(([, lo, hi, d], i) => { if (v[i] === undefined) return d; const u = Math.min(hi, Math.max(lo, v[i])); if (u !== v[i]) held(v[i], u); return u; });
+}, several = (s, L, no) => { const t = s.split(',').filter(q => q.trim()), v = t.map(q => pickOne(L, q)); return !v.length || v.includes(undefined) ? no(`write one or more of ${L.join(', ')}, with commas between`) : v.filter((q, i) => v.indexOf(q) === i); }, word1 = (s, L, no) => pickOne(L, s) ?? no(`"${s.slice(0, 40)}" is not one of ${L.join(', ')}`);
+const span = ([u, lo, hi]) => `${lo} to ${hi} ${u === 'pf' ? 'as the power factor' : u}`, OPTS = {
+  method: { l: 'Choose from', says: o => o.method, read: (s, no) => word1(s, METHODS, no), put: (o, v) => { o.method = v; }, shown: o => METHOD[o.method], takes: 'custom (built layer by layer, the default) or list (a maker\'s list, which the reader adds on the page)' },
+  goal: { l: 'Goal', says: o => o.goal, read: (s, no) => word1(s, GOALS, no), put: (o, v) => { o.goal = v; }, shown: o => GOAL[o.goal].name, takes: `One of ${GOALS.map(g => `${g} (${GOAL[g].name})`).join(', ')}. Default cost` },
+  ...Object.fromEntries(Object.entries(LIMITS).map(([k, F]) => ['limit.' + k, { l: LIM[k].name, says: o => { const v = o.limits[k]; return v === null ? 'off' : v === true ? 'on' : String(v); }, put: (o, v) => { o.limits[k] = v; },
+    read: (s, no, held) => { if (/^(off|false|no)$/i.test(s.trim())) return null; if (/^(on|true|yes)$/i.test(s.trim())) return !F.length || k === 'current' ? true : F.length > 1 ? F.map(f => f[3]) : F[0][3]; if (!F.length) return no('write on or off'); const v = nums(s, F, no, held); return v && (F.length > 1 ? v : v[0]); },
+    shown: o => { const v = o.limits[k]; return v === null ? 'Off' : v === true ? 'On' : k === 'current' ? v + ' °C' : LIM[k].asked(v); }, takes: F.length ? `${F.map(span).join(', ')}${F.length > 1 ? ', with commas between' : ''}. on takes ${k === 'current' ? 'the insulation\'s own' : F.map(f => f[3]).join()}, off leaves it out. ${k === 'current' ? 'On' : 'Off'} by default` : 'on or off. Off by default' }])),
+  from: { l: 'Start from', says: o => o.try.from, read: (s, no) => { const t = TEMPLATES.find(q => low(q.tpl) === low(s)); return !t ? no(`"${s.slice(0, 40)}" is not a ready cable`) : t.sys === 'dc' ? no('it needs a ready AC cable') : t.tpl; }, put: (o, v, c) => startFrom(c, v), shown: o => template(o.try.from).name, takes: 'A ready AC cable. Default hv132-630cu' },
+  metal: { l: 'Conductor', says: o => o.try.metal.join(), read: (s, no) => several(s, ['cu', 'al'], no), put: (o, v) => { o.try.metal = v; }, shown: o => o.try.metal.map(m => ({ cu: 'Copper', al: 'Aluminium' })[m]).join(', '), takes: 'cu, al or cu,al. Default cu,al' },
+  size: { l: 'Conductor sizes', says: o => o.try.size.join(), read: (s, no) => { const v = s.split(',').map(num); return v.length > 2 || v.some(n => !SIZES.includes(n)) ? no('write the smallest and the largest, each one of ' + SIZES.join(', ')) : [Math.min(...v), Math.max(...v)]; }, put: (o, v) => { o.try.size = v; }, shown: o => o.try.size.join(' to ') + ' mm²', takes: `The smallest and the largest in mm², each one of ${SIZES.join(', ')}. Default 300,2500` },
+  screen: { l: 'Screen or sheath', says: o => o.try.screen.join(), read: (s, no) => several(s, SCREENS, no), put: (o, v) => { o.try.screen = v; }, shown: o => o.try.screen.map(s => SCREEN_IS[s]).join(', '), takes: `One or more of ${SCREENS.map(s => `${s} (${SCREEN_IS[s]})`).join(', ')}, with commas between. Default wire,alw,al,pb` },
+  ...Object.fromEntries([['insulation', 'Insulation'], ['jacket', 'Jacket']].map(([k, l]) => [k, { l, says: o => o.try[k], read: (s, no) => word1(s, ['work', 'keep'], no), put: (o, v) => { o.try[k] = v; }, shown: o => LAYER_IS[o.try[k]], takes: 'work (worked out, the default) or keep (as in the ready cable)' }])),
+  life: { l: 'Lifetime cost', says: o => [o.life.price, o.life.years, o.life.rate, o.life.llf].join(), read: (s, no, held) => nums(s, LIFE, no, held), put: (o, [price, years, rate, llf]) => { o.life = { price, years: Math.round(years), rate, llf }; }, shown: o => `${o.life.price} per kWh, ${o.life.years} years, ${+(o.life.rate * 100).toFixed(4)}%, loss load factor ${o.life.llf}`, takes: 'Energy price per kWh (0.06), years (30), discount rate (0.05) and loss load factor (0.5), with commas between. For goal=life' }
+};
+const optSays = c => Object.fromEntries(Object.entries(OPTS).map(([k, q]) => [k, q.says(c.opt)])), OWN = ['name', 'U'], listless = c => c.opt ? { ...c, opt: { ...c.opt, list: { ...cleanOpt({}).list, currency: c.opt.list.currency }, pick: null } } : c;
 const ready = id => M.clean({ cables: [template(id)] }).cables[0], readyId = s => { const t = TEMPLATES.find(q => low(q.tpl) === low(s)); return t ? t.tpl : null; };
 
 /* ---- A link's keys onto a design ----
@@ -76,12 +101,19 @@ export function lay(app, from, list) {
     else { d.scene.layers = L.slice(0, 8).map(p => Object.fromEntries(LAYER.map((f, i) => { const v = hold(f, p[i]); if (v !== p[i]) held.push(['layers', p[i], v]); return [f.k, v]; }))).sort((a, b) => a.d - b.d); done.layers = { label: 'Soil layers', value: d.scene.layers.map(l => `to ${l.d} m, ${l.rho} K·m/W`).join('; ') || 'None' }; }
   }
 
+  /* A new Optimised cable in the nth place, and its settings */
+  const fresh = n => { const was = d.cables[n - 1], z = { ...d, cables: d.cables.filter(c => c !== was) }; addOptimised(z); const c = z.cables[z.cables.length - 1]; c.id = was ? was.id : M.newId(d, 'k'); return c; };
+  function settings(c, g, pre, name) {
+    for (const k in g) if (k && !OWN.includes(k) && !(k.startsWith('opt.') && Object.hasOwn(OPTS, k.slice(4)))) fails[`${pre}.${k}`] = k.startsWith('opt') ? 'there is no such setting on an Optimised cable' : 'its layers are picked by the tool';
+    for (const k in OPTS) { const key = `${pre}.opt.${k}`; if (!Object.hasOwn(g, 'opt.' + k)) continue; const v = OPTS[k].read(g['opt.' + k], why => { fails[key] = why; return undefined; }, (a, b) => held.push([key, a, b])); if (v === undefined) continue; OPTS[k].put(c.opt, v, c); done[key] = { label: `${name}: ${OPTS[k].l}`, value: OPTS[k].shown(c.opt) }; }
+  }
   each('cable', (n, g, was) => {
-    const pre = 'cable' + n, tpl = '' in g ? readyId(g['']) : null; if ('' in g && !tpl) fails[pre] = `"${g[''].slice(0, 40)}" is not a ready cable`; if (!was && !tpl && Object.keys(g).length === 1 && '' in g) return;
-    const old = was && M.clone(was), c = was && !tpl ? was : { ...ready(tpl || 'hv132-630cu'), id: was ? was.id : M.newId(d, 'k') }; if (!was && !tpl) { c.name = 'Cable ' + n; delete c.tpl; } d.cables[n - 1] = c; if (tpl) done[pre] = { label: 'Cable ' + n, value: c.name };
+    const pre = 'cable' + n, pick = '' in g && low(g['']) === 'optimised', tpl = '' in g ? pick || readyId(g['']) : null; if ('' in g && !tpl) fails[pre] = `"${g[''].slice(0, 40)}" is not a ready cable`; if (!was && !tpl && Object.keys(g).length === 1 && '' in g) return;
+    const old = was && M.clone(was), c = was && !tpl ? was : pick ? fresh(n) : { ...ready(tpl || 'hv132-630cu'), id: was ? was.id : M.newId(d, 'k') }; if (!was && !tpl) { c.name = 'Cable ' + n; delete c.tpl; } d.cables[n - 1] = c; if (tpl) done[pre] = { label: 'Cable ' + n, value: c.name };
     const at = {}, kind = () => [c.cores, c.sys, c.U, c.con.mat, c.con.area, c.ins.mat].join(), first = kind();
-    fields(T.cable, g, pre + '.', 'Cable ' + n, () => c, (k, v) => { at[k] = v; set(c, k, v); follow(c, k); for (const q in at) set(c, q, at[q]); });
-    if (!('name' in g) && kind() !== first) c.name = 'Cable ' + n;   // its name told the size it had
+    if (c.opt) settings(c, g, pre, 'Cable ' + n); else for (const k in g) if (k.startsWith('opt.')) fails[`${pre}.${k}`] = `it is for an Optimised cable: write ${pre}=optimised first`;
+    fields(c.opt ? T.cable.filter(q => OWN.includes(q.f.k)) : T.cable, g, pre + '.', 'Cable ' + n, () => c, (k, v) => { at[k] = v; set(c, k, v); follow(c, k); for (const q in at) set(c, q, at[q]); });
+    if (!c.opt && !('name' in g) && kind() !== first) c.name = 'Cable ' + n;   // its name told the size it had
     if (old && (old.cores !== c.cores || old.sys !== c.sys)) app.recheck(d, c.id, old);
   });
 
@@ -142,22 +174,22 @@ function berth(d, cab) {
 /* ---- The link that opens this design ----
    In words a person and a chatbot can read. It is laid on an empty design here first, and says whatever that leaves different; a design
    its keys cannot carry whole goes as json. */
-const same = d => { const at = new Map(d.cables.map((c, i) => [c.id, i])), ids = o => { const { id, tpl, ...r } = o; return r; }; return JSON.stringify([d.name, d.scene, d.cables.map(ids), d.circuits.map(c => ({ ...ids(c), cable: at.get(c.cable), pos: c.form === 'custom' && c.pos ? M.spots(d, c).map(p => [p.x, p.d, p.ph]) : null })), d.parts.map(ids), d.crossings.map(x => ({ ...ids(x), cable: at.get(x.cable) })), d.study, d.mesh]); };
+const same = d => { const at = new Map(d.cables.map((c, i) => [c.id, i])), ids = o => { const { id, tpl, ...r } = o; return r; }; return JSON.stringify([d.name, d.scene, d.cables.map(c => c.opt ? [c.name, c.U, optSays(c)] : ids(c)), d.circuits.map(c => ({ ...ids(c), cable: at.get(c.cable), pos: c.form === 'custom' && c.pos ? M.spots(d, c).map(p => [p.x, p.d, p.ph]) : null })), d.parts.map(ids), d.crossings.map(x => ({ ...ids(x), cable: at.get(x.cable) })), d.study, d.mesh]); };
 export function keysOf(app, src) {
   const d = M.clean(src), K = {}, air = d.scene.type === 'air', put = (k, v) => { if (K[k] === v) return false; K[k] = v; return true; };
   const says = (f, v, ctx) => (v === null ? '' : f.k === 'cable' ? 'cable' + (d.cables.findIndex(c => c.id === v) + 1) : f.t === 'num' && f.neg && f.neg(ctx) ? String(-v || 0) : String(v));
   const q = QUICKSTARTS.find(z => same({ ...M.clean(z.doc()), mesh: d.mesh }) === same(d)); if (q) put('qs', q.id);
-  if (!q) { if (d.scene.type !== 'buried') put('scene.type', d.scene.type); d.cables.forEach((c, i) => put('cable' + (i + 1), readyId(c.tpl || '') || 'hv132-630cu')); d.parts.forEach((p, i) => put('part' + (i + 1), p.type)); d.circuits.forEach((c, i) => { const n = 'circuit' + (i + 1); put(n, says({ k: 'cable' }, c.cable)); if (c.form === 'custom' && c.pos) put(n + '.at', M.spots(d, c).map(p => [p.x, air ? -p.d || 0 : p.d, M.cabOf(d, c).sys === 'dc' ? p.ph + 1 : 'ABC'[p.ph]].join(',')).join(';')); else { put(n + '.x', String(c.x)); put(n + '.d', String(air ? -c.d || 0 : c.d)); if (d.parts.some(p => p.type === 'bank')) put(n + '.s', String(c.s)); } }); d.crossings.forEach((x, i) => put('crossing' + (i + 1), x.kind)); }
+  if (!q) { if (d.scene.type !== 'buried') put('scene.type', d.scene.type); d.cables.forEach((c, i) => put('cable' + (i + 1), c.opt ? 'optimised' : readyId(c.tpl || '') || 'hv132-630cu')); d.parts.forEach((p, i) => put('part' + (i + 1), p.type)); d.circuits.forEach((c, i) => { const n = 'circuit' + (i + 1); put(n, says({ k: 'cable' }, c.cable)); if (c.form === 'custom' && c.pos) put(n + '.at', M.spots(d, c).map(p => [p.x, air ? -p.d || 0 : p.d, M.cabOf(d, c).sys === 'dc' ? p.ph + 1 : 'ABC'[p.ph]].join(',')).join(';')); else { put(n + '.x', String(c.x)); put(n + '.d', String(air ? -c.d || 0 : c.d)); if (d.parts.some(p => p.type === 'bank')) put(n + '.s', String(c.s)); } }); d.crossings.forEach((x, i) => put('crossing' + (i + 1), x.kind)); }
   const from = () => (q ? { ...M.clean(q.doc()) } : M.blank());
   for (let turn = 0; turn < 5; turn++) {
     const got = lay(app, from(), Object.entries(K).filter(([k]) => k !== 'qs')).d; if (same(got) === same(d)) return K; let more = false;
     const diff = (rows, a, b, pre, ctx, idx = v => v) => rows.forEach(({ f }) => { const v = get(a, f.k), w = get(b, f.k); if ((f.k === 'cable' ? idx(v, d) !== idx(w, got) : v !== w) && v !== undefined) more = put(pre + f.k, says(f, v, ctx)) || more; }), idx = (v, z) => z.cables.findIndex(c => c.id === v);
     if (got.name !== d.name) more = put('name', d.name) || more; diff(T.scene, d.scene, got.scene, 'scene.', d.scene); if (JSON.stringify(got.scene.layers) !== JSON.stringify(d.scene.layers)) more = put('layers', d.scene.layers.map(l => l.d + ':' + l.rho).join(',')) || more;
-    d.cables.forEach((c, i) => got.cables[i] && diff(T.cable, c, got.cables[i], `cable${i + 1}.`, c)); d.parts.forEach((p, i) => got.parts[i] && diff(T.part[p.type], p, got.parts[i], `part${i + 1}.`, { c: p, doc: d, scene: d.scene }));
+    d.cables.forEach((c, i) => { const g = got.cables[i], n = `cable${i + 1}.`; if (!g) return; diff(c.opt ? T.cable.filter(r => OWN.includes(r.f.k)) : T.cable, c, g, n, c); if (c.opt && g.opt) { const a = optSays(c), b = optSays(g); for (const k in a) if (a[k] !== b[k]) more = put(n + 'opt.' + k, a[k]) || more; } }); d.parts.forEach((p, i) => got.parts[i] && diff(T.part[p.type], p, got.parts[i], `part${i + 1}.`, { c: p, doc: d, scene: d.scene }));
     d.circuits.forEach((c, i) => { const g = got.circuits[i], n = `circuit${i + 1}.`; if (!g) return; diff(T.circuit.filter(r => r.f.k !== 'form' || c.form !== 'custom'), c, g, n, { c, cab: M.cabOf(d, c), doc: d, scene: d.scene }, idx); if (g.lf !== c.lf) more = put(n + 'lf', String(c.lf)) || more; if (c.curve && JSON.stringify(g.curve) !== JSON.stringify(c.curve)) more = put(n + 'curve', c.curve.join(',')) || more; });
     d.crossings.forEach((x, i) => got.crossings[i] && diff(T.crossing, x, got.crossings[i], `crossing${i + 1}.`, { c: x, doc: d, scene: d.scene }, idx)); diff(T.study, d.study, got.study, 'study.', d.study); diff(T.mesh, d.mesh, got.mesh, 'mesh.', d.mesh); if (!more) break;
   }
-  return { json: JSON.stringify(d) };
+  return { json: JSON.stringify({ ...d, cables: d.cables.map(listless) }) };   // the list of an Optimised cable stays on the page
 }
 const RANK = ['v', 'qs', 'json', 'name', 'scene', 'layers', 'cable', 'part', 'circuit', 'crossing', 'study', 'mesh', 'view'], rank = k => { const m = ONE.exec(k); return RANK.indexOf(m ? m[1] : k.split('.')[0]) * 1000 + (m ? +m[2] : 0); };
 export function linkOf(app) {
@@ -198,7 +230,7 @@ export function wire(app) {
   window.__CDS_AGENT = {
     keys() {
       const cab = ready('hv132-630cu'), doc = M.clean({ cables: [cab] }); app.circuitPut(doc.cables[0].id, 'flat')(doc, null); const c = doc.circuits[0], ctx = { c, cab: doc.cables[0], doc, scene: doc.scene };
-      return { scene: line('scene.', T.scene, blank.scene, blank.scene), study: line('study.', T.study, blank.study, blank.study), mesh: line('mesh.', T.mesh, blank.mesh, blank.mesh), cable: line('cable1.', T.cable, null, { ...ready('mv20-3x240al'), cores: 3 }), circuit: line('circuit1.', T.circuit, c, ctx),
+      return { opt: Object.entries(OPTS).map(([k, q]) => [`cable1.opt.${k}`, q.l, q.takes]), scene: line('scene.', T.scene, blank.scene, blank.scene), study: line('study.', T.study, blank.study, blank.study), mesh: line('mesh.', T.mesh, blank.mesh, blank.mesh), cable: line('cable1.', T.cable, null, { ...ready('mv20-3x240al'), cores: 3 }), circuit: line('circuit1.', T.circuit, c, ctx),
         part: Object.entries(MAKE).map(([k, q]) => { const p = M.clean({ parts: [q.make] }).parts[0]; return { key: k, name: q.name, type: p.type, rows: line('part1.', T.part[p.type], p, { c: p, doc, scene: doc.scene }) }; }), crossing: line('crossing1.', T.crossing, CROSS, { c: CROSS, doc, scene: doc.scene }) };
     },
     cables: () => TEMPLATES.map(t => ({ id: t.tpl, group: t.group, name: t.name, sub: t.sub })), quick: () => QUICKSTARTS.map(q => { const { name, ...keys } = keysOf(app, { ...q.doc(), name: 'x' }); return { id: q.id, name: q.name, sub: q.sub, keys }; }),

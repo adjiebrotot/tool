@@ -49,7 +49,7 @@
   "applicationSubCategory": "Power cable ampacity",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2027-01-01",
+  "dateModified": "2027-01-02",
   "screenshot": "https://tool.adjiebrotots.com/og/cable-designer-simulator.jpg",
   "offers": {
     "@type": "Offer",
@@ -66,6 +66,7 @@
   "featureList": [
     "19 cable templates from 0.6/1 kV to 400 kV AC and 320 kV HVDC, every layer editable",
     "The cable in 3D with each layer cut back, to turn and zoom while it is edited",
+    "An Optimised cable: the cheapest that holds every limit, out of a list you upload or built layer by layer, estimated by IEC 60287 and proved by finite elements",
     "Single-core and multi-core cables in flat, trefoil, vertical or free positions, dragged on a drawing to scale",
     "Buried, open air, tunnel and subsea installations, with soil layers and soil that dries out",
     "Supports in open air: ladder, tray, wall, brackets, pole or tower, each with its effect on the ampacity and its own loss",
@@ -138,6 +139,14 @@
     },
     {
       "@type": "Question",
+      "name": "Can it choose the cable, or do I start from a template?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Either. The templates are typical for their voltage and size, with resistances from IEC 60228 and materials from IEC 60287, and no maker's product. Take the nearest and type in your data sheet.\n\nAn Optimised cable is chosen for you. Type its load and switch on its limits, and the tool picks the cheapest that holds them all, out of your own list (CSV or pasted cells) or built layer by layer. The cost is the cable alone, without trench or joints."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Why does the finite element result differ from IEC 60287?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -166,14 +175,6 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes. Turn on Soil dries out in the Scene tab and give the critical temperature and the dry resistivity. Wherever the soil passes that temperature it takes the dry value, and the solution repeats until the boundary settles. With it off, the soil keeps one resistivity however hot the jacket gets, which is optimistic for a cable that runs near its limit all day."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What are the cable templates based on?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "They are typical constructions for their voltage and size, with conductor resistances from IEC 60228 and material properties from IEC 60287. They are not any maker's product. Pick the nearest one, then type the diameters, thicknesses and resistances from your data sheet: the drawing follows as you type, and the edited cable stays in your design."
       }
     }
   ]
@@ -218,7 +219,7 @@
     </section>
 
     <ol class="cdl-steps" aria-label="How it works">
-      <li><span class="cdl-n" aria-hidden="true">1</span><div><h2>Build the cable</h2><p>Start from one of 19 templates, 0.6/1 kV to 400 kV, and change any layer.</p></div></li>
+      <li><span class="cdl-n" aria-hidden="true">1</span><div><h2>Build the cable</h2><p>Start from one of 19 templates, 0.6/1 kV to 400 kV, and change any layer. Or let the tool pick the cheapest that holds your limits.</p></div></li>
       <li><span class="cdl-n" aria-hidden="true">2</span><div><h2>Lay it out</h2><p>Place circuits, ducts, backfill and pipes on a drawing to scale.</p></div></li>
       <li><span class="cdl-n" aria-hidden="true">3</span><div><h2>Simulate</h2><p>Ampacity, temperature, magnetic and electric fields, losses and crossings.</p></div></li>
     </ol>
@@ -241,6 +242,15 @@
         <li><a href="builder/#start=bundle320"><img src="img/bundle320.webp" alt="" loading="lazy" width="640" height="400"><b>±320 kV HVDC bundle</b><span>In the water, on the seabed</span></a></li>
         <li><a href="builder/#start=crossing"><img src="img/crossing.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV over a steam pipe</b><span>A crossing</span></a></li>
       </ul>
+    </section>
+
+    <section class="card cdl-sec" aria-labelledby="cdlPick">
+      <div class="cdl-head">
+        <h2 id="cdlPick">Or let it pick the cable</h2>
+        <a href="guides/#optimised">How it picks →</a>
+      </div>
+      <p class="cdl-note">Lay an Optimised cable, give it a load and its limits, and it picks from your list or builds one from the metals, sizes and screens you allow.</p>
+      <p class="cdl-note">For 900 A at 132 kV it goes through 26 cables and stops at 800 mm² aluminium, which carries 909 A. The next cheaper, 630 mm², carries 801 A.</p>
     </section>
 
     <!-- Display ad (Display 3): between the two content cards, below the hero and its button (.ad-slot in shared.css) -->
@@ -278,6 +288,11 @@
       <p>No. It is a simplified tool in the same spirit, for concept work, teaching and a second opinion. It solves the cross-section by finite elements, adds the daily cycle, emergency overload, short circuit and crossings, and shows IEC 60287 beside the result. It leaves out joints and terminations, cable forces, a library of makers' cables and a record of how a study was approved. A final rating still needs the data sheet and an engineer's review.</p>
     </details>
     <details>
+      <summary><h3>Can it choose the cable, or do I start from a template?</h3></summary>
+      <p>Either. The templates are typical for their voltage and size, with resistances from IEC 60228 and materials from IEC 60287, and no maker's product. Take the nearest and type in your data sheet.</p>
+      <p>An Optimised cable is chosen for you. Type its load and switch on its limits, and the tool picks the cheapest that holds them all, out of your own list (CSV or pasted cells) or built layer by layer. The cost is the cable alone, without trench or joints.</p>
+    </details>
+    <details>
       <summary><h3>Why does the finite element result differ from IEC 60287?</h3></summary>
       <p>For cables in uniform soil the two agree within about 1%. They part where the standard simplifies: it spaces heat evenly round a trefoil, uses fitted formulas for sheath and armour losses, and turns a duct bank or backfill into an equivalent soil. The finite element model solves the drawn shape instead. A gap of several percent on a three-core armoured cable or a crowded bank is expected, and the results show which quantity causes it.</p>
     </details>
@@ -293,17 +308,13 @@
       <summary><h3>Can it show soil drying out around hot cables?</h3></summary>
       <p>Yes. Turn on Soil dries out in the Scene tab and give the critical temperature and the dry resistivity. Wherever the soil passes that temperature it takes the dry value, and the solution repeats until the boundary settles. With it off, the soil keeps one resistivity however hot the jacket gets, which is optimistic for a cable that runs near its limit all day.</p>
     </details>
-    <details>
-      <summary><h3>What are the cable templates based on?</h3></summary>
-      <p>They are typical constructions for their voltage and size, with conductor resistances from IEC 60228 and material properties from IEC 60287. They are not any maker's product. Pick the nearest one, then type the diameters, thicknesses and resistances from your data sheet: the drawing follows as you type, and the edited cable stays in your design.</p>
-    </details>
   </section>
   <!-- faq:end -->
   </main>
 
   <footer>
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2027-01-01">1 January 2027</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2027-01-02">2 January 2027</time></span></p>
     <div class="cdl-made">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="cdl-flag">
       <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>

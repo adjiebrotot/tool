@@ -60,7 +60,7 @@
     {
       "@type": "HowToStep",
       "name": "Build the cable",
-      "text": "Pick a template, or start a new cable, and set each layer. The cable is drawn in 3D as you type."
+      "text": "Pick a template and set each layer, drawn in 3D as you type. Or lay an Optimised cable, and the tool picks the cable."
     },
     {
       "@type": "HowToStep",
@@ -142,7 +142,7 @@
       <ol class="gd-three">
         <li>
           <h3><span class="gd-n" aria-hidden="true">1</span>Build the cable</h3>
-          <p>Pick a template, or start a new cable, and set each layer. The cable is drawn in 3D as you type.</p>
+          <p>Pick a template and set each layer, drawn in 3D as you type. Or lay an Optimised cable, and the tool picks the cable.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">2</span>Lay it out</h3>
@@ -158,6 +158,7 @@
         <a href="#start">Quick start</a>
         <a href="#cable">Build a cable</a>
         <a href="#lay">Lay out circuits</a>
+        <a href="#optimised">Optimised cable</a>
         <a href="#parts">Components</a>
         <a href="#scene">Set the scene</a>
         <a href="#subsea">Subsea cables</a>
@@ -283,6 +284,44 @@
         <li>Loose circuits can be joined: select them and press Ctrl+G. Six cables become one circuit with two cables a phase, and Properties asks whether they share the current equally or by impedance.</li>
         <li>Sheath bonding belongs to the circuit: single point, both ends, or cross-bonded with the length of each minor section.</li>
         <li>Cables that overlap are named and marked before a run, so nothing impossible is solved.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="optimised" aria-labelledby="optimised-h">
+      <h2 id="optimised-h">Optimised cable</h2>
+      <p class="gd-sub">At the top of the Cables list is a cable with no size of its own. Say what its circuit has to carry, and the tool picks the cheapest one that holds every limit you switch on.</p>
+      <div class="gd-demo" data-demo="optimised" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Type a load, set the limits, prove the pick</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Lay it and give it a load</h3><p>It arrives with 500 A. Type your own current or power, and the card on the drawing names the cable as you type.</p></li>
+          <li><h3>Say where it comes from</h3><p>Open its list and limits. Custom construction tries every metal, size and screen you allow. From a catalogue picks out of your own list.</p></li>
+          <li><h3>Set what it must meet</h3><p>Each switch adds a limit. The figure beside it is what the pick has.</p></li>
+          <li><h3>Prove it</h3><p>Simulate solves the pick in full. The result opens with the reason the next cheaper cable fails.</p></li>
+        </ol>
+      </div>
+      <p>A pick tagged <strong>Estimated</strong> comes from the IEC 60287 formulas and follows every change. Simulate makes it Proved: the finite element method has solved it at your loads, and no cheaper cable is left that could still pass. Once you are happy with it, Keep this cable turns it into an ordinary cable that later changes leave alone.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Limit</th><th>It holds when</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Continuous current</th><td data-l="It holds when">No conductor in the design is over its limit at the loads typed, the circuits beside this one included</td></tr>
+          <tr><th scope="row">Conductor fault</th><td data-l="It holds when">The conductor takes the fault current for its time without passing its short-circuit temperature (IEC 60949)</td></tr>
+          <tr><th scope="row">Screen fault</th><td data-l="It holds when">The screen wires or the sheath do the same</td></tr>
+          <tr><th scope="row">Electric stress</th><td data-l="It holds when">The field at the conductor screen and at the insulation screen stay within the two figures</td></tr>
+          <tr><th scope="row">Daily load</th><td data-l="It holds when">The hottest hour of the circuit's day is within the limit, in place of its peak held without end</td></tr>
+          <tr><th scope="row">Emergency overload</th><td data-l="It holds when">The load can rise by the multiple for the hours typed before the insulation reaches its emergency temperature. Only Simulate tests it, so the pick may move up a size then</td></tr>
+          <tr><th scope="row">Voltage drop</th><td data-l="It holds when">The drop over the length, at the power factor, is within the share typed</td></tr>
+          <tr><th scope="row">Sheath voltage</th><td data-l="It holds when">The voltage induced along the sheath is within the figure at full load. It counts for circuits bonded at one end or cross-bonded</td></tr>
+          <tr><th scope="row">Magnetic field</th><td data-l="It holds when">The highest flux density 1 m above the ground is within the figure</td></tr>
+          <tr><th scope="row">Largest diameter</th><td data-l="It holds when">The cable fits, measured over its jacket</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>A list is a CSV file, or cells pasted from Excel, with one row for each cable. A row needs the conductor's size, its metal and the rated voltage. The insulation, the overall diameter, the weight and the price bring the cable that is built from it closer to the real one. Template saves a file with the headings.</li>
+        <li>Before anything is added, the tool shows which heading went to which figure and the cables it built from them. A figure in grey is one the list did not give: type over it with the maker's.</li>
+        <li>Excel workbooks and PDF catalogues are not read. Save the sheet as CSV, or copy its cells.</li>
+        <li>In custom construction each layer is sized by a rule: the insulation by the electric stress above 36 kV and by IEC 60502-2 up to there, the screen by the earth fault, and the jacket by the diameter under it.</li>
+        <li>Above 36 kV, screen wires get an aluminium foil of 0.2 mm over them when a list names none. It adds to the losses, so type 0 for a cable that has none.</li>
+        <li>The cost is that of the cable alone, without trench, joints or terminations. A list keeps one currency. Where it has no prices, a cable costs three times its metal and plastic, at prices of December 2026.</li>
       </ul>
     </section>
 

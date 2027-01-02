@@ -9,7 +9,7 @@ Cable Designer & Simulator is a free calculator that runs in the user's browser.
 
 ## What it decides
 
-- **Cable Designer & Simulator** (`cable-designer-simulator/builder`): How much current a power cable can carry where it is laid, or how hot it gets at the current it has. The cable is built layer by layer, the circuits are laid in soil, ducts, a duct bank, backfill, open air, a tunnel or the seabed, and the tool solves the magnetic field, the losses and the heat of the cross-section by finite elements, with the IEC 60287 answer beside its own. It also finds the rating over a daily load cycle, how long an overload can last, the current a short circuit may reach, the loss in a cable support, the extra heat at a crossing, and the magnetic and electric fields.
+- **Cable Designer & Simulator** (`cable-designer-simulator/builder`): How much current a power cable can carry where it is laid, or how hot it gets at the current it has, or which cable is the cheapest that carries it. The cable is built layer by layer, the circuits are laid in soil, ducts, a duct bank, backfill, open air, a tunnel or the seabed, and the tool solves the magnetic field, the losses and the heat of the cross-section by finite elements, with the IEC 60287 answer beside its own. It also finds the rating over a daily load cycle, how long an overload can last, the current a short circuit may reach, the loss in a cable support, the extra heat at a crossing, and the magnetic and electric fields.
 
 ## Workflow
 

@@ -13,7 +13,7 @@ link names an input by its path in the design, with the cables, parts, circuits 
 
 ## Decides
 
-How much current a power cable can carry where it is laid, or how hot it gets at the current it has. The cable is built layer by layer, the circuits are laid in soil, ducts, a duct bank, backfill, open air, a tunnel or the seabed, and the tool solves the magnetic field, the losses and the heat of the cross-section by finite elements, with the IEC 60287 answer beside its own. It also finds the rating over a daily load cycle, how long an overload can last, the current a short circuit may reach, the loss in a cable support, the extra heat at a crossing, and the magnetic and electric fields.
+How much current a power cable can carry where it is laid, or how hot it gets at the current it has, or which cable is the cheapest that carries it. The cable is built layer by layer, the circuits are laid in soil, ducts, a duct bank, backfill, open air, a tunnel or the seabed, and the tool solves the magnetic field, the losses and the heat of the cross-section by finite elements, with the IEC 60287 answer beside its own. It also finds the rating over a daily load cycle, how long an overload can last, the current a short circuit may reach, the loss in a cable support, the extra heat at a crossing, and the magnetic and electric fields.
 
 ## Most important
 
@@ -76,6 +76,10 @@ Assumptions:
 Every other key names one input of one thing: `scene.rho`, `cable1.con.area`, `part1.rows`, `circuit2.d`, `crossing1.ang`, `study.kind`. They are all listed, with their ranges and defaults, under REFERENCE: KEYS. Where it says cable1, circuit1, part1 or crossing1, any number does: they are counted from 1, and a new one takes the next number.
 
 `cable1=<ready cable>` puts one of the listed cables in the design, and cable1.<key> changes it. Take the one with the voltage, the insulation and the sheath nearest to the user's, then set what their data sheet gives. The conductor's diameter follows cable1.con.area and cable1.con.shape unless cable1.con.d is given. A key with no value of its own in the list takes the standard's figure for the material.
+
+`cable1=optimised` is an Optimised cable: the tool picks the cable itself. Use it when the user knows the load and asks which cable to take. Give its circuit that load, with circuit1.load.I in A or circuit1.load.S in MVA, since an Optimised cable cannot look for an ampacity. The pick is the best for cable1.opt.goal among those that hold every limit that is on. Continuous current is on from the start, and each other limit goes on with its key: `cable1.opt.limit.screen=31.5,0.5` is an earth fault of 31.5 kA for 0.5 s, `on` takes the defaults and `off` takes the limit off.
+
+An Optimised cable builds its candidates from cable1.opt.metal, .size and .screen in the layers of cable1.opt.from, which should have the user's voltage, and cable1.U sets that voltage. The other choice, cable1.opt.method=list, picks out of the user's own list of cables. A link cannot carry that list: the user uploads it in the tool (Upload CSV or Paste from Excel, in the cable's Choose from tab). No layer key (cable1.con.area, cable1.ins.t and so on) works on an Optimised cable, because its layers are picked. The cost counts the cable alone, without trench, joints or terminations. When the link opens, the pick is made with the IEC 60287 formulas and then proved by finite elements.
 
 `circuit1=cable1` lays a circuit of that cable. circuit1.x and circuit1.d are the middle of the circuit in metres: across the route, and below the ground (above it in open air). circuit1.s is the distance between neighbouring cables' centres in mm, for the flat, vert and tres formations. circuit1.np is how many cables each phase has. A three-core cable is laid as one cable, so its circuit has no formation. Without x and d a new circuit goes to the next free place, and inside a duct bank it takes the nearest free ducts.
 

@@ -3,6 +3,7 @@
 
 import { fillDoc, place, formation, laid, PART, CIRCUIT, STUDY, MESH, SCENE } from './engine/build.js';
 import { fillCable, layers } from './engine/cable.js';
+import { cleanOpt, optKey } from './engine/optimise.js';
 import { CIRCUIT_F, PART_F, PART_NAME, CROSS_F, CROSS, SCENE_F, STUDY_F, MESH_F, LAYER, cableFields, flat, get, set, hold } from './schema.js';
 
 export const clone = o => JSON.parse(JSON.stringify(o));
@@ -18,7 +19,7 @@ function held(fields, src, base, ctx) { const o = base; for (const f of fields) 
 export function clean(src) {
   src = obj(src); const d = fillDoc({}); d.name = typeof src.name === 'string' ? src.name.slice(0, 80) : ''; const seen = new Set(), own = (v, p, i) => { let k = id(v, p + (i + 1)); while (seen.has(k)) k += 'b'; seen.add(k); return k; };
   const sc = obj(src.scene); held(flat(SCENE_F), sc, d.scene, () => d.scene); d.scene.layers = arr(sc.layers).slice(0, 8).map(l => held(LAYER, l, { d: 0.6, rho: 1 }, () => d.scene));
-  d.cables = arr(src.cables).slice(0, 60).map((c, i) => { const base = fillCable(null), names = { k: 'name', t: 'text' }; for (const g of ['ms', 'sh', 'arm']) if (c[g] === undefined) base[g].type = 'none'; if (c.cores === undefined) base.cores = 1; held([names, ...cableFields], c, base, () => ({ ...base, cores: +c.cores || 1 })); base.name ||= 'Cable ' + (i + 1); base.id = own(c.id, 'k', i); if (typeof c.tpl === 'string') base.tpl = c.tpl.slice(0, 40); return base; });
+  d.cables = arr(src.cables).slice(0, 60).map((c, i) => { const base = fillCable(null), names = { k: 'name', t: 'text' }; for (const g of ['ms', 'sh', 'arm']) if (c[g] === undefined) base[g].type = 'none'; if (c.cores === undefined) base.cores = 1; held([names, ...cableFields], c, base, () => ({ ...base, cores: +c.cores || 1 })); base.name ||= 'Cable ' + (i + 1); base.id = own(c.id, 'k', i); if (typeof c.tpl === 'string') base.tpl = c.tpl.slice(0, 40); if (obj(c.opt) === c.opt) base.opt = cleanOpt(c.opt); return base; });
   const known = d.cables.map(c => c.id);
   d.circuits = arr(src.circuits).slice(0, 40).filter(c => known.includes(String(c.cable))).map((c, i) => {
     const o = { ...clone(CIRCUIT), name: 'Circuit ' + (i + 1), cable: String(c.cable) }, cab = d.cables.find(q => q.id === o.cable); held(flat(CIRCUIT_F), c, o, b => ({ c: b, cab, doc: d, scene: d.scene })); o.id = own(c.id, 'c', i);
@@ -31,11 +32,12 @@ export function clean(src) {
   held(flat(STUDY_F), obj(src.study), d.study, () => d.study); held(flat(MESH_F), obj(src.mesh), d.mesh, () => d.mesh); if (d.study.kind === 'sup' && d.scene.type !== 'air') d.study.kind = 'amp'; return d;
 }
 
-/* ---- What a result stands on ---- names, probes and cables not laid are left out */
+/* ---- What a result stands on ---- names, probes and cables not laid are left out. An Optimised cable goes by its
+   settings: its layers are the pick, which comes of them. The shape of the day counts once its Daily load is on. */
 export function solveKey(d) {
   const used = new Set([...d.circuits.map(c => c.cable), ...d.crossings.filter(x => x.on && x.kind === 'circuit').map(x => x.cable)]), s = { ...d.study }, need = { amp: [], cur: [], day: [], emer: ['lf0', 'find', 'over', 'hours'], sc: ['tsc', 'ti', 'tf', 'ts'], sup: [] }[s.kind] || [];
-  const strip = o => { const { name, tpl, ...r } = o; return r; }, scene = d.scene, mesh = d.mesh.q === 'custom' ? d.mesh : { ...d.mesh, N: 0, g: 0 };
-  return JSON.stringify([d.cables.filter(c => used.has(c.id)).map(strip), d.circuits.map(c => strip(s.kind === 'day' ? c : { ...c, lf: 1, curve: null })), d.parts.filter(p => p.type !== 'probe' && p.type !== 'line').map(strip), d.crossings.map(strip), scene, mesh, s.kind, need.map(k => s[k])]);
+  const strip = o => { const { name, tpl, ...r } = o; return r; }, scene = d.scene, mesh = d.mesh.q === 'custom' ? d.mesh : { ...d.mesh, N: 0, g: 0 }, daily = s.kind === 'day' || d.cables.some(c => used.has(c.id) && c.opt?.limits.daily);
+  return JSON.stringify([d.cables.filter(c => used.has(c.id)).map(c => c.opt ? optKey(c) : strip(c)), d.circuits.map(c => strip(daily ? c : { ...c, lf: 1, curve: null })), d.parts.filter(p => p.type !== 'probe' && p.type !== 'line').map(strip), d.crossings.map(strip), scene, mesh, s.kind, need.map(k => s[k])]);
 }
 
 /* ---- Circuits ---- */

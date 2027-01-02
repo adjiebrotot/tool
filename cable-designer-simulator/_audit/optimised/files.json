@@ -1,0 +1,19 @@
+{
+  "about": "Files with something odd or wrong in them, and what the reader has to make of them. Worked out by eye from the text; bad: the rows, counted from 1, that cannot be made into a cable.",
+  "cases": [
+    {"name": "empty", "text": "", "set": {}, "expect": {"file": {"error": "empty"}}},
+    {"name": "words only", "text": "hello\nworld", "set": {}, "expect": {"file": {"error": "numbers"}}},
+    {"name": "an Excel file", "text": "PK\u0003\u0004abc", "set": {}, "expect": {"file": {"error": "excel"}}},
+    {"name": "no size in it", "text": "Overall diameter mm;Weight kg/km\n40;1650", "set": {"kv": 33, "metal": "al"}, "expect": {"file": {"error": "size"}}},
+    {"name": "a note among the rows", "text": "Size mm²,Overall diameter mm,Conductor\n240,40.1,Al\nall at 20 °C,,\n300,43,Al", "set": {"kv": 33}, "expect": {"file": {"rows": 3, "bad": [2]}, "values": [{"size": 240, "od": 40.1, "metal": "al"}, {}, {"size": 300, "od": 43, "metal": "al"}]}},
+    {"name": "sizes as 3x1x150/25, decimal comma, thousands with a dot", "text": "Size;Overall diameter mm;Weight kg/km\n3x1x150/25;43,5;1.650\n3x240/25;81;9.900", "set": {"kv": 33, "metal": "al"}, "expect": {"file": {"rows": 2}, "values": [{"size": 150, "screen": 25, "cores": 1, "od": 43.5, "kg": 1.65}, {"size": 240, "screen": 25, "cores": 3, "od": 81, "kg": 9.9}]}},
+    {"name": "no metal anywhere", "text": "Size mm²,Diameter overall mm\n240,40", "set": {"kv": 33}, "expect": {"file": {"rows": 1, "bad": [1]}}},
+    {"name": "figures that cannot be", "text": "Size mm²,Overall diameter mm\n-240,40\n240,-40\n5000,90\nabc,50", "set": {"kv": 33, "metal": "al"}, "expect": {"file": {"rows": 4, "bad": [1, 2, 3, 4]}}},
+    {"name": "layers that do not fit in the diameter", "text": "Size mm²,Conductor diameter mm,Insulation thickness mm,Overall diameter mm\n800,20,15,70\n800,33.7,15,60", "set": {"kv": 132, "metal": "al"}, "expect": {"file": {"rows": 2, "bad": [1, 2]}}},
+    {"name": "quotes, a comma in a name and a price with thousands", "text": "name,metal,size_mm2,voltage_kv,conductor_d_mm,insulation_mm,screen_mm2,overall_d_mm,weight_kg_km,price_per_m\n\"Cable, \"\"A\"\"\",Al,240,33,,,,,,\"1,250.50\"", "set": {}, "expect": {"file": {"rows": 1}, "values": [{"name": "Cable, \"A\"", "size": 240, "kv": 33, "price": 1250.5}]}},
+    {"name": "Indonesian headings, and prices in rupiah", "text": "Luas penampang mm²;Bahan;Diameter luar mm;Berat kg/km;Harga Rp/m\n240;Aluminium;40,1;1.650;1.250.000\n300;Tembaga;43,0;3.900;2.450.000", "set": {"kv": 20}, "expect": {"file": {"rows": 2}, "values": [{"size": 240, "metal": "al", "od": 40.1, "kg": 1.65, "price": 1250000}, {"size": 300, "metal": "cu", "od": 43, "kg": 3.9, "price": 2450000}]}},
+    {"name": "no headings", "text": "240,40.1,1.5\n300,43,1.9", "set": {"kv": 33, "metal": "al"}, "expect": {"file": {"error": "size"}}},
+    {"name": "a column taken out by hand", "text": "Size mm²,Overall diameter mm\n240,40.1", "set": {"kv": 33, "metal": "al", "map": {"od": null}}, "expect": {"file": {"rows": 1}, "values": [{"size": 240}]}},
+    {"name": "a weight that the layers do not reach", "text": "Conductor,Size mm²,Overall diameter mm,Weight kg/m\nCu,2500,160,65", "set": {"kv": 400}, "expect": {"file": {"rows": 1}, "values": [{"kg": 65}], "notes": [true]}}
+  ]
+}

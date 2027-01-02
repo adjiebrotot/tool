@@ -31,11 +31,13 @@ node -e "import('./cases.mjs').then(m=>fs.writeFileSync('cases.json',JSON.string
 python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam three export ducts pipe milliken hvdc film
 ```
 
+`optimised/run.mjs` holds the engine of the Optimised cable (`../builder/js/engine/optimise.js` and its helpers) to makers' lists, full solves and worked examples: thirteen sections, about eight minutes. `optimised/README.md` has each of them, and the rows that are known to miss.
+
 `ui.mjs` drives the builder in a browser, as a reader does. It takes section names too:
 
 | Section | Checks |
 | --- | --- |
-| `vars` | Every variable, changed once, asks for a new run; put back, it does not |
+| `vars` | Every variable, changed once, asks for a new run; put back, it does not. The settings of an Optimised cable too, and what only names something asks for nothing |
 | `run` `big` | The message before a run, Simulate, Cancel, and the speed of 3 and 12 cables. Run them alone: they time the machine |
 | `net` | The mesh over a field against the browser's own stroke of the same sides, and the time it adds to a frame of 30,000 triangles. Run it alone too |
 | `tabs` | The Simulation tab, by one name: its settings until the layout is solved, the results after, and the way between them |
@@ -50,6 +52,7 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | `sea` | A circuit laid buried, partly buried and in the water, the table of formulas beside each answer, a design from before opening unchanged |
 | `hold` | The supports of open air: picked, drawn down to the ground, solved and compared, and a design from before them |
 | `phone` | 390 px wide |
+| `optimised` | The Optimised cable, by the numbers of `optimised/browser-checks.md`: laid, estimated, proved and kept, a list uploaded and pasted, nothing that passes, links, files and the report, the keyboard, both themes, and two phones. `PART=lay,list` runs those groups of it alone |
 | `starts1` to `starts3` | Every Quick start, solved |
 
 `../guides/_sensitivity.mjs` works out the guide's bar chart.

@@ -21,8 +21,9 @@ export function createResults(app, box) {
   function ampacity(o, ci) { return o.day ? o.day.I[ci] : o.rep.circuits[ci].I; }
   function render() {
     if (!app.fresh()) { box.replaceChildren(); return; }   // the tab is Simulation then (app.js, syncTabs)
-    const o = app.res.out, d = app.d, C = o.rep.circuits.map((c, i) => [c, i]).filter(([c]) => c && c.on), picked = app.sel && app.sel.kind === 'circuit' ? o.rep.circuits.findIndex(c => c && c.id === app.sel.id && c.on) : -1, ci = picked >= 0 ? picked : C[0][1], c = o.rep.circuits[ci], amp = o.find[ci], cross = o.cross && o.cross.f[ci] < 0.9995 ? o.cross.f[ci] : 1, I = ampacity(o, ci), out = [];
-    out.push(h('div', { class: 'cds-res-head' }, h('span', { text: 'Study: ' + STUDY[d.study.kind] }), h('button', { type: 'button', class: 'cds-link', text: 'Simulation settings', onclick: () => app.setTab('sim') })));
+    const o = app.res.out, d = app.d, head = h('div', { class: 'cds-res-head' }, h('span', { text: 'Study: ' + STUDY[d.study.kind] }), h('button', { type: 'button', class: 'cds-link', text: 'Simulation settings', onclick: () => app.setTab('sim') })), V = (o.opt || []).map(p => app.pickOf(p.id)).filter(Boolean), cards = V.map(v => app.pickCard(v, { name: V.length > 1 }));   // how each Optimised cable was chosen
+    if (o.none) { box.replaceChildren(...cards.filter(Boolean), head); return; }
+    const C = o.rep.circuits.map((c, i) => [c, i]).filter(([c]) => c && c.on), picked = app.sel && app.sel.kind === 'circuit' ? o.rep.circuits.findIndex(c => c && c.id === app.sel.id && c.on) : -1, ci = picked >= 0 ? picked : C[0][1], c = o.rep.circuits[ci], amp = o.find[ci], cross = o.cross && o.cross.f[ci] < 0.9995 ? o.cross.f[ci] : 1, I = ampacity(o, ci), out = [...cards.filter(Boolean), head];
     // the answer
     if (C.length > 1) out.push(h('div', { class: 'cds-sec-s', style: 'margin-bottom:8px;font-weight:700', text: c.name }));
     out.push(h('div', { class: 'cds-kpis' }, kpi(amp ? 'Ampacity' : 'Current', n0(I * cross), 'A'), kpi('Hottest conductor', n1(o.day ? Math.max(...o.day.T.filter(q => q.ci === ci).flatMap(q => q.T)) : c.Tc), '°C'), kpi('Power', n0(c.S * I / (c.I || 1) * cross), c.dc ? 'MW' : 'MVA')));

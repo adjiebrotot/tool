@@ -4,7 +4,7 @@
 
    { k: path, l: label, t: 'num'|'sel'|'seg'|'bool'|'text', u: unit, min, max, int, step,
      o: options [[value, label]], show(ctx): applies, std: left blank it follows the standard,
-     tip, sub, w: 1 for a line of its own } */
+     off(ctx): the options of a seg that cannot be picked, tip, sub, w: 1 for a line of its own } */
 
 import { resolve, layers, usualD } from './engine/cable.js';
 import { DUCT, FILL } from './engine/materials.js';
@@ -58,13 +58,15 @@ export function follow(c, k) {
 /* ---- A circuit --- ctx: { c: circuit, cab, doc, scene } */
 const one = q => q.cab.cores > 1, sc = t => q => q.scene.type === t;
 export const depthField = (k = 'd') => ({ ...N(k, q => q.scene.type === 'air' ? 'Height' : q.scene.type === 'subsea' ? 'Centre below seabed' : 'Depth', 'm', -200, 200, { step: 0.05 }), neg: q => q.scene.type === 'air' });
+/* An Optimised cable is sized for a load, so its circuit cannot look for one */
+const noAmp = (...m) => q => q.cab.opt && m.includes(q.c.load.mode) ? 'Find ampacity is off: this cable needs a load to aim for.' : null;
 export const CIRCUIT_F = [
   ['', [{ k: 'name', l: 'Name', t: 'text', w: 1 }, { k: 'cable', l: 'Cable', t: 'sel', w: 1, o: q => q.doc.cables.map(c => [c.id, c.name]) }, B('on', 'In service')]],
   ['', [{ k: 'form', l: 'Formation', t: 'sel', show: q => !one(q), o: q => q.cab.sys === 'dc' ? [['flat', 'Side by side'], ['touch', 'Touching'], ['vert', 'Vertical'], ['custom', 'Custom']] : [['flat', 'Flat'], ['touch', 'Flat, touching'], ['vert', 'Vertical'], ['tre', 'Trefoil, touching'], ['tres', 'Trefoil, spaced'], ['custom', 'Custom']] },
     N('s', 'Axial spacing', 'mm', 1, 50000, { show: q => !one(q) && ['flat', 'vert', 'tres'].includes(q.c.form) }), N('x', 'Position x', 'm', -500, 500, { step: 0.05, show: q => q.c.form !== 'custom' || one(q) }), { ...depthField(), show: q => q.c.form !== 'custom' || one(q) },
     G('poles', 'Poles', [[1, 'One'], [2, 'Two']], { half: 1, show: q => q.cab.sys === 'dc' && !one(q) && q.c.form !== 'custom' }), N('np', q => q.cab.cores > 1 ? 'Cables in parallel' : 'Cables per phase', '', 1, 6, { int: 1, show: q => q.c.form !== 'custom' || one(q) }), N('gs', 'Between them', 'mm', 10, 50000, { show: q => q.c.np > 1 && (q.c.form !== 'custom' || one(q)) }),
     { k: 'order', l: 'Phase order', t: 'sel', show: q => q.cab.sys !== 'dc' && !one(q) && q.c.form !== 'custom', o: ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'].map(v => [v, v]) }]],
-  ['', [G('load.mode', 'Load', [['amp', 'Find ampacity'], ['cur', 'Current'], ['pow', 'Power']]), N('load.I', 'Current', 'A', 0, 20000, { show: q => q.c.load.mode === 'cur' || q.c.load.mode === 'amp' && q.doc.study.kind === 'cur' }), N('load.S', q => q.cab.sys === 'dc' ? 'Power' : 'Apparent power', q => q.cab.sys === 'dc' ? 'MW' : 'MVA', 0, 50000, { show: q => q.c.load.mode === 'pow' }),
+  ['', [G('load.mode', 'Load', [['amp', 'Find ampacity'], ['cur', 'Current'], ['pow', 'Power']], { off: q => q.cab.opt ? ['amp'] : [], sub: noAmp('amp') }), N('load.I', q => q.cab?.opt ? 'Current it has to carry' : 'Current', 'A', 0, 20000, { sub: noAmp('cur'), show: q => q.c.load.mode === 'cur' || q.c.load.mode === 'amp' && !q.cab?.opt && q.doc.study.kind === 'cur' }), N('load.S', q => q.cab.sys === 'dc' ? 'Power' : 'Apparent power', q => q.cab.sys === 'dc' ? 'MW' : 'MVA', 0, 50000, { sub: noAmp('pow'), show: q => q.c.load.mode === 'pow' }),
     { k: 'share', l: 'Parallel cables share', t: 'seg', show: q => q.c.np > 1 && q.cab.sys !== 'dc' && !one(q), o: [['equal', 'Equally'], ['imp', 'By impedance']] }]],
   ['', [{ k: 'bond', l: 'Sheath bonding', t: 'sel', w: 1, show: q => q.cab.sys !== 'dc', o: [['single', 'Single point'], ['both', 'Both ends'], ['cross', 'Cross-bonded']] }, N('minor.0', 'Minor section 1', 'm', 1, 5000, { show: q => q.c.bond === 'cross' && !one(q) }), N('minor.1', 'Minor section 2', 'm', 1, 5000, { show: q => q.c.bond === 'cross' && !one(q) }), N('minor.2', 'Minor section 3', 'm', 1, 5000, { w: 1, show: q => q.c.bond === 'cross' && !one(q) })], q => q.cab.sys !== 'dc']
 ];

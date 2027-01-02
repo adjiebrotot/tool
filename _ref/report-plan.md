@@ -520,17 +520,23 @@ layout is solved. The facts and the pictures are worked out in `builder/js/repor
    630 mm², insulated with XLPE. … The circuit can carry 1,011 A continuously, or 231 MVA. It is stopped there by the conductor
    of phase B, which reaches its limit of 90 °C first. … The formulas of IEC 60287 give 1,010 A." What is asked follows the
    study: an ampacity, the temperatures of a given load, a day, an overload, a short circuit or the supports of open air set
-   side by side. A crossing gets a paragraph, and a support of metal its loss.
+   side by side. A crossing gets a paragraph, and a support of metal its loss. Where the tool chose the cable, a paragraph comes
+   before the answer: "The cable itself was chosen, from a list of 26. The cheapest that holds every limit set is ABB 800 mm² Al,
+   at about US$73 a metre. None that costs less does."
 2. **Methodology.** Losses · heat · current rating (only where an ampacity is asked) · the daily cycle, the overload, the short
    circuit, crossings (each only when it ran) · the support, in open air, where it has metal or stops the air · electric field ·
-   IEC 60287, or the published formulas for a cable at sea.
+   IEC 60287, or the published formulas for a cable at sea · how the cable was chosen, where it was: how a row became a cable or
+   how each layer was sized, and how the formulas and the full solves share the search.
 3. **Assumptions.** Only what this layout rests on: one soil or its dry zone, the ground surface, wind and sun, the water, circuits
-   out of service, how a given load, a day, an overload or a fault is read.
+   out of service, how a given load, a day, an overload or a fault is read, what the cost of a chosen cable covers, and the foil
+   that a list did not name.
 4. **Input Data.** With several designs, a table that sets them side by side, and one each for the data of the AC and the DC
    cables · each design with its layers cut back, in isometric view on a transparent ground (`cable3d.js`, the editor's own 3D
    model; the flat section where three.js or WebGL is missing), over the table of its layers · the circuits, the layout, the
    position of each cable · the surroundings, soil layers, components, crossings · the day, the overload or the fault.
-5. **Results.** Key figures · the study that was asked for · what each circuit can carry and which conductor or jacket sets it ·
+5. **Results.** Key figures · for each cable that was chosen, its limits beside what it has of them, why the next cheaper one
+   fails, and the cables compared in the order of the goal (40 at most, the pick among them; the results CSV has the rest) · the
+   study that was asked for · what each circuit can carry and which conductor or jacket sets it ·
    temperatures · where the heat arises, resistances and loss factors · screens and sheaths · crossings, in 3D and the temperature
    under them in one figure with one scale of metres (`crossing3d.js`, the Crossing view's own from where it opens; flat, from above,
    where three.js or WebGL is missing; with crossings more than 40 m apart, around the one where a conductor is warmest) · beside IEC 60287, with
@@ -543,7 +549,7 @@ each goes into a table with one row a circuit. The runs under "Several cable des
 `_ref/report-check/cable-study-report.mjs` hold it to that, up to all 19 designs in one layout.
 
 Sources: IEC 60287-1-1 and 2-1 where their formulas are used, 60287-3-3 with a crossing, 60853-2 with an overload, 60949 with
-a fault, 60364-5-52 with a solid tray or the supports compared, 60228 while a design keeps the resistance of that table, Morud and Simonsen and Cableizer for a cable at sea.
+a fault, 60502-2 where a cable built to fit takes its insulation from it, 60364-5-52 with a solid tray or the supports compared, 60228 while a design keeps the resistance of that table, Morud and Simonsen and Cableizer for a cable at sea.
 A run may lack: the standard (a tunnel, a cable that lies on the seabed), an ampacity (loads given), any current at all (a
 circuit over its limit without a load), a metal screen, a magnetic field above the ground (in air).
 

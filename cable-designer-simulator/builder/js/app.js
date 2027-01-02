@@ -11,6 +11,7 @@ import { createPalette, COMPONENTS } from './palette.js';
 import { createInspector } from './inspector.js';
 import { createResults } from './results.js';
 import { createCableEditor, trap } from './cable-editor.js';
+import { createOptimised, addOptimised, sameInputs, typing } from './optimised.js';
 import { createCrossing } from './crossing-view.js';
 import { lineChart } from './charts.js';
 import { QUICKSTARTS, TEMPLATES, template } from './templates.js';
@@ -32,25 +33,26 @@ app.toast = toast; app.crossed = () => app.d.crossings.length > 0 && (app.d.scen
 const undo = [], redo = [];
 const push = (json, label) => { undo.push({ json, label }); if (undo.length > 150) undo.shift(); redo.length = 0; };
 app.edit = (f, label) => { const was = JSON.stringify(app.d); f(app.d); if (JSON.stringify(app.d) === was) return false; push(was, label); app.refresh(); return true; };
-app.live = d => { app.d = d; app.refresh(true); };
-app.settle = (was, label) => { if (JSON.stringify(app.d) !== was) push(was, label); app.refresh(); };
+app.live = d => { app.d = picks.carry(d); app.refresh(true); };
+app.settle = (was, label) => { if (!sameInputs(app.d, was)) push(was, label); app.refresh(); };
 function step(from, to) { const s = from.pop(); if (!s) return; to.push({ json: JSON.stringify(app.d), label: s.label }); app.d = JSON.parse(s.json); app.multi = app.multi.filter(known); if (editor.isOpen && !app.d.cables.some(c => c.id === editor.id)) editor.close(); app.refresh(); if (editor.isOpen) editor.render(); }
 app.undo = () => step(undo, redo); app.redo = () => step(redo, undo);
 const known = id => app.d.circuits.some(c => c.id === id) || app.d.parts.some(p => p.id === id) || app.d.crossings.some(x => x.id === id);
-app.load = (raw, label, o = {}) => { const was = JSON.stringify(app.d); app.d = M.clean(raw); if (label) push(was, label); app.sel = null; app.cable = null; app.multi = []; app.failed = null; app.due = false; app.refit = true; if (o.view) app.view = o.view; app.refresh(); };
-app.fresh = () => !!app.res && !app.stale;
-/* Everything that follows from the document. drag: only what must keep up with the pointer. */
-app.refresh = drag => {
-  const d = app.d; app.P = place(d); app.findings = check(d, app.P); app.key = M.solveKey(d); app.stale = !!app.res && app.res.key !== app.key; if (app.stale) app.failed = null;
+app.load = (raw, label, o = {}) => { const was = JSON.stringify(app.d); app.d = M.clean(raw); if (label) push(was, label); app.sel = null; app.cable = null; app.multi = []; app.failed = null; app.due = false; app.refit = true; picks.opened(); if (o.view) app.view = o.view; app.refresh(); };
+/* fresh: the result belongs to the document as it stands. solved: and it is a study, which it is not where no cable passed. */
+app.fresh = () => !!app.res && !app.stale; app.solved = () => app.fresh() && !app.res.out.none;
+/* Everything that follows from the document. drag: only what must keep up with the pointer. landed: an estimate came in, and nobody is to lose what they type. */
+app.refresh = (drag, landed) => {
+  app.key = M.solveKey(app.d); app.stale = !!app.res && app.res.key !== app.key && !(app.res.also || []).includes(app.key); if (app.stale) app.failed = null; picks.sync(); const d = app.d; app.P = place(d); app.findings = [...check(d, app.P), ...picks.findings()];
   if (app.run && app.run.key !== app.key) stop(true); if (app.sel && !known(app.sel.id)) { app.sel = null; app.cable = null; } if (app.cable && !app.P.some(k => k.id === app.cable)) app.cable = null;
-  if (app.refit) { app.refit = false; stage.fit(); } syncTabs(); stage.render(); ask(); inspector.render(); if (app.view === 'X') { cross.render(); canZoom(); } if (drag) return;
+  if (app.refit) { app.refit = false; stage.fit(); } syncTabs(); stage.render(); ask(); if (!(landed && typing($('cdsSideBody')))) inspector.render(); if (editor.isOpen && landed) editor.landed(); if (app.view === 'X') { cross.render(); canZoom(); } if (drag) return;
   palette.render(); if (tab === 'res') results.render(); $('cdsUndo').disabled = !undo.length; $('cdsRedo').disabled = !redo.length; $('cdsUndo').title = undo.length ? 'Undo: ' + undo[undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)'; $('cdsRedo').title = redo.length ? 'Redo: ' + redo[redo.length - 1].label + ' (Ctrl+Y)' : 'Redo (Ctrl+Y)';
   const n = app.findings.filter(f => f.sev === 'e').length, b = $('cdsErrCount'), any = !!app.P.length; b.hidden = !n || !any; b.textContent = n; bar(); save();
 };
 
 /* ---- What is picked ---- */
-app.select = (hit, o = {}) => { app.multi = []; app.sel = hit ? { kind: hit.kind, id: hit.id } : null; app.cable = null; stage.render(); if (hit && !o.stay && tab !== 'res') setTab('props', true); else inspector.render(); if (tab === 'res') results.render(); if (app.view === 'X') cross.render(); };
-app.enter = (kid, quiet) => { const k = app.P.find(q => q.id === kid); if (!k) return; app.multi = []; app.sel = { kind: 'circuit', id: app.d.circuits[k.ci].id }; app.cable = kid; stage.render(); if (!quiet) { if (tab !== 'res') setTab('props', true); else results.render(); } };
+app.select = (hit, o = {}) => { app.multi = []; app.sel = hit ? { kind: hit.kind, id: hit.id } : null; app.cable = null; stage.render(); picks.card(); if (hit && !o.stay && tab !== 'res') setTab('props', true); else inspector.render(); if (tab === 'res') results.render(); if (app.view === 'X') cross.render(); };
+app.enter = (kid, quiet) => { const k = app.P.find(q => q.id === kid); if (!k) return; app.multi = []; app.sel = { kind: 'circuit', id: app.d.circuits[k.ci].id }; app.cable = kid; stage.render(); picks.card(); if (!quiet) { if (tab !== 'res') setTab('props', true); else results.render(); } };
 app.toggleMulti = id => { const l = app.multi.length ? [...app.multi] : app.sel ? [app.sel.id] : []; app.setMulti(l.includes(id) ? l.filter(q => q !== id) : [...l, id]); };
 app.setMulti = ids => { if (ids.length < 2) { const id = ids[0], kind = app.d.circuits.some(c => c.id === id) ? 'circuit' : app.d.parts.some(p => p.id === id) ? 'part' : 'crossing'; app.select(id ? { kind, id } : null); return; } app.multi = ids; app.sel = null; app.cable = null; stage.render(); setTab('props', true); };
 const picked = () => app.multi.length ? app.multi : app.sel ? [app.sel.id] : [];
@@ -71,10 +73,10 @@ function nudge(dx, dy, far) { const ids = picked(); if (!ids.length) return fals
 
 /* ---- Laying things ---- */
 const ensure = app.ensure = (d, tpl) => { const c = M.clean({ cables: [template(tpl)] }).cables[0], same = d.cables.find(q => q.tpl === tpl && JSON.stringify({ ...q, id: 0, name: 0 }) === JSON.stringify({ ...c, id: 0, name: 0 })); if (same) return same.id; c.id = M.newId(d, 'k'); d.cables.push(c); return c.id; };
-/* What laying a thing does to a document, the same for the drop and for its ghost. at: null puts it where there is room. Each returns what it added. */
+/* What laying a thing does to a document, the same for the drop and for its ghost. cable: the id of one, { tpl } or { opt } for a new Optimised cable. at: null puts it where there is room. Each returns what it added. */
 app.circuitPut = (cable, form) => (d, at) => {
-  const k = cable.tpl ? ensure(d, cable.tpl) : cable, cab = d.cables.find(c => c.id === k), De = layers(cab).De, multi = cab.cores > 1, dc = cab.sys === 'dc', s = Math.max(250, Math.ceil((De + 100) / 50) * 50), wide = multi || form === 'one' ? De / 1000 : form === 'flat' || !form ? 2 * s / 1000 : 2 * De / 1000; let [x, y] = at || M.spare(d, wide);
-  const c = { ...M.clone(EMPTY), id: M.newId(d, 'c'), name: M.nextName(d.circuits, 'Circuit'), cable: k, form: multi ? 'flat' : form === 'one' ? 'custom' : dc && form === 'tre' ? 'touch' : form || 'flat', s, x, d: y, bond: multi && !dc ? 'both' : 'single' }; if (c.form === 'custom') { c.pos = [{ x, d: y, ph: 0 }]; c.poles = 1; }
+  const k = cable.tpl ? ensure(d, cable.tpl) : cable.opt ? addOptimised(d) : cable, cab = d.cables.find(c => c.id === k), De = layers(cab).De, multi = cab.cores > 1, dc = cab.sys === 'dc', s = Math.max(250, Math.ceil((De + 100) / 50) * 50), wide = multi || form === 'one' ? De / 1000 : form === 'flat' || !form ? 2 * s / 1000 : 2 * De / 1000; let [x, y] = at || M.spare(d, wide);
+  const c = { ...M.clone(EMPTY), id: M.newId(d, 'c'), name: M.nextName(d.circuits, 'Circuit'), cable: k, form: multi ? 'flat' : form === 'one' ? 'custom' : dc && form === 'tre' ? 'touch' : form || 'flat', s, x, d: y, bond: multi && !dc ? 'both' : 'single' }; if (c.form === 'custom') { c.pos = [{ x, d: y, ph: 0 }]; c.poles = 1; } if (cab.opt) c.load.mode = 'cur';
   if (at && c.form === 'flat' && !multi) { const b = d.parts.find(p => p.type === 'bank' && Math.abs(p.x - x) < p.w / 2 && Math.abs(p.d - y) < p.h / 2), n = dc ? 2 : 3; if (b && b.cols >= n) { const r = Math.max(0, Math.min(b.rows - 1, Math.round((y - b.d) / b.py + (b.rows - 1) / 2))), i = Math.max(0, Math.min(b.cols - n, Math.round((x - b.x) / b.px + (b.cols - 1) / 2 - (n - 1) / 2))); c.s = b.px * 1000; c.x = +(b.x + (i + (n - 1) / 2 - (b.cols - 1) / 2) * b.px).toFixed(4); c.d = +(b.d + (r - (b.rows - 1) / 2) * b.py).toFixed(4); } }
   d.circuits.push(c); return { kind: 'circuit', id: c.id };
 };
@@ -100,7 +102,7 @@ app.overStage = (e, put, drop) => { const host = $('cdsStage'); if (!e) { host.c
 app.newCable = () => { let id = null; app.edit(d => { const c = M.clean({ cables: [{ ...template('hv132-630cu'), tpl: null, name: M.nextName(d.cables, 'Cable') }] }).cables[0]; c.id = id = M.newId(d, 'k'); d.cables.push(c); }, 'New cable'); editor.tab = 'con'; editor.open(id); };
 app.copyCable = id => { let n = null; app.edit(d => { const c = d.cables.find(q => q.id === id), k = { ...M.clone(c), id: n = M.newId(d, 'k'), name: M.nextName(d.cables, c.name + ', copy'), tpl: null }; d.cables.push(k); }, 'Duplicate the cable'); editor.open(n); };
 app.dropCable = id => app.edit(d => { d.cables = d.cables.filter(c => c.id !== id); }, 'Delete the cable');
-app.editCable = id => editor.open(id);
+app.editCable = (id, at) => editor.open(id, at);
 app.snapStep = s => { const v = app.opt.snap; if (v !== 'auto') return +v; for (const q of [0.005, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 5]) if (q * s >= 7) return q; return 10; };
 
 /* ---- The run ---- */
@@ -110,27 +112,28 @@ function stop(quiet) { if (!app.run) return; app.run = null; if (worker) { worke
 app.stop = stop;
 app.simulate = () => {
   if (app.run) return; const bad = app.findings.filter(f => f.sev === 'e'), stay = app.due === 'stay'; app.failed = null; app.due = false; if (bad.length) { app.blocked = true; ask(); if (app.view === 'lay' && !phone()) setTab('sim', true); bar(); return; }
-  if (app.view === 'lay' && !stay) setView('T'); if (phone()) fold($('cdsSide'), $('cdsSideToggle'), true); app.run = { id: ++runs, key: app.key, at: performance.now(), frac: 0.02, text: 'Making the mesh' }; boot().postMessage({ id: app.run.id, doc: app.d }); ask(); bar();
+  if (app.view === 'lay' && !stay) setView('T'); if (phone()) fold($('cdsSide'), $('cdsSideToggle'), true); app.run = { id: ++runs, key: app.key, at: performance.now(), frac: 0.02, text: app.picking() ? 'Choosing the cable' : 'Making the mesh' }; boot().postMessage({ id: app.run.id, doc: app.d }); ask(); bar();
 };
 function heard(m) {
   const r = app.run; if (!r || m.id !== r.id) return;
-  if (m.step) { const T = { mesh: ['Making the mesh', 0.05], solve: ['Solving, pass ' + m.n, 0.2 + 0.6 * (1 - 1 / (1 + (m.n || 0) * 0.35))], fields: ['Drawing the fields', 0.85], day: ['Following the day', 0.9], emer: ['Following the overload', 0.9], sup: [`Solving support ${m.n} of ${m.last}`, 0.85 * (m.n || 0) / (m.last || 1)] }[m.step]; if (T) { r.text = T[0]; r.frac = T[1]; ask(); } return; }
+  if (m.step) { const T = { pick: ['Choosing the cable, solve ' + m.n, 0.05 + 0.15 * (1 - 1 / (1 + (m.n || 0) * 0.35))], mesh: ['Making the mesh', 0.05], solve: ['Solving, pass ' + m.n, 0.2 + 0.6 * (1 - 1 / (1 + (m.n || 0) * 0.35))], fields: ['Drawing the fields', 0.85], day: ['Following the day', 0.9], emer: ['Following the overload', 0.9], sup: [`Solving support ${m.n} of ${m.last}`, 0.85 * (m.n || 0) / (m.last || 1)] }[m.step]; if (T) { r.text = T[0]; r.frac = T[1]; ask(); } return; }
   app.run = null; if (m.error) { app.failed = m.findings ? 'The layout has to change first.' : m.plain ? m.error : 'This layout could not be solved: ' + m.error; app.failIds = m.ids || null; if (m.findings) app.findings = m.findings; ask(); bar(); return; }
-  app.res = { key: r.key, out: m.done }; app.field = new Field(m.done); app.stale = app.res.key !== app.key; app.opt.hour = m.done.day ? 18 : null; app.blocked = false; if (!phone() || tab === 'sim') setTab('res', true); app.refresh(); ask(); bar(); app.took = (performance.now() - r.at) / 1000; document.dispatchEvent(new CustomEvent('cds:done'));
+  app.res = { key: r.key, out: m.done }; app.field = m.done.none ? null : new Field(m.done); app.stale = app.res.key !== app.key; app.opt.hour = m.done.day ? 18 : null; app.blocked = false; if (!phone() || tab === 'sim') setTab('res', true); app.refresh(); if (editor.isOpen) editor.landed(); ask(); bar(); if (m.done.none) status(); app.took = (performance.now() - r.at) / 1000; document.dispatchEvent(new CustomEvent('cds:done'));
 }
-app.hotIndex = () => { const k = app.res && app.res.out.rep.cables; if (!k) return 0; let b = 0; k.forEach((q, i) => { if (q.on && q.Tc > k[b].Tc) b = i; }); return b; };
+app.hotIndex = () => { const k = app.res && app.res.out.rep?.cables; if (!k) return 0; let b = 0; k.forEach((q, i) => { if (q.on && q.Tc > k[b].Tc) b = i; }); return b; };
 app.findingRow = f => h('button', { type: 'button', class: 'cds-find' + (f.sev === 'e' ? ' is-stop' : ''), text: f.msg, onclick: () => app.goTo(f.ids) });
 app.goTo = ids => { const id = (ids || []).map(i => i.includes('.') && !known(i) ? i.split('.')[0] : i), own = [...new Set(id)].filter(known); if (own.length > 1) app.setMulti(own); else if (own.length) app.setMulti(own); else if (ids && ids[0] === 'scene') setTab('scene'); else if (ids && ids[0] === 'study') setTab('sim'); else if (app.d.cables.some(c => c.id === ids?.[0])) { editor.open(ids[0]); return; } if (app.view === 'X') setView('lay'); };
 
 /* The card over a view with nothing to show: what to press, how far it is, or what stops it. */
 const askBox = $('cdsAsk'); let askKey = '';
 function ask() {
-  const v = app.view, bad = app.findings.filter(f => f.sev === 'e'), empty = !app.P.length, r = app.run, want = WANT[v === 'E' && app.opt.ef === 'J' ? 'J' : v];
-  const show1 = r ? 'run' : app.failed ? 'fail' : app.blocked && bad.length && !empty ? 'bad' : v !== 'lay' && !app.fresh() && !(v === 'X' && (!app.d.crossings.length || app.d.scene.type === 'air' || app.d.scene.type === 'tunnel')) ? (empty ? 'empty' : 'press') : empty && v === 'lay' ? 'empty' : '';
-  const key = show1 + v + app.stale + (r ? r.text : '') + (app.failed || '') + (show1 === 'bad' ? bad.map(b => b.msg).join() : ''); if (key === askKey) { if (r) askBox.querySelector('i').style.width = r.frac * 100 + '%'; return; } askKey = key; askBox.hidden = !show1; if (!show1) return;
+  const v = app.view, bad = app.findings.filter(f => f.sev === 'e'), empty = !app.P.length, r = app.run, want = WANT[v === 'E' && app.opt.ef === 'J' ? 'J' : v], over = v !== 'lay' && !(v === 'X' && (!app.d.crossings.length || app.d.scene.type === 'air' || app.d.scene.type === 'tunnel'));
+  const show1 = r ? 'run' : app.failed ? 'fail' : app.blocked && bad.length && !empty ? 'bad' : over && !app.fresh() ? (empty ? 'empty' : 'press') : over && app.res.out.none ? 'none' : empty && v === 'lay' ? 'empty' : '';
+  const key = show1 + v + app.stale + (r ? r.text : '') + (app.failed || '') + (show1 === 'bad' ? bad.map(b => b.msg).join() : ''); if (key === askKey) { if (r) askBox.querySelector('i').style.width = r.frac * 100 + '%'; picks.card(); return; } askKey = key; askBox.hidden = !show1; picks.card(); if (!show1) return;
   const go = (t, f, c) => h('button', { type: 'button', class: c || 'btn-primary', onclick: f }, t), T = t => h('div', { class: 'cds-ask-t', text: t }), P = t => h('div', { class: 'cds-ask-s', text: t });
   askBox.replaceChildren(...(show1 === 'run' ? [T(r.text + '…'), h('div', { class: 'cds-bar' }, h('i', { style: 'width:' + r.frac * 100 + '%' })), go('Cancel', () => stop(), 'btn-secondary')]
     : show1 === 'press' ? [T(app.stale ? 'The layout changed' : 'Press Simulate to see ' + want), app.stale ? P('Press Simulate to update ' + want + '.') : null, go('▶ Simulate', app.simulate)]
+    : show1 === 'none' ? [T('No cable passes'), go('Open the limits', () => app.editCable(app.res.out.opt.find(p => !p.pick).id, 'must'))]
     : show1 === 'empty' ? [T('Nothing laid yet'), P('Take a cable from the left, or start from a ready layout.'), go('Quick start', () => app.openStart())]
     : show1 === 'fail' ? [T(app.failed), app.failIds ? go('Change its load', () => { app.goTo(app.failIds); setTab('props', true); }) : go('Try again', app.simulate)] : [T('Fix this before a run'), h('ul', null, bad.slice(0, 6).map(f => h('li', null, app.findingRow(f)))), bad.length > 6 ? P('And ' + (bad.length - 6) + ' more, under Simulation.') : null]).filter(Boolean));
 }
@@ -142,7 +145,7 @@ const viewOf = v => { if (v !== 'J') return v; app.opt.ef = 'J'; return 'E'; };
 const zoomBy = f => app.view === 'X' ? cross.zoom(f) : stage.zoom(f), canZoom = () => { for (const id of ['cdsZoomIn', 'cdsZoomOut', 'cdsFit']) $(id).disabled = app.view === 'X' && !cross.on; };
 function setView(v) { v = viewOf(v); if (!VIEWS[v]) return; app.view = v; for (const b of document.querySelectorAll('#cdsViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } $('cdsCross').hidden = v !== 'X'; bar(); ask(); stage.render(); if (v === 'X') cross.render(); canZoom(); if (tab === 'props' && app.sel && app.sel.kind === 'part') inspector.render(); save(); }
 app.setView = setView;
-const kindOf = () => app.view === 'E' ? app.opt.ef : app.view, onField = () => ['T', 'B', 'E'].includes(app.view) && app.fresh();
+const kindOf = () => app.view === 'E' ? app.opt.ef : app.view, onField = () => ['T', 'B', 'E'].includes(app.view) && app.solved();
 /* The temperature the soil dries out at, when some of it did. */
 const dryAt = () => { const s = app.d.scene; return s.dry && (s.type === 'buried' || s.type === 'tunnel') && app.field.dryLine(s.tCrit).length ? s.tCrit : null; };
 app.drawOpts = () => {
@@ -154,7 +157,7 @@ app.optChanged = () => { stage.render(); save(); };
 /* The bar of a view: only what that view has. */
 let barKey = '';
 function bar() {
-  const o = app.opt, v = app.view, f = onField(), key = [v, f, JSON.stringify(o), !!app.run, f && !!app.res.out.day].join(); const sb = $('cdsSim'), old = app.stale && !app.run; sb.disabled = !!app.run; sb.classList.toggle('is-done', app.fresh()); sb.classList.toggle('needs-run', old || !!app.due && !app.run); $('cdsStale').hidden = !old; sb.querySelector('.cds-sim-word').textContent = app.run ? 'Solving' : app.fresh() ? 'Back to results' : 'Simulate'; for (const b of document.querySelectorAll('[data-needs-run]')) b.disabled = !app.fresh(); if (app.report) app.report.sync(); for (const b of document.querySelectorAll('[data-export="png"], [data-export="svg"]')) b.disabled = v === 'X' && !app.crossed();
+  const o = app.opt, v = app.view, f = onField(), key = [v, f, JSON.stringify(o), !!app.run, f && !!app.res.out.day].join(); const sb = $('cdsSim'), old = app.stale && !app.run; sb.disabled = !!app.run; sb.classList.toggle('is-done', app.fresh()); sb.classList.toggle('needs-run', old || !!app.due && !app.run); $('cdsStale').hidden = !old; sb.querySelector('.cds-sim-word').textContent = app.run ? 'Solving' : app.fresh() ? 'Back to results' : 'Simulate'; for (const b of document.querySelectorAll('[data-needs-run]')) b.disabled = !app.solved(); if (app.report) app.report.sync(); for (const b of document.querySelectorAll('[data-export="png"], [data-export="svg"]')) b.disabled = v === 'X' && !app.crossed();
   if (key === barKey || document.activeElement && $('cdsViewbar').contains(document.activeElement) && document.activeElement.type === 'range') return; barKey = key;
   const sw = (k, t, tip) => h('label', { class: 'cds-roofs', title: tip || null }, h('span', { text: t }), h('span', { class: 'toggle-switch' }, (() => { const i = h('input', { type: 'checkbox', 'aria-label': t, 'data-opt': k }); i.checked = !!o[k]; i.addEventListener('change', () => { o[k] = i.checked; app.optChanged(); }); return i; })(), h('span', { class: 'toggle-track' }, h('span', { class: 'toggle-knob' }))));
   const pick = (k, t, l, tip) => { const s = h('select', { class: 'sel-sm', 'aria-label': t, 'data-opt': k }, l.map(([a, b]) => h('option', { value: a, text: b }))); s.value = String(o[k]); s.addEventListener('change', () => { o[k] = k === 'snap' && s.value === 'auto' ? 'auto' : +s.value; app.optChanged(); }); return h('label', { class: 'cds-snap', title: tip || null }, h('span', { text: t }), s); };
@@ -176,18 +179,18 @@ app.onDraw = (V, last) => {
 let hov = 0, at = null;
 app.onHover = (x, z) => { at = x === null || x === undefined ? null : [x, z]; if (!hov) hov = requestAnimationFrame(() => { hov = 0; status(); }); };
 function status() {
-  const s = $('cdsStatus'); if (app.view === 'X') { s.textContent = ''; return; } const run = app.fresh() ? `${app.res.out.nodes.toLocaleString('en-US')} nodes, ${(app.res.out.ms / 1000).toFixed(1)} s` : ''; if (!at) { s.textContent = run; return; } const [x, z] = at, air = app.d.scene.type === 'air', pos = `x ${x.toFixed(3)} m · ${z < 0 || air ? 'height' : 'depth'} ${Math.abs(z).toFixed(3)} m`; let v = '';
+  const s = $('cdsStatus'); if (app.view === 'X') { s.textContent = ''; return; } const run = app.solved() ? `${app.res.out.nodes.toLocaleString('en-US')} nodes, ${(app.res.out.ms / 1000).toFixed(1)} s` : ''; if (!at) { s.textContent = run; return; } const [x, z] = at, air = app.d.scene.type === 'air', pos = `x ${x.toFixed(3)} m · ${z < 0 || air ? 'height' : 'depth'} ${Math.abs(z).toFixed(3)} m`; let v = '';
   if (onField() && !stage.busy) { const p = app.field.find(x, -z); if (p) { const k = kindOf(), n = app.field.read(k, p, app.view === 'T' && app.res.out.day ? app.opt.hour : null), u = { T: ['°C', 1], B: ['µT', 2], E: ['kV/mm', 2], V: ['kV', 1], J: ['A/mm²', 3] }[k]; v = (n === null ? '' : ' · ' + (Math.abs(n) >= 1000 ? Math.round(n).toLocaleString('en-US') : n.toFixed(u[1])) + ' ' + u[0]) + (p.reg && p.reg.name ? ' · ' + p.reg.name : ''); } } s.textContent = pos + v;
 }
 /* What a probe reads, in its Properties. */
 app.probe = c => {
-  if (!app.fresh()) return h('div', { class: 'cds-empty', text: 'Press Simulate for a reading.' }); const hr = app.res.out.day ? app.opt.hour : null, G = (...k) => h('div', { class: 'field-group' }, h('div', { class: 'group-title', text: 'Reading' }), ...k);
+  if (!app.solved()) return h('div', { class: 'cds-empty', text: app.fresh() ? 'No cable passes, so there is no reading.' : 'Press Simulate for a reading.' }); const hr = app.res.out.day ? app.opt.hour : null, G = (...k) => h('div', { class: 'field-group' }, h('div', { class: 'group-title', text: 'Reading' }), ...k);
   if (c.type === 'probe') { const p = app.field.find(c.x, -c.d), r = [['Temperature', 'T', '°C', 1], ['Flux density', 'B', 'µT', 2], ['Electric field', 'E', 'kV/mm', 3], ['Current density', 'J', 'A/mm²', 3]].map(([n, k, u, dp]) => [n, app.field.read(k, p, k === 'T' ? hr : null), u, dp]).filter(q => q[1] !== null); return G(h('table', { class: 'cds-t' }, h('tbody', null, r.map(([n, v, u, dp]) => h('tr', null, h('td', { text: n }), h('td', { text: show(v, dp) + ' ' + u }))), p && p.reg ? h('tr', null, h('td', { text: 'In' }), h('td', { text: p.reg.name })) : null))); }
   const a = c.ang * Math.PI / 180, dx = Math.cos(a) * c.w / 2, dz = Math.sin(a) * c.w / 2, one = (k, n, u, dp) => { const q = app.field.line(k, c.x - dx, -(c.d - dz), c.x + dx, -(c.d + dz), 201, k === 'T' ? hr : null); return lineChart({ x: 'Along the line, m', y: `${n}, ${u}`, series: [{ name: n, x: q.s, y: q.v.map(v => v ?? NaN) }], h: 160, zero: k !== 'T', fx: v => v.toFixed(3) + ' m', fy: v => show(v, dp) + ' ' + u }); }; return G(one('T', 'Temperature', '°C', 1), one('B', 'Flux density', 'µT', 2));
 };
 
 /* ---- The parts of the page ---- */
-const stage = app.stage = createStage(app, $('cdsStage')), palette = createPalette(app, $('cdsPalList'), $('cdsPartList'), $('cdsPalSearch')), inspector = createInspector(app, { props: $('tab-props'), scene: $('tab-scene'), sim: $('cdsStudy') }), results = createResults(app, $('tab-res')), editor = app.editor = createCableEditor(app, $('cdsCable'), $('cdsCableDlg')), cross = app.cross = createCrossing(app, $('cdsCross'));
+const stage = app.stage = createStage(app, $('cdsStage')), palette = createPalette(app, $('cdsPalList'), $('cdsPartList'), $('cdsPalSearch')), inspector = createInspector(app, { props: $('tab-props'), scene: $('tab-scene'), sim: $('cdsStudy') }), results = createResults(app, $('tab-res')), editor = app.editor = createCableEditor(app, $('cdsCable'), $('cdsCableDlg')), cross = app.cross = createCrossing(app, $('cdsCross')), picks = createOptimised(app, { box: $('cdsOpt'), over: $('cdsAsk'), push, shown: () => { palette.render(); if (editor.isOpen) editor.landed(); save(); } });
 let tab = 'props'; const tabTop = {}; app.tab = () => tab;
 /* The Simulation tab holds two panels: the study until it is solved, then the answer. The tab keeps its name throughout. setup: the study opened again over an answer that still holds. */
 let setup = false; const simTab = document.querySelector('#cdsSide .ctrl-tab[data-tab="sim"]'), simPanel = () => app.fresh() && !setup ? 'res' : 'sim';
@@ -233,11 +236,11 @@ menu.addEventListener('keydown', e => { const l = [...menu.querySelectorAll('but
 for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => { menuOpen(false); const k = b.dataset.export; try { if ((k === 'png' || k === 'svg') && app.view === 'X') await cross.file(k); else if (k === 'png' || k === 'svg') await F.viewFile(app, k); else if (k === 'csv') F.resultsCSV(app.d, app.res.out); else if (k === 'field') F.fieldCSV(app.d, app.res.out); } catch (e) { console.error(e); toast('That could not be made: ' + e.message, 'error'); } });
 /* Links: the whole design packed (SharedShare), or its inputs by name, which a chatbot can read and change */
 async function copy(t, said) { try { await navigator.clipboard.writeText(t); toast(said); } catch { window.prompt('Copy this link:', t); } }
-for (const b of menu.querySelectorAll('[data-link]')) b.addEventListener('click', async () => { menuOpen(false); try { if (b.dataset.link === 'ai') await copy(linkOf(app), 'AI link copied.'); else await copy(await SharedShare.shareLink(document.querySelector('[data-share="tool"]')), 'Link copied.'); } catch (e) { console.error(e); toast('The link could not be made: ' + e.message, 'error'); } });
+for (const b of menu.querySelectorAll('[data-link]')) b.addEventListener('click', async () => { menuOpen(false); try { if (b.dataset.link === 'ai') await copy(linkOf(app), app.d.cables.some(c => c.opt?.list.rows.length) ? 'AI link copied, without your list of cables.' : 'AI link copied.'); else await copy(await SharedShare.shareLink(document.querySelector('[data-share="tool"]')), 'Link copied.'); } catch (e) { console.error(e); toast('The link could not be made: ' + e.message, 'error'); } });
 /* The study as a PDF: its words, facts and pictures load on the click (the site's report engine, ../../../report/). */
 $('cdsRepStudy').addEventListener('click', () => menuOpen(false));
 app.report = ToolReport.attach({ tool: 'cable-designer-simulator/builder', report: 'cable-study-report', button: $('cdsRepStudy'), files: ['report-eq.js', 'report.js'], label: false, staleTitle: 'Needs a fresh simulation.',
-  state: () => (app.fresh() ? 'ready' : 'stale'), data: () => ({}), prepare: (input, at) => import('./report/input.js').then(m => m.cableStudy(app, input, at)) });
+  state: () => (app.solved() ? 'ready' : 'stale'), data: () => ({}), prepare: (input, at) => import('./report/input.js').then(m => m.cableStudy(app, input, at)) });
 $('cdsFootMore').addEventListener('click', () => { const f = $('cdsFoot'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); $('cdsFootMore').setAttribute('aria-expanded', on ? 'true' : 'false'); });
 
 /* ---- Ready layouts ---- */
@@ -265,10 +268,10 @@ app.saved = () => ({ d: app.d, view: app.view, opt: app.opt });
 /* What is kept, back on the page: at the start, or over what is there (a Share link, an AI link and its Undo). ran: the design had its
    results when the link was made, so it is solved again: 'show' opens Thermal on it, 'stay' keeps the view of the link. */
 app.restore = o => { if (!o || typeof o !== 'object') return; const was = up && JSON.stringify(app.d); const v = o.opt && typeof o.opt === 'object' ? o.opt : {}, n = {}; for (const k in OPT) if (typeof v[k] === typeof OPT[k] || (OPT[k] === null && (v[k] === null || typeof v[k] === 'number')) || (k === 'snap' && typeof v[k] === 'number')) n[k] = v[k]; app.opt = { ...OPT, ...n }; if (o.d) app.d = M.clean(o.d); const w = viewOf(o.view); if (VIEWS[w]) app.view = w; app.sel = null; app.cable = null; app.multi = [];
-  if (!up) return; if (JSON.stringify(app.d) !== was) push(was, 'Open the link'); if (!start.hidden) closeStart(); if (editor.isOpen) editor.close(); app.failed = null; app.refit = true; app.due = o.ran && !M.isEmpty(app.d) ? o.ran : false; app.refresh(); setView(app.view); };
+  picks.opened(); if (!up) return; if (JSON.stringify(app.d) !== was) push(was, 'Open the link'); if (!start.hidden) closeStart(); if (editor.isOpen) editor.close(); app.failed = null; app.refit = true; app.due = o.ran && !M.isEmpty(app.d) ? o.ran : false; app.refresh(); setView(app.view); };
 if (window.Persist && Persist.init) { try { persist = Persist.init(NS, { extra: { save: app.saved, restore: app.restore }, onRestore: () => {}, debounce: 600 }); app.persist = persist; } catch (e) { console.warn('[Cable Designer] mini cache:', e); } }
 if (M.isEmpty(app.d) && !app.d.cables.length && phone()) app.d.mesh.q = 'coarse';
-if (window.SharedShare) SharedShare.state({ save: () => { const s = persist.snapshot(); if (app.fresh()) s.__extra.ran = 'stay'; return s; }, load: s => persist.load(s) });
+if (window.SharedShare) SharedShare.state({ save: () => { const s = persist.snapshot(); if (app.fresh()) s.__extra.ran = 'stay'; s.__extra.d = picks.light(s.__extra.d); return s; }, load: s => persist.load(s) });
 app.refit = true; up = true; setView(app.view); app.refresh(); setTab('props', true);
 /* #start=<ready layout>, the about page's pictures: over the kept design, which Undo brings back; a reload keeps the edits. */
 const first = /^#start=([\w-]+)$/.exec(location.hash); if (first) { history.replaceState(null, '', location.pathname + location.search); app.quick(first[1]); }
